@@ -1,0 +1,344 @@
+import { useState, useEffect } from 'react';
+import { MessageCircle, X, Send, Bot } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../contexts/AuthContext';
+import { useLocale } from '../contexts/LocaleContext';
+
+type Message = {
+  id: string;
+  text: string;
+  sender: 'user' | 'bot';
+  timestamp: Date;
+};
+
+export default function AIChatbot() {
+  const { user, profile } = useAuth();
+  const { language } = useLocale();
+  const [isOpen, setIsOpen] = useState(false);
+  const [conversationId] = useState(() => `conv_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [inputText, setInputText] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const initialMessage = "Hey, I'm Hyro, your friendly assistant that can help you Hyro anything. What can I help with?";
+
+    setMessages([{
+      id: '1',
+      text: initialMessage,
+      sender: 'bot',
+      timestamp: new Date(),
+    }]);
+  }, []);
+
+  const normalizedLanguage = language.split('-')[0];
+
+  const quickRepliesMap: Record<string, string[]> = {
+    'id': [
+      'Bagaimana cara mendaftarkan peralatan?',
+      'Bagaimana cara pemesanan?',
+      'Kategori apa yang tersedia?',
+      'Bagaimana cara menghubungi dukungan?',
+    ],
+    'de': [
+      'Wie liste ich Geräte auf?',
+      'Wie funktioniert die Buchung?',
+      'Welche Kategorien gibt es?',
+      'Wie kontaktiere ich den Support?',
+    ],
+    'fr': [
+      'Comment lister un équipement?',
+      'Comment fonctionne la réservation?',
+      'Quelles catégories sont disponibles?',
+      'Comment contacter le support?',
+    ],
+    'es': [
+      '¿Cómo listo equipos?',
+      '¿Cómo funciona la reserva?',
+      '¿Qué categorías hay disponibles?',
+      '¿Cómo contacto al soporte?',
+    ],
+    'it': [
+      'Come elenco le attrezzature?',
+      'Come funziona la prenotazione?',
+      'Quali categorie sono disponibili?',
+      'Come contatto il supporto?',
+    ],
+    'nl': [
+      'Hoe vermeld ik apparatuur?',
+      'Hoe werkt boeken?',
+      'Welke categorieën zijn beschikbaar?',
+      'Hoe neem ik contact op met support?',
+    ],
+    'en': [
+      'How do I list equipment?',
+      'How does booking work?',
+      'What categories are available?',
+      'How do I contact support?',
+    ],
+  };
+
+  const quickReplies = quickRepliesMap[normalizedLanguage] || quickRepliesMap['en'];
+
+  const getAIResponse = async (userMessage: string): Promise<string> => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chatbot`;
+
+      // Normalize language code (id-ID -> id, etc.)
+      const normalizedLanguage = language.split('-')[0];
+
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+        'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
+      };
+
+      if (session?.access_token) {
+        headers['Authorization'] = `Bearer ${session.access_token}`;
+      }
+
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          message: userMessage,
+          conversationId,
+          language: normalizedLanguage,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        let errorData;
+        try {
+          errorData = JSON.parse(errorText);
+        } catch {
+          errorData = { error: errorText || `HTTP ${response.status}` };
+        }
+        console.error('AI chatbot API error:', {
+          status: response.status,
+          statusText: response.statusText,
+          error: errorData,
+          url: apiUrl
+        });
+        
+        // Provide more specific error messages
+        if (response.status === 404) {
+          throw new Error('Chatbot service not found. Please ensure the Edge Function is deployed.');
+        } else if (response.status === 401 || response.status === 403) {
+          throw new Error('Authentication failed. Please refresh the page and try again.');
+        } else if (response.status >= 500) {
+          throw new Error('Server error. The chatbot service is temporarily unavailable.');
+        } else {
+          throw new Error(errorData.error || errorData.details || `Failed to get AI response (${response.status})`);
+        }
+      }
+
+      const data = await response.json();
+      if (!data.response) {
+        console.warn('AI chatbot response missing:', data);
+        throw new Error('Invalid response from chatbot service');
+      }
+      return data.response;
+    } catch (error: any) {
+      console.error('AI chatbot error:', error);
+      const normalizedLanguage = language.split('-')[0];
+
+      // Provide helpful fallback based on language with more context
+      const fallbackMessages: Record<string, string> = {
+        'id': 'Maaf, saya mengalami masalah teknis. Silakan coba lagi dalam beberapa saat atau hubungi dukungan di support@hyro.com.',
+        'de': 'Entschuldigung, ich habe technische Probleme. Bitte versuchen Sie es in ein paar Augenblicken erneut oder kontaktieren Sie den Support unter support@hyro.com.',
+        'fr': 'Désolé, je rencontre des difficultés techniques. Veuillez réessayer dans quelques instants ou contacter le support à support@hyro.com.',
+        'es': 'Lo siento, estoy experimentando dificultades técnicas. Por favor, intente de nuevo en unos momentos o contacte al soporte en support@hyro.com.',
+        'it': 'Mi dispiace, sto riscontrando difficoltà tecniche. Si prega di riprovare tra qualche momento o contattare il supporto a support@hyro.com.',
+        'nl': 'Sorry, ik ondervind technische problemen. Probeer het over een paar momenten opnieuw of neem contact op met ondersteuning op support@hyro.com.',
+        'en': 'Sorry, I\'m experiencing technical difficulties. Please try again in a few moments or contact support at support@hyro.com.',
+      };
+
+      // If it's a network error, provide more helpful message
+      if (error.message?.includes('fetch') || error.message?.includes('network')) {
+        return 'Unable to connect to the chatbot service. Please check your internet connection and try again.';
+      }
+
+      return fallbackMessages[normalizedLanguage] || fallbackMessages['en'];
+    }
+  };
+
+  const handleSend = async (text?: string) => {
+    const messageText = text || inputText.trim();
+    if (!messageText || loading) return;
+
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      text: messageText,
+      sender: 'user',
+      timestamp: new Date(),
+    };
+
+    setMessages((prev) => [...prev, userMessage]);
+    setInputText('');
+    setLoading(true);
+
+    try {
+      const responseText = await getAIResponse(messageText);
+
+      const botResponse: Message = {
+        id: (Date.now() + 1).toString(),
+        text: responseText,
+        sender: 'bot',
+        timestamp: new Date(),
+      };
+
+      setMessages((prev) => [...prev, botResponse]);
+    } catch (error) {
+      console.error('Error sending message:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  return (
+    <>
+      {!isOpen && (
+        <button
+          onClick={() => setIsOpen(true)}
+          className="fixed bottom-6 right-6 bg-slate-900 text-white p-4 rounded-full shadow-lg hover:bg-slate-800 transition-all hover:scale-110 z-50"
+          aria-label="Open chat"
+        >
+          <MessageCircle className="w-6 h-6" />
+        </button>
+      )}
+
+      {isOpen && (
+        <div className="fixed bottom-6 right-6 w-96 h-[600px] bg-white rounded-2xl shadow-2xl flex flex-col z-50 border border-slate-200">
+          <div className="bg-slate-900 text-white p-4 rounded-t-2xl flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 bg-slate-700 rounded-full flex items-center justify-center relative">
+                <Bot className="w-6 h-6" />
+                {/* Waving hand effect */}
+                <span className="absolute -top-1 -right-1 text-lg animate-bounce">👋</span>
+              </div>
+              <div>
+                <div className="font-semibold">Chat With Hyro</div>
+                <div className="text-xs text-slate-300">Always here to help</div>
+              </div>
+            </div>
+            <button
+              onClick={() => setIsOpen(false)}
+              className="p-1 hover:bg-slate-800 rounded-lg transition-colors"
+              aria-label="Close chat"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            {messages.map((message) => {
+              const isCorporateOrPro = profile && (
+                profile.account_type === 'corporate' || 
+                profile.account_type === 'vendor' ||
+                profile.is_corporate_account
+              );
+              const showUserLogo = message.sender === 'user' && isCorporateOrPro && profile.logo_url;
+              
+              return (
+                <div
+                  key={message.id}
+                  className={`flex items-start gap-2 ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+                >
+                  {/* Bot icon for AI messages */}
+                  {message.sender === 'bot' && (
+                    <div className="w-8 h-8 bg-slate-200 rounded-full flex items-center justify-center flex-shrink-0">
+                      <Bot className="w-5 h-5 text-slate-700" />
+                    </div>
+                  )}
+                  
+                  {/* User logo for corporate/pro users */}
+                  {showUserLogo && (
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden bg-white border-2 border-slate-300">
+                      <img 
+                        src={profile.logo_url} 
+                        alt="User logo" 
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                  
+                  <div
+                    className={`max-w-[80%] rounded-2xl px-4 py-3 ${
+                      message.sender === 'user'
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-slate-100 text-slate-900'
+                    }`}
+                  >
+                    <p className="text-sm leading-relaxed">{message.text}</p>
+                    <p
+                      className={`text-xs mt-1 ${
+                        message.sender === 'user' ? 'text-slate-300' : 'text-slate-500'
+                      }`}
+                    >
+                      {message.timestamp.toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </p>
+                  </div>
+                  
+                  {/* Spacer for alignment when user has no logo */}
+                  {message.sender === 'user' && !showUserLogo && (
+                    <div className="w-8 h-8 flex-shrink-0" />
+                  )}
+                </div>
+              );
+            })}
+
+            {messages.length === 1 && (
+              <div className="space-y-2">
+                <p className="text-xs text-slate-500 text-center">Quick questions:</p>
+                <div className="flex flex-wrap gap-2">
+                  {quickReplies.map((reply) => (
+                    <button
+                      key={reply}
+                      onClick={() => handleSend(reply)}
+                      className="text-xs bg-slate-50 hover:bg-slate-100 text-slate-700 px-3 py-2 rounded-full border border-slate-200 transition-colors"
+                    >
+                      {reply}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="p-4 border-t border-slate-200">
+            <div className="flex items-center space-x-2">
+              <input
+                type="text"
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                onKeyPress={handleKeyPress}
+                placeholder="Type your message..."
+                className="flex-1 px-4 py-2 border border-slate-300 rounded-full focus:ring-2 focus:ring-slate-900 focus:border-transparent text-slate-900 text-sm"
+              />
+              <button
+                onClick={() => handleSend()}
+                disabled={!inputText.trim() || loading}
+                className="bg-slate-900 text-white p-2 rounded-full hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-label="Send message"
+              >
+                <Send className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

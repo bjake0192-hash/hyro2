@@ -1,0 +1,73 @@
+import { Languages } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { useLocale } from '../contexts/LocaleContext';
+
+export default function LanguageSelector() {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const { language, availableLanguages, setLanguage } = useLocale();
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isOpen]);
+
+  const handleLanguageChange = async (languageCode: string) => {
+    await setLanguage(languageCode);
+    setIsOpen(false);
+  };
+
+  const currentLanguageName = availableLanguages.find(l => l.code === language)?.name || 'English';
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center space-x-2 px-3 py-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+        title="Change Language"
+      >
+        <Languages className="w-5 h-5" />
+        <span className="text-sm font-medium hidden lg:inline">{currentLanguageName}</span>
+      </button>
+
+      {isOpen && (
+        <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-slate-200 py-2 z-50">
+          <div className="px-4 py-2 border-b border-slate-200">
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Select Language</p>
+          </div>
+          <div className="max-h-80 overflow-y-auto">
+            {availableLanguages.map((lang) => (
+              <button
+                key={lang.code}
+                onClick={() => handleLanguageChange(lang.code)}
+                className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${
+                  language === lang.code
+                    ? 'bg-blue-50 text-blue-700 font-medium'
+                    : 'text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span>{lang.name}</span>
+                  {language === lang.code && (
+                    <span className="text-blue-600">✓</span>
+                  )}
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

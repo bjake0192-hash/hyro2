@@ -1,0 +1,516 @@
+import { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { supabase, Listing } from '../lib/supabase';
+import { useAuth } from '../contexts/AuthContext';
+import { MapPin, Tag, DollarSign, Star, Building2, Calendar, ArrowRight, CheckCircle, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import DateRangeCalendar from './DateRangeCalendar';
+import BrandedLoader from './BrandedLoader';
+
+type Booking = {
+  start_date: string;
+  end_date: string;
+};
+
+type AvailabilityBlock = {
+  start_date: string;
+  end_date: string;
+};
+
+export default function ListingDetail() {
+  const { listingId } = useParams<{ listingId: string }>();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const [listing, setListing] = useState<Listing | null>(null);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [blocks, setBlocks] = useState<AvailabilityBlock[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [startDate, setStartDate] = useState<Date | null>(null);
+  const [endDate, setEndDate] = useState<Date | null>(null);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  useEffect(() => {
+    if (listingId) {
+      console.log('Fetching listing with ID:', listingId);
+      fetchListing();
+      fetchBookingsAndBlocks();
+    } else {
+      console.error('No listingId in URL params');
+    }
+  }, [listingId]);
+
+  const fetchListing = async () => {
+    try {
+      setLoading(true);
+      if (!listingId) {
+        console.error('No listing ID provided');
+        setLoading(false);
+        return;
+      }
+
+      // First try without filters to see if the listing exists
+      let query = supabase
+        .from('listings')
+        .select(`
+          *,
+          owner:profiles!listings_owner_id_fkey(
+            id,
+            full_name,
+            company_name,
+            business_name,
+            logo_url,
+            average_vendor_rating,
+            total_vendor_ratings
+          )
+        `)
+        .eq('id', listingId);
+
+      const { data, error } = await query.single();
+
+      if (error) {
+        console.error('Error fetching listing:', error);
+        console.error('Error code:', error.code);
+        console.error('Error message:', error.message);
+        console.error('Error details:', JSON.stringify(error, null, 2));
+        // Don't throw - just set listing to null
+        setListing(null);
+        return;
+      }
+
+      if (!data) {
+        console.error('Listing not found for ID:', listingId);
+        console.log('Query returned no data');
+        setListing(null);
+      } else {
+        // Check if listing is active and not deleted
+        if (data.status !== 'active' || data.is_deleted === true) {
+          console.warn('Listing found but not active or deleted:', {
+            id: data.id,
+            status: data.status,
+            is_deleted: data.is_deleted
+          });
+          setListing(null);
+          return;
+        }
+        console.log('Successfully fetched listing:', data.id, data.title);
+        console.log('Owner data:', data.owner);
+        setListing(data);
+        setCurrentImageIndex(0); // Reset image index when listing changes
+      }
+    } catch (err) {
+      console.error('Error fetching listing:', err);
+      console.error('Error stack:', err instanceof Error ? err.stack : 'No stack trace');
+      setListing(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchBookingsAndBlocks = async () => {
+    try {
+      const { data: bookingData } = await supabase
+        .from('bookings')
+        .select('start_date, end_date')
+        .eq('listing_id', listingId)
+        .in('status', ['confirmed', 'active']);
+
+      const { data: blockData } = await supabase
+        .from('availability_blocks')
+        .select('start_date, end_date')
+        .eq('listing_id', listingId);
+
+      setBookings(bookingData || []);
+      setBlocks(blockData || []);
+    } catch (err) {
+      console.error('Error fetching bookings/blocks:', err);
+    }
+  };
+
+  const calculateTotal = () => {
+    if (!startDate || !endDate || !listing?.daily_rate) return 0;
+
+    const msDiff = endDate.getTime() - startDate.getTime();
+    const totalDays = Math.floor(msDiff / (1000 * 60 * 60 * 24)) + 1;
+
+    return totalDays > 0 ? totalDays * listing.daily_rate : 0;
+  };
+
+  if (loading) {
+    return (
+      <>
+        <BrandedLoader show={true} message="Loading listing details..." />
+        <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100" />
+      </>
+    );
+  }
+
+  if (!listing) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
+        <div className="text-center">
+          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <X className="w-8 h-8 text-red-600" />
+          </div>
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">Listing not found</h2>
+          <p className="text-slate-600 mb-6">The listing you're looking for doesn't exist or has been removed.</p>
+          <button
+            onClick={() => navigate('/listings')}
+            className="px-6 py-3 bg-teal-600 text-white rounded-lg font-semibold hover:bg-teal-700 transition-colors"
+          >
+            Browse Listings
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        {/* Title Section with Vendor Box */}
+        <div className="mb-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2">
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <h1 className="text-4xl md:text-5xl font-bold text-slate-900 tracking-tight flex-1">{listing.title}</h1>
+              {/* Prominent Price Display */}
+              <div className="flex flex-col items-end bg-gradient-to-br from-teal-50 to-cyan-50 border-2 border-teal-200 rounded-xl px-5 py-3 shadow-md">
+                <div className="flex items-baseline gap-1">
+                  <span className="text-3xl md:text-4xl font-bold text-teal-700">£{listing.daily_rate}</span>
+                  <span className="text-base md:text-lg text-teal-600 font-medium">/day <span className="text-xs text-teal-500">+VAT</span></span>
+                </div>
+                <span className="text-xs text-teal-600 mt-1">Daily Rate (+VAT)</span>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-slate-600 mt-2">
+              <div className="flex items-center gap-2">
+                <MapPin className="w-5 h-5 text-teal-600" />
+                <span className="font-medium">{listing.location}</span>
+              </div>
+            </div>
+          </div>
+          
+          {/* Vendor Details Box - Top Right */}
+          {listing.owner ? (
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-lg hover:shadow-xl transition-shadow h-fit">
+              <div className="flex items-center gap-3 mb-3">
+                {listing.owner.logo_url ? (
+                  <img
+                    src={listing.owner.logo_url}
+                    alt={listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
+                    className="w-14 h-14 rounded-full object-cover border-2 border-teal-100 flex-shrink-0"
+                  />
+                ) : (
+                  <div className="w-14 h-14 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-full flex items-center justify-center flex-shrink-0">
+                    <Building2 className="w-7 h-7 text-white" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-base font-bold text-slate-900 truncate">
+                    {listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
+                  </h3>
+                  {listing.owner.average_vendor_rating && listing.owner.total_vendor_ratings ? (
+                    <div className="flex items-center gap-1.5 mt-1">
+                      <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 flex-shrink-0" />
+                      <span className="font-semibold text-slate-900 text-xs">
+                        {listing.owner.average_vendor_rating.toFixed(1)}
+                      </span>
+                      <span className="text-xs text-slate-600">
+                        ({listing.owner.total_vendor_ratings} {listing.owner.total_vendor_ratings === 1 ? 'rating' : 'ratings'})
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+              <button
+                onClick={() => navigate(`/vendor/${listing.owner_id}`)}
+                className="w-full px-3 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-semibold hover:from-teal-700 hover:to-cyan-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center justify-center gap-2 text-sm"
+              >
+                View Profile
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : listing.owner_id ? (
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-lg hover:shadow-xl transition-shadow h-fit">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-14 h-14 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-full flex items-center justify-center flex-shrink-0">
+                  <Building2 className="w-7 h-7 text-white" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-base font-bold text-slate-900">
+                    {user ? 'Vendor' : 'Log In To View Vendor'}
+                  </h3>
+                </div>
+              </div>
+              {user ? (
+                <button
+                  onClick={() => navigate(`/vendor/${listing.owner_id}`)}
+                  className="w-full px-3 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-semibold hover:from-teal-700 hover:to-cyan-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center justify-center gap-2 text-sm"
+                >
+                  View Profile
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              ) : (
+                <button
+                  onClick={() => navigate('/signin')}
+                  className="w-full px-3 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-semibold hover:from-teal-700 hover:to-cyan-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center justify-center gap-2 text-sm"
+                >
+                  Log In
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          ) : null}
+        </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+
+        {/* LEFT SIDE */}
+        <div className="lg:col-span-2">
+
+          {/* Image Carousel */}
+          {listing.images && listing.images.length > 0 ? (
+            <div className="rounded-2xl overflow-hidden shadow-xl border-4 border-white relative group">
+              {/* Desktop Navigation Arrows */}
+              {listing.images.length > 1 && (
+                <>
+                  <button
+                    onClick={() => setCurrentImageIndex((prev) => (prev === 0 ? listing.images!.length - 1 : prev - 1))}
+                    className="hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 bg-white/90 hover:bg-white text-slate-900 p-2 rounded-full shadow-lg transition-all opacity-0 group-hover:opacity-100"
+                    aria-label="Previous image"
+                  >
+                    <ChevronLeft className="w-6 h-6" />
+                  </button>
+                  <button
+                    onClick={() => setCurrentImageIndex((prev) => (prev === listing.images!.length - 1 ? 0 : prev + 1))}
+                    className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 bg-white/90 hover:bg-white text-slate-900 p-2 rounded-full shadow-lg transition-all opacity-0 group-hover:opacity-100"
+                    aria-label="Next image"
+                  >
+                    <ChevronRight className="w-6 h-6" />
+                  </button>
+                </>
+              )}
+              
+              {/* Mobile Scrollable Container */}
+              <div className="md:hidden overflow-x-auto snap-x snap-mandatory scrollbar-hide flex" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                {listing.images.map((image, index) => (
+                  <img
+                    key={index}
+                    src={image || '/placeholder.jpg'}
+                    alt={`${listing.title} - Image ${index + 1}`}
+                    className="w-full h-[420px] object-contain flex-shrink-0 snap-center"
+                    style={{ imageRendering: 'high-quality' }}
+                  />
+                ))}
+              </div>
+              
+              {/* Desktop Single Image Display */}
+              <div className="hidden md:block">
+                <img
+                  src={listing.images[currentImageIndex] || '/placeholder.jpg'}
+                  alt={listing.title}
+                  className="w-full h-[420px] object-contain md:object-cover transition-transform group-hover:scale-105 duration-500"
+                  style={{ imageRendering: 'high-quality' }}
+                />
+              </div>
+              
+              {/* Image Indicators */}
+              {listing.images.length > 1 && (
+                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-2">
+                  {listing.images.map((_, index) => (
+                    <button
+                      key={index}
+                      onClick={() => setCurrentImageIndex(index)}
+                      className={`hidden md:block w-2 h-2 rounded-full transition-all ${
+                        index === currentImageIndex ? 'bg-white w-8' : 'bg-white/50'
+                      }`}
+                      aria-label={`Go to image ${index + 1}`}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="rounded-2xl overflow-hidden shadow-xl border-4 border-white relative group">
+              <img
+                src="/placeholder.jpg"
+                alt={listing.title}
+                className="w-full h-[420px] object-contain md:object-cover"
+              />
+            </div>
+          )}
+
+          {/* DESCRIPTION CARD */}
+          <div className="mt-8 bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-lg">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-teal-500 rounded-lg flex items-center justify-center">
+                <Tag className="w-5 h-5 text-white" />
+              </div>
+              <h2 className="text-2xl font-bold text-slate-900">Description</h2>
+            </div>
+            <p className="text-slate-700 leading-relaxed text-lg mb-8">{listing.description}</p>
+
+            <div className="mt-6 pt-6 border-t border-slate-200">
+              <h3 className="text-lg font-semibold text-slate-900 mb-4">Details</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+                  <Tag className="w-5 h-5 text-teal-600 flex-shrink-0" />
+                  <div>
+                    <p className="text-xs text-slate-500 uppercase tracking-wide">Category</p>
+                    <p className="font-semibold text-slate-900 capitalize">{listing.category}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+                  <MapPin className="w-5 h-5 text-teal-600 flex-shrink-0" />
+                  <div>
+                    <p className="text-xs text-slate-500 uppercase tracking-wide">Location</p>
+                    <p className="font-semibold text-slate-900">{listing.location}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+                  <DollarSign className="w-5 h-5 text-teal-600 flex-shrink-0" />
+                  <div>
+                    <p className="text-xs text-slate-500 uppercase tracking-wide">Daily Rate</p>
+                    <p className="font-semibold text-slate-900">£{listing.daily_rate} (+VAT)</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* DVLA Vehicle Details Box */}
+          {listing.specifications && listing.specifications.dvla && (
+            <div className="mt-8 bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-lg">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-lg flex items-center justify-center">
+                  <Tag className="w-5 h-5 text-white" />
+                </div>
+                <h2 className="text-2xl font-bold text-slate-900">Vehicle Details</h2>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {listing.specifications.dvla.make && (
+                  <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                    <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Make</p>
+                    <p className="font-semibold text-slate-900">{listing.specifications.dvla.make}</p>
+                  </div>
+                )}
+                {listing.specifications.dvla.model && (
+                  <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                    <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Model</p>
+                    <p className="font-semibold text-slate-900">{listing.specifications.dvla.model}</p>
+                  </div>
+                )}
+                {listing.specifications.dvla.colour && (
+                  <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                    <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Color</p>
+                    <p className="font-semibold text-slate-900">{listing.specifications.dvla.colour}</p>
+                  </div>
+                )}
+                {listing.specifications.dvla.fuelType && (
+                  <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                    <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Fuel Type</p>
+                    <p className="font-semibold text-slate-900">{listing.specifications.dvla.fuelType}</p>
+                  </div>
+                )}
+                {listing.specifications.dvla.yearOfManufacture && (
+                  <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                    <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Year</p>
+                    <p className="font-semibold text-slate-900">{listing.specifications.dvla.yearOfManufacture}</p>
+                  </div>
+                )}
+                {listing.specifications.dvla.engineCapacity && (
+                  <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                    <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Engine Capacity</p>
+                    <p className="font-semibold text-slate-900">{listing.specifications.dvla.engineCapacity}cc</p>
+                  </div>
+                )}
+                {listing.specifications.dvla.co2Emissions && (
+                  <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                    <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">CO2 Emissions</p>
+                    <p className="font-semibold text-slate-900">{listing.specifications.dvla.co2Emissions} g/km</p>
+                  </div>
+                )}
+                {listing.specifications.dvla.vehicleType && (
+                  <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                    <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Vehicle Type</p>
+                    <p className="font-semibold text-slate-900">{listing.specifications.dvla.vehicleType}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+        </div>
+
+        {/* RIGHT SIDE — Booking Card */}
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-xl p-6 md:p-8 h-fit sticky top-8">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-lg flex items-center justify-center">
+              <Calendar className="w-5 h-5 text-white" />
+            </div>
+            <h2 className="text-2xl font-bold text-slate-900">Book This Item</h2>
+          </div>
+
+          <DateRangeCalendar
+            bookedDates={[...bookings, ...blocks]}
+            minimumLeadTimeDays={listing.minimum_lead_time_days || 0}
+            onDateRangeSelect={(start, end) => {
+              setStartDate(start);
+              setEndDate(end);
+            }}
+          />
+
+          {startDate && endDate && (
+            <div className="mt-6 p-4 bg-gradient-to-br from-emerald-50 to-teal-50 rounded-xl border border-emerald-200">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium text-slate-700">Total Cost</span>
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="w-5 h-5 text-emerald-600" />
+                  <span className="text-xs text-emerald-700 font-medium">Dates Selected</span>
+                </div>
+              </div>
+              <div className="text-3xl font-bold text-slate-900">
+                £{calculateTotal().toFixed(2)} (+VAT)
+              </div>
+              <p className="text-xs text-slate-600 mt-1">
+                {Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1} {Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1 === 1 ? 'day' : 'days'} × £{listing.daily_rate}/day (+VAT)
+              </p>
+            </div>
+          )}
+
+          {!startDate || !endDate ? (
+            <div className="mt-6 p-4 bg-slate-50 rounded-xl border border-slate-200">
+              <p className="text-sm text-slate-600 text-center">
+                Select dates above to see pricing
+              </p>
+            </div>
+          ) : null}
+
+          <button
+            disabled={!startDate || !endDate}
+            onClick={() =>
+              navigate(
+                `/checkout?listingId=${listing.id}&start=${startDate?.toISOString()}&end=${endDate?.toISOString()}`
+              )
+            }
+            className={`w-full mt-6 px-6 py-4 rounded-xl text-lg font-semibold transition-all flex items-center justify-center gap-2 ${
+              !startDate || !endDate
+                ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                : 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-700 hover:to-teal-700 shadow-lg hover:shadow-xl transform hover:scale-105'
+            }`}
+          >
+            {startDate && endDate ? (
+              <>
+                <span>Proceed to Checkout</span>
+                <ArrowRight className="w-5 h-5" />
+              </>
+            ) : (
+              'Select Dates to Book'
+            )}
+          </button>
+        </div>
+
+      </div>
+      </div>
+    </div>
+  );
+}

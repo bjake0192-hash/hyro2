@@ -1,0 +1,2253 @@
+// src/components/HomeWrapper.tsx
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+
+import { useNavigate } from "react-router-dom";
+
+import { Search, Calendar, MapPin, Star, CheckCircle, Truck, CarTaxiFront, HardHat, Settings, Trees, Factory, Music, Droplets, Smartphone, Wheat, Ship, Rocket, Stethoscope } from "lucide-react";
+
+import { supabase, isSupabaseConfigured } from "../lib/supabase";
+
+import { useAuth } from "../contexts/AuthContext";
+
+import HowItWorksStep from "./HowItWorksStep";
+
+import LocationAutocomplete from "./LocationAutocomplete";
+
+import {
+
+  motion,
+
+  AnimatePresence,
+
+  useScroll,
+
+  useTransform,
+
+  useSpring,
+
+} from "framer-motion";
+
+import { DateRange } from "react-date-range";
+
+import "react-date-range/dist/styles.css";
+
+import "react-date-range/dist/theme/default.css";
+
+import {
+
+  ExcavatorIcon,
+
+  VanIcon,
+
+  ScaffoldingIcon,
+
+  GeneratorIcon,
+
+  TrailerIcon,
+
+  PowerToolsIcon,
+
+} from "../components/icons/CategoryIcons";
+
+
+
+/* ---------------------- Config / Helpers ---------------------- */
+
+
+
+// Enhanced icon mapping with lucide-react icons for better aesthetics
+const CATEGORY_ICON_MAP: Record<string, React.FC<any>> = {
+  Vehicles: CarTaxiFront,
+  Construction: HardHat,
+  Tools: Settings,
+  Gardening: Trees,
+  Industrial: Factory,
+  Events: Music,
+  Cleaning: Droplets,
+  Electronics: Smartphone,
+  Agricultural: Wheat,
+  Marine: Ship,
+  Aerospace: Rocket,
+  Medical: Stethoscope,
+  // Legacy mappings
+  Excavators: ExcavatorIcon,
+  Vans: VanIcon,
+  Scaffolding: ScaffoldingIcon,
+  Generators: GeneratorIcon,
+  Trailers: TrailerIcon,
+  "Power Tools": PowerToolsIcon,
+};
+
+
+
+/** Haversine */
+
+function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number) {
+
+  const toRad = (v: number) => (v * Math.PI) / 180;
+
+  const R = 6371;
+
+  const dLat = toRad(lat2 - lat1);
+
+  const dLon = toRad(lon2 - lon1);
+
+  const a =
+
+    Math.sin(dLat / 2) ** 2 +
+
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+  return R * c;
+
+}
+
+
+
+const cardVariants = {
+
+  enter: (dir: number) => ({ opacity: 0, x: 40 * dir }),
+
+  center: { opacity: 1, x: 0 },
+
+  exit: (dir: number) => ({ opacity: 0, x: -40 * dir }),
+
+};
+
+
+
+/* ---------------------- Mobile How It Works Carousel ---------------------- */
+
+function MobileHowItWorksCarousel(): JSX.Element {
+
+  const steps = [
+
+    { Icon: Search, title: "Search", text: "Find equipment fast based on your needs." },
+
+    { Icon: CheckCircle, title: "Choose", text: "Compare pricing, reviews and availability." },
+
+    { Icon: Truck, title: "Receive", text: "Pickup or get quick delivery to your site." },
+
+  ];
+
+
+
+  const [index, setIndex] = useState(0);
+
+  const autoRef = useRef<number | null>(null);
+
+
+
+  useEffect(() => {
+
+    autoRef.current = window.setInterval(() => {
+
+      setIndex((i) => (i + 1) % steps.length);
+
+    }, 4000);
+
+    return () => {
+
+      if (autoRef.current) {
+
+        clearInterval(autoRef.current);
+
+      }
+
+    };
+
+  }, [steps.length]);
+
+
+
+  const prev = () => setIndex((i) => (i - 1 + steps.length) % steps.length);
+
+  const next = () => setIndex((i) => (i + 1) % steps.length);
+
+  const step = steps[index];
+
+
+
+  return (
+
+    <div className="w-full flex flex-col items-center">
+
+      <div className="w-[95%] max-w-sm mx-auto">
+
+        <AnimatePresence initial={false} mode="wait">
+
+          <motion.div
+
+            key={index}
+
+            initial={{ opacity: 0, y: 12 }}
+
+            animate={{ opacity: 1, y: 0 }}
+
+            exit={{ opacity: 0, y: -12 }}
+
+            transition={{ duration: 0.35 }}
+
+            className="bg-white rounded-3xl shadow-xl p-5 text-center"
+
+          >
+
+            <div className="w-12 h-12 mx-auto mb-4 relative">
+
+              <div className="absolute inset-0 bg-gradient-to-br from-sky-400 to-indigo-600 rounded-2xl blur-md opacity-50"></div>
+
+              <div className="relative bg-white rounded-2xl shadow flex items-center justify-center h-full">
+
+                <step.Icon size={24} className="text-sky-600" />
+
+              </div>
+
+            </div>
+
+
+
+            <div className="text-xl font-semibold">{step.title}</div>
+
+            <div className="text-slate-600 text-xs mt-1">{step.text}</div>
+
+          </motion.div>
+
+        </AnimatePresence>
+
+
+
+
+      </div>
+
+    </div>
+
+  );
+
+}
+
+
+
+/* ---------------------- Nearby Carousel (single-card) ---------------------- */
+
+interface NearbyCarouselProps {
+
+  items: any[];
+
+  navigateTo: (id: string | number) => void;
+
+}
+
+
+
+function NearbyCarousel({ items, navigateTo }: NearbyCarouselProps): JSX.Element | null {
+
+  const [index, setIndex] = useState(0);
+
+  const [dir, setDir] = useState(1);
+
+  const autoRef = useRef<number | null>(null);
+
+  const pausedRef = useRef(false);
+
+  const touchStartX = useRef<number | null>(null);
+
+
+
+  useEffect(() => {
+
+    if (!items?.length) return;
+
+    autoRef.current = window.setInterval(() => {
+
+      if (!pausedRef.current) {
+
+        setDir(1);
+
+        setIndex((i) => (i + 1) % items.length);
+
+      }
+
+    }, 4500);
+
+    return () => autoRef.current && clearInterval(autoRef.current);
+
+  }, [items]);
+
+
+
+  useEffect(() => {
+
+    if (index >= items.length) setIndex(0);
+
+  }, [items.length, index]);
+
+
+
+  if (!items?.length) return null;
+
+  const item = items[index];
+
+
+
+  const prev = () => {
+
+    setDir(-1);
+
+    setIndex((i) => (i - 1 + items.length) % items.length);
+
+  };
+
+  const next = () => {
+
+    setDir(1);
+
+    setIndex((i) => (i + 1) % items.length);
+
+  };
+
+
+
+  return (
+
+    <div
+
+      className="relative w-full flex flex-col items-center -mt-8"
+
+      style={{ height: "auto" }}
+
+      onMouseEnter={() => (pausedRef.current = true)}
+
+      onMouseLeave={() => (pausedRef.current = false)}
+
+      onTouchStart={(e) => {
+
+        touchStartX.current = e.touches?.[0]?.clientX ?? null;
+
+      }}
+
+      onTouchEnd={(e) => {
+
+        const endX = e.changedTouches?.[0]?.clientX ?? null;
+
+        if (touchStartX.current !== null && endX !== null) {
+
+          const diff = endX - touchStartX.current;
+
+          if (Math.abs(diff) > 40) {
+
+            if (diff > 0) prev();
+
+            else next();
+
+          }
+
+        }
+
+        touchStartX.current = null;
+
+      }}
+
+    >
+
+      <div className="relative w-[85%] max-w-xs mx-auto">
+
+        <AnimatePresence initial={false} custom={dir} mode="wait">
+
+          <motion.div
+
+            key={item.id ?? index}
+
+            custom={dir}
+
+            variants={cardVariants}
+
+            initial="enter"
+
+            animate="center"
+
+            exit="exit"
+
+            transition={{ duration: 0.35 }}
+
+            className="absolute inset-0"
+
+          >
+
+            <div
+
+              role="button"
+
+              onClick={() => {
+                if (item.id) {
+                  navigateTo(String(item.id));
+                } else {
+                  console.error('Listing item missing id:', item);
+                }
+              }}
+
+              className="w-full bg-white border rounded-xl shadow-lg overflow-hidden cursor-pointer select-none flex flex-col"
+
+            >
+
+              <div className="w-full h-52 bg-gray-200">
+
+                <img
+
+                  src={item.images?.[0] || "/placeholder.jpg"}
+
+                  alt={item.title}
+
+                  className="w-full h-full object-cover"
+
+                />
+
+              </div>
+
+
+
+              <div className="p-4 flex flex-col">
+
+                <div className="font-semibold text-lg truncate">{item.title}</div>
+
+                <div className="text-sm text-slate-500 truncate mt-1">
+
+                  {item.location || (item.dist ? `${item.dist.toFixed(1)} km away` : "Nearby")}
+
+                </div>
+
+                <div className="text-xl font-bold mt-2">£{Number(item.daily_rate || 0).toFixed(0)}</div>
+
+                <div className="text-xs text-slate-400 -mt-1">per day <span className="text-slate-500">+VAT</span></div>
+
+              </div>
+
+            </div>
+
+          </motion.div>
+
+        </AnimatePresence>
+
+      </div>
+
+    </div>
+
+  );
+
+}
+
+
+
+/* ---------------------- Recently Added Carousel (mobile) ---------------------- */
+
+interface RecentlyAddedCarouselProps {
+  items: any[];
+  navigateTo: (id: string | number) => void;
+}
+
+function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps): JSX.Element | null {
+  const [index, setIndex] = useState(0);
+  const [dir, setDir] = useState(1);
+  const autoRef = useRef<number | null>(null);
+  const pausedRef = useRef(false);
+  const touchStartX = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!items?.length) return;
+    autoRef.current = window.setInterval(() => {
+      if (!pausedRef.current) {
+        setDir(1);
+        setIndex((i) => (i + 1) % items.length);
+      }
+    }, 4500);
+    return () => autoRef.current && clearInterval(autoRef.current);
+  }, [items]);
+
+  useEffect(() => {
+    if (index >= items.length) setIndex(0);
+  }, [items.length, index]);
+
+  if (!items?.length) return null;
+
+  const item = items[index];
+
+  const prev = () => {
+    setDir(-1);
+    setIndex((i) => (i - 1 + items.length) % items.length);
+  };
+
+  const next = () => {
+    setDir(1);
+    setIndex((i) => (i + 1) % items.length);
+  };
+
+  return (
+    <div
+      className="relative w-full flex flex-col items-center"
+      onMouseEnter={() => (pausedRef.current = true)}
+      onMouseLeave={() => (pausedRef.current = false)}
+      onTouchStart={(e) => {
+        touchStartX.current = e.touches?.[0]?.clientX ?? null;
+      }}
+      onTouchEnd={(e) => {
+        const endX = e.changedTouches?.[0]?.clientX ?? null;
+        if (touchStartX.current !== null && endX !== null) {
+          const diff = endX - touchStartX.current;
+          if (Math.abs(diff) > 40) {
+            if (diff > 0) prev();
+            else next();
+          }
+        }
+        touchStartX.current = null;
+      }}
+    >
+      <div className="relative w-[85%] max-w-xs mx-auto">
+        <AnimatePresence initial={false} custom={dir} mode="wait">
+          <motion.div
+            key={item.id ?? index}
+            custom={dir}
+            variants={cardVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ duration: 0.35 }}
+            className="absolute inset-0"
+          >
+            <div
+              role="button"
+              onClick={() => {
+                if (item.id) {
+                  navigateTo(String(item.id));
+                } else {
+                  console.error('Listing item missing id:', item);
+                }
+              }}
+              className="w-full bg-white border rounded-xl shadow-lg overflow-hidden cursor-pointer select-none flex flex-col"
+            >
+              <div className="w-full h-44 bg-gray-200">
+                <img
+                  src={item.images?.[0] || "/placeholder.jpg"}
+                  alt={item.title}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+
+              <div className="p-4 flex flex-col">
+                <div className="font-semibold text-lg truncate">{item.title}</div>
+                <div className="text-sm text-slate-500 truncate mt-1">
+                  {item.location || "United Kingdom"}
+                </div>
+                <div className="text-xl font-bold mt-2">£{Number(item.daily_rate || 0).toFixed(0)}</div>
+                <div className="text-xs text-slate-400 -mt-1">per day</div>
+              </div>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      <div className="flex justify-center mt-4 px-2 w-[85%] max-w-xs">
+        <div className="flex items-center gap-1">
+          {items.map((_, i) => (
+            <div
+              key={i}
+              className={`w-2 h-2 rounded-full ${
+                i === index ? "bg-sky-600" : "bg-slate-300"
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------- Testimonials Carousel (mobile) ---------------------- */
+
+interface TestimonialsCarouselProps {
+  items: any[];
+}
+
+function TestimonialsCarousel({ items }: TestimonialsCarouselProps): JSX.Element | null {
+  const [index, setIndex] = useState(0);
+  const [dir, setDir] = useState(1);
+  const autoRef = useRef<number | null>(null);
+  const pausedRef = useRef(false);
+  const touchStartX = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!items?.length) return;
+    autoRef.current = window.setInterval(() => {
+      if (!pausedRef.current) {
+        setDir(1);
+        setIndex((i) => (i + 1) % items.length);
+      }
+    }, 5000);
+    return () => autoRef.current && clearInterval(autoRef.current);
+  }, [items]);
+
+  useEffect(() => {
+    if (index >= items.length) setIndex(0);
+  }, [items.length, index]);
+
+  if (!items?.length) return null;
+
+  const item = items[index];
+
+  const prev = () => {
+    setDir(-1);
+    setIndex((i) => (i - 1 + items.length) % items.length);
+  };
+
+  const next = () => {
+    setDir(1);
+    setIndex((i) => (i + 1) % items.length);
+  };
+
+  return (
+    <div
+      className="relative w-full flex flex-col items-center"
+      onMouseEnter={() => (pausedRef.current = true)}
+      onMouseLeave={() => (pausedRef.current = false)}
+      onTouchStart={(e) => {
+        touchStartX.current = e.touches?.[0]?.clientX ?? null;
+      }}
+      onTouchEnd={(e) => {
+        const endX = e.changedTouches?.[0]?.clientX ?? null;
+        if (touchStartX.current !== null && endX !== null) {
+          const diff = endX - touchStartX.current;
+          if (Math.abs(diff) > 40) {
+            if (diff > 0) prev();
+            else next();
+          }
+        }
+        touchStartX.current = null;
+      }}
+    >
+      <div className="relative w-[95%] max-w-md mx-auto">
+        <AnimatePresence initial={false} custom={dir} mode="wait">
+          <motion.div
+            key={item.id ?? index}
+            custom={dir}
+            variants={cardVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ duration: 0.35 }}
+            className="absolute inset-0"
+          >
+            <div className="w-full p-4 bg-white rounded-lg shadow-sm">
+              <div className="flex items-start gap-3">
+                <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center text-slate-600">
+                  {item.avatar ? (
+                    <img src={item.avatar} className="w-12 h-12 rounded-full" alt={item.name} />
+                  ) : (
+                    <Star className="w-5 h-5" />
+                  )}
+                </div>
+                <div>
+                  <div className="font-semibold">{item.name}</div>
+                  <div className="text-xs text-slate-500">{item.role}</div>
+                </div>
+              </div>
+              <p className="mt-3 text-sm text-slate-700">"{item.message}"</p>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------- Main Component ---------------------- */
+
+
+
+export default function HomeWrapper(): JSX.Element {
+
+  const navigate = useNavigate();
+
+  const { user } = useAuth();
+
+
+
+  /* ---------------------- HOW IT WORKS REFS / ANIMATION HOOKS ---------------------- */
+
+  const containerRef = useRef<HTMLElement | null>(null);
+
+  const sectionContainerRef = useRef<HTMLElement | null>(null);
+
+
+
+  const { scrollYProgress } = useScroll({
+
+    target: containerRef,
+
+    offset: ["start end", "end start"],
+
+  });
+
+
+
+  const connectorPathLength = useSpring(
+
+    useTransform(scrollYProgress, [0.05, 0.85], [0, 1]),
+
+    { stiffness: 100, damping: 20 }
+
+  );
+
+
+
+  const seg1Opacity = useSpring(
+
+    useTransform(scrollYProgress, [0, 0.18], [0.12, 1]),
+
+    { stiffness: 120, damping: 18 }
+
+  );
+
+
+
+  const seg2Opacity = useSpring(
+
+    useTransform(scrollYProgress, [0.18, 0.55], [0.12, 1]),
+
+    { stiffness: 120, damping: 18 }
+
+  );
+
+
+
+  const seg3Opacity = useSpring(
+
+    useTransform(scrollYProgress, [0.5, 1], [0.12, 1]),
+
+    { stiffness: 120, damping: 18 }
+
+  );
+
+
+
+  // Search form state
+
+  const [query, setQuery] = useState("");
+
+  const [location, setLocation] = useState("");
+
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+
+  const [startDate, setStartDate] = useState<string | null>(null);
+
+  const [endDate, setEndDate] = useState<string | null>(null);
+
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [datePickerPosition, setDatePickerPosition] = useState<{ top: number; left: number } | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const dateButtonRef = useRef<HTMLButtonElement>(null);
+
+
+
+  // small date-range state for the react-date-range component
+
+  const [dateRange, setDateRange] = useState([
+
+    {
+
+      startDate: new Date(),
+
+      endDate: new Date(),
+
+      key: "selection",
+
+    },
+
+  ]);
+
+
+
+  const handleDateChange = (ranges: any) => {
+
+    const sel = ranges.selection;
+
+    setDateRange([sel]);
+
+    setStartDate(sel.startDate ? sel.startDate.toISOString().split("T")[0] : null);
+
+    setEndDate(sel.endDate ? sel.endDate.toISOString().split("T")[0] : null);
+
+  };
+
+  // Check if mobile on mount and resize
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 640);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  // Update calendar position on scroll/resize when open (absolute positioning needs updates)
+  useEffect(() => {
+    if (showDatePicker && dateButtonRef.current) {
+      const updatePosition = () => {
+        if (dateButtonRef.current) {
+          const rect = dateButtonRef.current.getBoundingClientRect();
+          const mobile = window.innerWidth < 640;
+          
+          if (mobile) {
+            // On mobile, use fixed positioning (handled by className)
+            setDatePickerPosition({
+              top: 0, // Not used on mobile (fixed positioning)
+              left: window.innerWidth / 2,
+            });
+          } else {
+            // On desktop, use absolute positioning relative to button
+            setDatePickerPosition({
+              top: rect.bottom + window.scrollY + 8,
+              left: rect.left + window.scrollX,
+            });
+          }
+        }
+      };
+
+      // Initial position calculation
+      updatePosition();
+      
+      // Only update on scroll/resize for desktop (mobile uses fixed positioning)
+      if (!isMobile) {
+        window.addEventListener('scroll', updatePosition, true);
+        window.addEventListener('resize', updatePosition);
+      }
+
+      return () => {
+        if (!isMobile) {
+          window.removeEventListener('scroll', updatePosition, true);
+          window.removeEventListener('resize', updatePosition);
+        }
+      };
+    } else if (!showDatePicker) {
+      setDatePickerPosition(null);
+    }
+  }, [showDatePicker, isMobile]);
+
+  // Format dates for display
+  const formatDateDisplay = (date: Date | null) => {
+    if (!date) return null;
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  };
+
+  const getDateButtonText = () => {
+    return 'Dates';
+  };
+
+
+
+  // data
+
+  const [nearby, setNearby] = useState<any[]>([]);
+
+  const [trending, setTrending] = useState<any[]>([]);
+
+  const [categories, setCategories] = useState<any[]>([]);
+
+  const [testimonials, setTestimonials] = useState<any[]>([]);
+
+  const [faq, setFaq] = useState<any[]>([]);
+
+  const [stats, setStats] = useState({ activeListings: 0, totalBookings: 0, totalUsers: 0 });
+
+  const [loadingTrending, setLoadingTrending] = useState(true);
+
+  const [recentlyAdded, setRecentlyAdded] = useState<any[]>([]);
+
+  const searchDebounce = useRef<number | null>(null);
+
+  const [searchHints, setSearchHints] = useState<string[]>([]);
+
+
+
+  const trendingSingleRow = useMemo(() => trending.slice(0, 8), [trending]);
+
+
+
+  /* ---------------------- initial loads ---------------------- */
+
+  useEffect(() => {
+
+    // Check if Supabase is configured
+    if (!isSupabaseConfigured()) {
+      console.warn("⚠️ Supabase not configured - features requiring database will not work");
+      console.warn("Please check your .env file and restart the dev server");
+      setLoadingTrending(false);
+      return;
+    }
+    
+    console.log("🔍 Starting to fetch listings data...");
+
+    (async () => {
+
+      try {
+
+        const { data, error } = await supabase.rpc("get_public_stats");
+
+        if (error) {
+          console.error("stats rpc failed", error);
+        } else if (data) {
+          setStats((s) => ({ ...s, ...data }));
+        }
+
+      } catch (err) {
+
+        console.error("stats rpc failed", err);
+
+      }
+
+    })();
+
+
+
+    (async () => {
+
+      try {
+
+        const { data: trendingData, error: trendingError } = await supabase
+
+          .from("listings")
+
+          .select("id,title,images,daily_rate")
+
+          .eq("status", "active")
+
+          .eq("is_deleted", false)
+
+          .order("created_at", { ascending: false })
+
+          .limit(12);
+
+        if (trendingError) {
+
+          console.error("❌ Error fetching trending listings:", trendingError);
+          console.error("Error details:", JSON.stringify(trendingError, null, 2));
+          setTrending([]);
+
+        } else {
+
+          console.log("✅ Fetched trending listings:", trendingData?.length || 0, "items");
+          setTrending(trendingData || []);
+
+        }
+
+
+
+        // Fetch most recently added listings
+        const { data: recent, error: recentError } = await supabase
+
+          .from("listings")
+
+          .select("id,title,images,daily_rate,location,created_at")
+
+          .eq("status", "active")
+
+          .eq("is_deleted", false)
+
+          .order("created_at", { ascending: false })
+
+          .limit(3);
+
+        if (recentError) {
+
+          console.error("❌ Error fetching recently added listings:", recentError);
+          console.error("Error details:", JSON.stringify(recentError, null, 2));
+          setRecentlyAdded([]);
+
+        } else {
+
+          console.log("✅ Fetched recently added listings:", recent?.length || 0, "items");
+          setRecentlyAdded(recent || []);
+
+        }
+
+      } catch (err) {
+
+        console.error("fetch trending", err);
+        setTrending([]);
+        setRecentlyAdded([]);
+
+      } finally {
+
+        setLoadingTrending(false);
+
+      }
+
+
+
+      try {
+        if (isSupabaseConfigured()) {
+          // First fetch all categories
+          const { data: categoriesData, error: categoriesError } = await supabase.from("categories").select("id,name,icon").limit(12);
+          if (categoriesError) {
+            console.error("Error fetching categories:", categoriesError);
+          } else if (categoriesData) {
+            // Fetch active listings to count by category
+            const { data: listingsData, error: listingsError } = await supabase
+              .from("listings")
+              .select("category")
+              .eq("status", "active")
+              .eq("is_deleted", false);
+            
+            if (!listingsError && listingsData) {
+              // Count listings per category
+              const categoryCounts: Record<string, number> = {};
+              listingsData.forEach((listing) => {
+                const cat = listing.category;
+                categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+              });
+              
+              // Sort categories by listing count (descending), then by name
+              const sortedCategories = [...categoriesData].sort((a, b) => {
+                const countA = categoryCounts[a.name] || 0;
+                const countB = categoryCounts[b.name] || 0;
+                if (countA !== countB) {
+                  return countB - countA; // Descending by count
+                }
+                return a.name.localeCompare(b.name); // Alphabetical if same count
+              });
+              
+              setCategories(sortedCategories);
+            } else {
+              // Fallback: just use categories as-is if listing count fails
+              setCategories(categoriesData);
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Error fetching categories:", err);
+      }
+
+
+
+      try {
+        if (isSupabaseConfigured()) {
+          const { data, error } = await supabase.from("testimonials").select("id,name,role,message,avatar").limit(6);
+          if (error) {
+            console.error("Error fetching testimonials:", error);
+          } else {
+        setTestimonials(data || []);
+          }
+        }
+      } catch (err) {
+
+        console.error("Error fetching testimonials:", err);
+
+      }
+
+
+
+      try {
+        if (isSupabaseConfigured()) {
+          const { data, error } = await supabase.from("faq").select("id,question,answer").limit(10);
+          if (error) {
+            console.error("Error fetching FAQ:", error);
+            // Use fallback FAQ
+            setFaq([
+            { id: "1", question: "How do bookings work?", answer: "Search, choose dates, pay and receive confirmation. Delivery options depend on the listing." },
+            { id: "2", question: "Are items insured?", answer: "Many vendors offer insurance; check listing details." },
+            ]);
+          } else {
+            setFaq(data || [
+              { id: "1", question: "How do bookings work?", answer: "Search, choose dates, pay and receive confirmation. Delivery options depend on the listing." },
+              { id: "2", question: "Are items insured?", answer: "Many vendors offer insurance; check listing details." },
+            ]);
+          }
+        } else {
+          // Use fallback FAQ when Supabase not configured
+          setFaq([
+            { id: "1", question: "How do bookings work?", answer: "Search, choose dates, pay and receive confirmation. Delivery options depend on the listing." },
+            { id: "2", question: "Are items insured?", answer: "Many vendors offer insurance; check listing details." },
+          ]);
+        }
+      } catch (err) {
+
+        console.error("faq", err);
+        setFaq([
+          { id: "1", question: "How do bookings work?", answer: "Search, choose dates, pay and receive confirmation. Delivery options depend on the listing." },
+          { id: "2", question: "Are items insured?", answer: "Many vendors offer insurance; check listing details." },
+        ]);
+
+      }
+
+    })();
+
+  }, []);
+
+
+
+  /* ---------------------- geolocation & nearby ---------------------- */
+
+  useEffect(() => {
+
+    if (!("geolocation" in navigator)) return;
+
+    navigator.geolocation.getCurrentPosition(
+
+      (pos) => {
+
+        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+
+      },
+
+      () => setCoords(null),
+
+      { timeout: 6000 }
+
+    );
+
+  }, []);
+
+
+
+  useEffect(() => {
+
+    if (coords === null) return;
+
+    // Check if Supabase is configured
+    if (!isSupabaseConfigured()) {
+      console.warn("⚠️ Supabase not configured - nearby listings will not load");
+      setNearby([]);
+      return;
+    }
+
+    (async () => {
+
+      try {
+
+        const { data: nearbyData, error: nearbyError } = await supabase
+
+          .from("listings")
+
+          .select("id,title,images,daily_rate,latitude,longitude,location")
+
+          .eq("status", "active")
+
+          .eq("is_deleted", false)
+
+          .limit(500);
+
+        if (nearbyError) {
+
+          console.error("Error fetching nearby listings:", nearbyError);
+          setNearby([]);
+          return;
+
+        }
+
+        const rows = (nearbyData || []).filter((x: any) => x.latitude && x.longitude);
+
+        const withDist = rows.map((r: any) => ({
+
+          ...r,
+
+          dist: distanceKm(coords.lat, coords.lng, Number(r.latitude), Number(r.longitude)),
+
+        }));
+
+        withDist.sort((a: any, b: any) => a.dist - b.dist);
+
+        setNearby(withDist.slice(0, 12));
+
+      } catch (err) {
+
+        console.error("nearby fetch", err);
+        setNearby([]);
+
+      }
+
+    })();
+
+  }, [coords]);
+
+
+
+  /* ---------------------- search hints (local) ---------------------- */
+
+  useEffect(() => {
+
+    if (searchDebounce.current) window.clearTimeout(searchDebounce.current);
+
+    searchDebounce.current = window.setTimeout(() => {
+
+      if (!query) {
+
+        setSearchHints([]);
+
+        return;
+
+      }
+
+      const q = query.toLowerCase();
+
+      const fromTrending = trending.filter((t) => t.title?.toLowerCase().includes(q)).slice(0, 3).map((t) => t.title);
+
+      const fromCategories = categories.filter((c) => c.name?.toLowerCase().includes(q)).slice(0, 3).map((c) => c.name);
+
+      const hints = Array.from(new Set([...fromTrending, ...fromCategories]));
+
+      setSearchHints(hints);
+
+    }, 220);
+
+
+
+    return () => {
+
+      if (searchDebounce.current) window.clearTimeout(searchDebounce.current);
+
+    };
+
+  }, [query, trending, categories]);
+
+
+
+  const handleSearch = () => {
+
+    const params = new URLSearchParams();
+
+    if (query) params.set("query", query);
+
+    if (location) params.set("location", location);
+
+    if (startDate) params.set("start", startDate);
+
+    if (endDate) params.set("end", endDate);
+
+    // Include coordinates if available for distance filtering
+    if (coords) {
+      params.set("coords", `${coords.lat},${coords.lng}`);
+    }
+
+    navigate(`/search?${params.toString()}`);
+
+  };
+
+  // Check if search button should be enabled
+  // Allow search with just query and location text (coordinates optional for mobile)
+  const isSearchEnabled = query.trim().length > 0 && (location.trim().length > 0 || coords !== null) && startDate !== null && endDate !== null;
+
+
+
+  /* ---------------------- AI Recs ---------------------- */
+
+  const aiRecs = useMemo(() => {
+
+    if (!trending.length) return [];
+
+    const nearbyIds = new Set(nearby.map((n) => n.id));
+
+    return trending.filter((t) => !nearbyIds.has(t.id)).slice(0, 3);
+
+  }, [trending, nearby]);
+
+
+
+  /* ---------------------- JSX ---------------------- */
+
+  return (
+
+    <>
+
+      {/* Supabase Configuration Warning */}
+      {!isSupabaseConfigured() && (
+        <div className="bg-gradient-to-r from-amber-400 via-orange-400 to-red-400 border-b border-amber-300 px-4 py-3 text-center">
+          <p className="text-sm text-white font-semibold">
+            ⚠️ <strong>Database not configured:</strong> Some features may not work. Please configure Supabase environment variables.
+          </p>
+        </div>
+      )}
+
+      {/* HERO */}
+      <header className="relative pt-20 pb-16 overflow-hidden">
+        {/* Animated gradient background */}
+        <div className="absolute inset-0 bg-gradient-to-br from-purple-500 via-teal-500 via-blue-500 to-cyan-500 opacity-90"></div>
+        <div className="absolute inset-0 opacity-20" style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
+        }}></div>
+        
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+
+          <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-8 md:p-12 shadow-2xl border-2 border-white/50">
+
+            <div className="flex flex-col md:flex-row gap-6 items-center">
+
+              <div className="flex-1">
+
+                <h1 className="text-5xl md:text-6xl font-extrabold tracking-tight bg-gradient-to-r from-purple-600 via-teal-600 to-blue-600 bg-clip-text text-transparent drop-shadow-sm">
+                  Hyro Anything
+                </h1>
+
+                <p className="text-lg md:text-xl text-slate-700 leading-relaxed mt-3 font-medium">Compare and book Anything, Anywhere, Anytime.</p>
+
+
+
+                <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-3">
+
+                  <div className="col-span-1 relative">
+                    <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-teal-500 rounded-xl blur opacity-20"></div>
+                  <input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="What are you looking for?"
+                      className="relative w-full h-14 px-4 rounded-xl border-2 border-purple-200 bg-white focus:border-teal-400 focus:ring-2 focus:ring-teal-300 transition-all placeholder:text-slate-400"
+                  />
+                  </div>
+
+                  <div className="col-span-1 relative">
+                    <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-xl blur opacity-20"></div>
+                    <LocationAutocomplete
+                      value={location}
+                      onChange={(address, lat, lng) => {
+                        setLocation(address);
+                        if (lat && lng) {
+                          setCoords({ lat, lng });
+                        } else {
+                          // Allow search with just text if coordinates aren't available
+                          // This is important for mobile when Google Maps API might not load
+                          setCoords(null);
+                        }
+                      }}
+                      placeholder="Location"
+                      className="relative h-14 rounded-xl border-2 border-blue-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-300"
+                      required={false}
+                      isValid={location.length > 0 || coords !== null}
+                    />
+                  </div>
+
+                  <div className="col-span-1 flex gap-2">
+
+  <div className="relative">
+  <button 
+    ref={dateButtonRef}
+    onClick={() => {
+      if (dateButtonRef.current) {
+        const rect = dateButtonRef.current.getBoundingClientRect();
+        const isMobile = window.innerWidth < 640;
+        setDatePickerPosition({
+          top: rect.bottom + 8,
+          left: isMobile ? window.innerWidth / 2 : rect.left,
+        });
+        setShowDatePicker(true);
+      } else {
+        setShowDatePicker((s) => !s);
+      }
+    }} 
+    className={`relative h-14 px-4 rounded-xl flex items-center justify-center gap-2 transition-all font-medium ${
+      startDate && endDate
+        ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-200 hover:shadow-xl hover:shadow-emerald-300 transform hover:scale-105'
+        : 'bg-gradient-to-r from-teal-500 to-cyan-500 text-white hover:from-teal-600 hover:to-cyan-600 shadow-md hover:shadow-lg transform hover:scale-105'
+    }`}
+  >
+    <Calendar className="w-4 h-4" /> 
+    <span>{getDateButtonText()}</span>
+  </button>
+
+                {typeof document !== 'undefined' ? createPortal(
+                <AnimatePresence>
+                    {showDatePicker && datePickerPosition && (
+                      <>
+                        {/* Backdrop overlay */}
+                        <div 
+                          className="fixed inset-0 bg-black/20"
+                          style={{ zIndex: 99998 }}
+                          onClick={() => setShowDatePicker(false)}
+                        />
+                    <motion.div 
+                      initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                      transition={{ duration: 0.2 }}
+                          className={`bg-white shadow-2xl border-2 border-purple-200 overflow-hidden flex flex-col overflow-y-auto ${
+                            isMobile 
+                              ? 'fixed inset-x-4 top-[40%] -translate-y-1/2 rounded-xl max-h-[85vh] mx-auto max-w-[340px]' 
+                              : 'absolute rounded-2xl w-auto min-w-[340px] max-h-[75vh]'
+                          }`}
+                          style={{
+                            zIndex: 99999,
+                            ...(isMobile ? {
+                              paddingLeft: '0.5rem',
+                              paddingRight: '0.5rem',
+                            } : {}),
+                            ...(!isMobile && datePickerPosition ? {
+                              top: `${datePickerPosition.top}px`,
+                              left: datePickerPosition.left === window.innerWidth / 2 ? '50%' : `${datePickerPosition.left}px`,
+                              transform: datePickerPosition.left === window.innerWidth / 2 ? 'translateX(-50%)' : 'none',
+                            } : {}),
+                          }}
+                    >
+                          <div className="p-3 sm:p-4 border-b border-purple-100 bg-gradient-to-r from-purple-500 via-teal-500 to-cyan-500 flex-shrink-0">
+                      <div className="flex items-center justify-between">
+                        <div>
+                                <h3 className="font-bold text-white text-base sm:text-lg">Select Dates</h3>
+                                <p className="text-xs text-white/90 mt-0.5 hidden sm:block">Choose your rental period</p>
+                        </div>
+                              {startDate && endDate ? (
+                        <button 
+                          onClick={() => setShowDatePicker(false)}
+                                  className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors text-white font-semibold text-sm"
+                                  aria-label="Apply"
+                        >
+                                  Apply
+                                </button>
+                              ) : (
+                                <button 
+                                  onClick={() => setShowDatePicker(false)}
+                                  className="p-2 hover:bg-white/20 rounded-lg transition-colors"
+                                  aria-label="Close"
+                                >
+                                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                        </button>
+                              )}
+                      </div>
+                    </div>
+                    
+                          <div className="p-2 sm:p-3 flex-1 overflow-y-auto" style={isMobile ? { paddingLeft: '0.25rem', paddingRight: '0.25rem' } : {}}>
+                            <style>{`
+                              .date-range-wrapper .rdrCalendarWrapper {
+                                width: 100%;
+                                font-size: 16px;
+                                box-sizing: border-box;
+                              }
+                              .date-range-wrapper .rdrMonth {
+                                padding: 1rem;
+                                width: 100%;
+                                box-sizing: border-box;
+                              }
+                              .date-range-wrapper .rdrDays {
+                                width: 100%;
+                                table-layout: fixed;
+                              }
+                              .date-range-wrapper .rdrWeekDays {
+                                width: 100%;
+                                table-layout: fixed;
+                              }
+                              .date-range-wrapper .rdrWeekDay {
+                                font-size: 13px;
+                                padding: 0.75rem 0;
+                                width: calc(100% / 7);
+                                text-align: center;
+                              }
+                              .date-range-wrapper .rdrDay {
+                                height: 44px;
+                                width: calc(100% / 7);
+                                font-size: 14px;
+                                padding: 0;
+                                margin: 0;
+                                text-align: center;
+                              }
+                              .date-range-wrapper .rdrDayNumber {
+                                width: 100%;
+                                height: 100%;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                              }
+                              .date-range-wrapper .rdrDayStartOfWeek,
+                              .date-range-wrapper .rdrDayEndOfWeek {
+                                width: calc(100% / 7);
+                              }
+                              .date-range-wrapper .rdrMonthAndYearWrapper {
+                                padding: 1rem;
+                                font-size: 16px;
+                              }
+                              .date-range-wrapper .rdrNextPrevButton {
+                                width: 32px;
+                                height: 32px;
+                              }
+                              /* Hide date input boxes - target the actual classes */
+                              .date-range-wrapper .rdrDateInput,
+                              .date-range-wrapper .rdrDateDisplayItem,
+                              .date-range-wrapper .rdrDateDisplayItemActive,
+                              .date-range-wrapper .rdrDateDisplay,
+                              .date-range-wrapper .rdrDateDisplayWrapper,
+                              .date-range-wrapper .rdrInputRange,
+                              .date-range-wrapper .rdrInputRangeInput,
+                              .date-range-wrapper input[type="text"],
+                              .date-range-wrapper .rdrDateRangeWrapper .rdrInputRanges {
+                                display: none !important;
+                                visibility: hidden !important;
+                                height: 0 !important;
+                                padding: 0 !important;
+                                margin: 0 !important;
+                                opacity: 0 !important;
+                                width: 0 !important;
+                                overflow: hidden !important;
+                              }
+                              @media (max-width: 640px) {
+                                .date-range-wrapper .rdrCalendarWrapper {
+                                  font-size: 13px;
+                                  padding: 0;
+                                  box-sizing: border-box;
+                                  width: 100%;
+                                }
+                                .date-range-wrapper .rdrMonth {
+                                  padding: 0.5rem 0.25rem;
+                                  width: 100%;
+                                  box-sizing: border-box;
+                                }
+                                .date-range-wrapper .rdrDay {
+                                  height: 32px;
+                                  width: calc(100% / 7);
+                                  font-size: 11px;
+                                  padding: 0;
+                                  margin: 0;
+                                }
+                                .date-range-wrapper .rdrWeekDay {
+                                  font-size: 10px;
+                                  padding: 0.4rem 0;
+                                  width: calc(100% / 7);
+                                }
+                                .date-range-wrapper .rdrMonthAndYearWrapper {
+                                  padding: 0.5rem 0.25rem;
+                                  font-size: 13px;
+                                }
+                                .date-range-wrapper .rdrNextPrevButton {
+                                  width: 24px;
+                                  height: 24px;
+                                }
+                                .date-range-wrapper .rdrDayNumber {
+                                  font-size: 11px;
+                                }
+                              }
+                            `}</style>
+                      <DateRange
+                        ranges={dateRange}
+                        onChange={handleDateChange}
+                        moveRangeOnFirstSelection={false}
+                              rangeColors={["#14b8a6"]}
+                              editableDateInputs={false}
+                        className="date-range-wrapper"
+                      />
+                    </div>
+                        </motion.div>
+                      </>
+                    )}
+                  </AnimatePresence>,
+                  document.body
+                ) : null}
+  </div>
+
+                      <button 
+    onClick={handleSearch} 
+    disabled={!isSearchEnabled}
+    className={`px-6 py-3 rounded-xl font-bold text-white transition-all transform ${
+      isSearchEnabled 
+        ? 'bg-gradient-to-r from-violet-600 via-purple-600 to-teal-600 hover:from-violet-700 hover:via-purple-700 hover:to-teal-700 cursor-pointer shadow-lg shadow-purple-300 hover:shadow-xl hover:shadow-teal-400 hover:scale-105' 
+        : 'bg-slate-300 text-slate-500 cursor-not-allowed'
+    }`}
+  >
+    Search
+                      </button>
+
+</div>
+
+                </div>
+
+
+
+                {searchHints.length > 0 && (
+
+                  <div className="mt-4 flex flex-wrap gap-2">
+
+                    <span className="text-sm font-medium text-slate-600">Suggestions:</span>
+                    {searchHints.map((hint, idx) => (
+                      <button 
+                        key={idx}
+                        onClick={() => setQuery(hint)}
+                        className="text-sm px-3 py-1 bg-gradient-to-r from-purple-100 to-teal-100 text-purple-700 rounded-full hover:from-purple-200 hover:to-teal-200 transition-all font-medium"
+                      >
+                        {hint}
+                      </button>
+                    ))}
+
+                    </div>
+
+                  )}
+
+
+
+
+              </div>
+
+
+
+              {/* Nearby carousel moved into hero — slightly raised */}
+
+          <div className="hidden md:block w-full md:w-1/3 -mt-64">
+
+            {nearby.length > 0 ? (
+              <div className="relative">
+                <div className="absolute inset-0 bg-gradient-to-br from-purple-400 via-pink-400 to-blue-400 rounded-2xl blur-xl opacity-30"></div>
+                <div className="relative">
+  <NearbyCarousel
+    items={nearby}
+    navigateTo={(id) => navigate(`/listings/${id}`)}
+  />
+                </div>
+              </div>
+            ) : trending.length > 0 ? (
+              <div className="relative">
+                <div className="absolute inset-0 bg-gradient-to-br from-purple-400 via-pink-400 to-blue-400 rounded-2xl blur-xl opacity-30"></div>
+                <div className="relative">
+  <NearbyCarousel
+    items={trending.slice(0, 12)}
+    navigateTo={(id) => navigate(`/listings/${id}`)}
+  />
+                </div>
+              </div>
+            ) : coords ? (
+              <div className="bg-gradient-to-br from-purple-100 via-teal-100 to-blue-100 backdrop-blur-sm rounded-xl p-6 border-2 border-teal-200 shadow-lg text-center">
+                <p className="text-sm font-medium text-teal-700">No nearby listings found</p>
+                {!isSupabaseConfigured() && (
+                  <p className="text-xs text-orange-600 mt-2 font-semibold">⚠️ Database connection required</p>
+                )}
+              </div>
+            ) : null}
+
+</div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </header>
+
+
+
+      <div className="flex flex-col md:contents">
+      {/* ---------------------- HOW IT WORKS (premium, option B) ---------------------- */}
+
+      <section className="pt-8 pb-4 md:pt-28 md:pb-24 relative overflow-hidden order-1 md:order-none bg-gradient-to-b from-white via-purple-50/30 to-teal-50/30">
+
+        <div className="absolute inset-0 -z-10 pointer-events-none">
+
+          <div
+
+            className="absolute bottom-0 right-1/3 w-[600px] h-[600px] bg-gradient-to-br from-purple-300 via-teal-300 to-blue-300 rounded-full blur-3xl opacity-30"
+
+            style={{ transform: "translateY(12px)" }}
+
+          />
+
+          <div
+
+            className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-gradient-to-br from-cyan-300 via-blue-300 to-indigo-300 rounded-full blur-3xl opacity-25"
+
+            style={{ transform: "translateY(-12px)" }}
+
+          />
+
+        </div>
+
+
+
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+
+          <motion.h2
+
+            initial={{ opacity: 0, y: 18 }}
+
+            whileInView={{ opacity: 1, y: 0 }}
+
+            transition={{ duration: 0.7, ease: "easeOut" }}
+
+            viewport={{ once: true }}
+
+            className="text-4xl md:text-5xl font-bold text-center mb-6 md:mb-20 tracking-tight bg-gradient-to-r from-purple-600 via-teal-600 to-blue-600 bg-clip-text text-transparent"
+
+          >
+
+            How It Works
+
+          </motion.h2>
+
+
+
+          {/* mobile fallback */}
+
+<div className="md:hidden">
+
+  <MobileHowItWorksCarousel />
+
+</div>
+
+
+
+{/* desktop animated layout */}
+
+          <div className="hidden md:block mt-0 translate-y-0">
+
+            <div ref={sectionContainerRef as any}>
+
+              <div ref={containerRef as any} className="relative flex items-start justify-between">
+
+                
+
+
+
+                <motion.div
+
+                  className="flex w-full justify-between"
+
+                  initial="hidden"
+
+                  whileInView="show"
+
+                  viewport={{ once: true, amount: 0.3 }}
+
+                  variants={{
+
+                    hidden: {},
+
+                    show: { transition: { staggerChildren: 0.22 } },
+
+                  }}
+
+                >
+
+                  {[
+
+                    {
+
+                      Icon: Search,
+
+                      title: "Search",
+
+                      text: "Find the best equipment instantly in your area.",
+
+                    },
+
+                    {
+
+                      Icon: CheckCircle,
+
+                      title: "Choose",
+
+                      text: "Compare price, availability and reviews in one place.",
+
+                    },
+
+                    {
+
+                      Icon: Truck,
+
+                      title: "Receive",
+
+                      text: "Pickup or get hassle-free delivery to your site.",
+
+                    },
+
+                  ].map((s) => (
+
+                    <motion.div
+
+                      key={s.title}
+
+                      className="flex flex-col items-center w-1/3 px-4 text-center"
+
+                      variants={{
+
+                        hidden: { opacity: 0, y: 18 },
+
+                        show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } },
+
+                      }}
+
+                    >
+
+                      <motion.div
+
+                        className={`w-20 h-20 rounded-full shadow-2xl flex items-center justify-center mb-4 ${
+                          s.title === "Search" 
+                            ? "bg-gradient-to-br from-purple-500 to-teal-500" 
+                            : s.title === "Choose"
+                            ? "bg-gradient-to-br from-blue-500 to-cyan-500"
+                            : "bg-gradient-to-br from-teal-500 to-cyan-500"
+                        }`}
+
+                        animate={{ y: [0, -6, 0] }}
+
+                        transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+
+                        whileHover={{ scale: 1.1, rotate: 5 }}
+
+                      >
+
+                        <s.Icon className="w-8 h-8 text-white" />
+
+                      </motion.div>
+
+
+
+                      <h3 className="font-bold text-lg mb-1 text-slate-800">{s.title}</h3>
+
+                      <p className="text-slate-600 text-sm max-w-[18rem] font-medium">{s.text}</p>
+
+                    </motion.div>
+
+                  ))}
+
+                </motion.div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+
+      {/* MOST VIEWED / TRENDING */}
+
+      <section className="py-12 bg-gradient-to-b from-blue-50 via-purple-50 to-teal-50 order-3 md:order-none">
+
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+
+          <div className="flex items-center justify-between mb-8">
+
+            <h3 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-blue-600 via-purple-600 to-teal-600 bg-clip-text text-transparent">
+              Recently Added Listings
+            </h3>
+
+            <p className="text-sm text-slate-600 hidden md:block font-medium">Updated dynamically based on platform activity</p>
+
+          </div>
+
+
+
+          {/* Mobile Carousel */}
+          <div className="md:hidden">
+            {recentlyAdded && recentlyAdded.length ? (
+              <RecentlyAddedCarousel
+                items={recentlyAdded}
+                navigateTo={(id) => navigate(`/listings/${id}`)}
+              />
+            ) : (
+              <div className="bg-white rounded-xl border p-4 shadow-sm space-y-3">
+                <div className="w-full h-44 bg-slate-200 rounded animate-pulse" />
+                <div className="h-4 w-2/3 bg-slate-200 rounded animate-pulse" />
+                <div className="h-4 w-1/3 bg-slate-200 rounded animate-pulse" />
+              </div>
+            )}
+          </div>
+
+
+
+          {/* Desktop Grid */}
+          <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 gap-6">
+
+            {recentlyAdded && recentlyAdded.length ? (
+
+              recentlyAdded.map((item: any, idx: number) => (
+
+                <motion.div
+
+                  key={item.id}
+
+                  initial={{ opacity: 0, y: 10 }}
+
+                  animate={{ opacity: 1, y: 0 }}
+
+                  transition={{ duration: 0.35, delay: idx * 0.06 }}
+
+                  onClick={() => {
+                    if (item.id) {
+                      navigate(`/listings/${String(item.id)}`);
+                    } else {
+                      console.error('Listing item missing id:', item);
+                    }
+                  }}
+
+                  className="group bg-white rounded-xl border-2 border-teal-100 shadow-lg hover:shadow-2xl hover:shadow-teal-200 cursor-pointer overflow-hidden transition-all transform hover:-translate-y-2"
+
+                >
+
+                  <div className="w-full h-44 overflow-hidden">
+
+                    <img src={item.images?.[0] || "/placeholder.jpg"} alt={item.title} className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500" />
+
+                  </div>
+
+
+
+                  <div className="p-4 space-y-1">
+
+                    <div className="flex items-center justify-between">
+
+                      <h4 className="font-semibold text-base truncate">{item.title}</h4>
+
+                    </div>
+
+
+
+                    <div className="text-sm font-bold bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent">
+                      £{Number(item.daily_rate).toFixed(0)} / day <span className="text-xs text-slate-500">+VAT</span>
+                    </div>
+
+                    <div className="text-xs text-slate-500 font-medium">{item.location || "United Kingdom"}</div>
+
+                  </div>
+
+                </motion.div>
+
+              ))
+
+            ) : (
+
+              [1, 2, 3].map((i) => (
+
+                <div key={i} className="bg-white rounded-xl border p-4 shadow-sm space-y-3">
+
+                  <div className="w-full h-44 bg-slate-200 rounded animate-pulse" />
+
+                  <div className="h-4 w-2/3 bg-slate-200 rounded animate-pulse" />
+
+                  <div className="h-4 w-1/3 bg-slate-200 rounded animate-pulse" />
+
+                </div>
+
+              ))
+
+            )}
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+
+      {/* CATEGORIES */}
+
+      <section className="py-12 mt-4 md:mt-0 order-2 md:order-none bg-gradient-to-b from-teal-50/50 via-white to-cyan-50/50">
+
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+
+          <h3 className="text-3xl font-bold mb-8 bg-gradient-to-r from-teal-600 via-purple-600 to-cyan-600 bg-clip-text text-transparent">
+            Popular categories
+          </h3>
+
+
+
+          {/* Mobile: Single row with horizontal scroll */}
+          <div className="md:hidden flex gap-3 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100" style={{ scrollbarWidth: 'thin' }}>
+
+            {categories.length
+
+              ? categories.map((c: any) => {
+
+                  const Icon = CATEGORY_ICON_MAP[c.name] || null;
+
+                  return (
+
+                    <button
+
+                      key={c.id}
+
+                      onClick={() => navigate(`/search?category=${encodeURIComponent(c.name)}`)}
+
+                      className="min-w-[100px] flex-shrink-0 flex flex-col items-center p-3 bg-gradient-to-br from-white via-slate-50 to-white border-2 border-slate-200 rounded-xl shadow-md hover:shadow-lg active:scale-[0.95] transition-all transform hover:-translate-y-1"
+
+                    >
+
+                      {Icon ? (
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2 shadow-md">
+                          <Icon className="w-6 h-6 text-indigo-700" strokeWidth={2.5} />
+                        </div>
+                      ) : (
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2 shadow-lg">
+                          {c.name[0]}
+                        </div>
+                      )}
+
+                      <span className="text-xs font-semibold text-slate-700 text-center">{c.name}</span>
+
+                    </button>
+
+                  );
+
+                })
+
+              : ["Vans", "Excavators", "Scaffolding", "Generators", "Mini Diggers", "Trailers"].map((name) => {
+
+                  const Icon = CATEGORY_ICON_MAP[name];
+
+                  return (
+
+                    <button
+
+                      key={name}
+
+                      onClick={() => navigate(`/search?query=${encodeURIComponent(name)}`)}
+
+                      className="min-w-[100px] flex-shrink-0 flex flex-col items-center p-3 bg-white border-2 border-slate-200 rounded-xl shadow-md hover:shadow-lg active:scale-[0.97] transition-all"
+
+                    >
+
+                      {Icon ? (
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2 shadow-md">
+                          <Icon className="w-6 h-6 text-indigo-700" strokeWidth={2.5} />
+                        </div>
+                      ) : (
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2 shadow-lg">
+                          {name[0]}
+                        </div>
+                      )}
+
+                      <span className="text-xs font-semibold text-slate-700 text-center">{name}</span>
+
+                    </button>
+
+                  );
+
+                })}
+
+          </div>
+
+
+
+          {/* Desktop: Single row with horizontal scroll */}
+          <div className="hidden md:flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100 hover:scrollbar-thumb-slate-400" style={{ scrollbarWidth: 'thin' }}>
+
+            {categories.length
+
+              ? categories.map((c: any) => {
+
+                  const Icon = CATEGORY_ICON_MAP[c.name] || null;
+
+                  return (
+
+                    <button 
+                      key={c.id} 
+                      onClick={() => navigate(`/search?category=${encodeURIComponent(c.name)}`)} 
+                      className="min-w-[140px] flex-shrink-0 p-5 bg-gradient-to-br from-white via-slate-50 to-white border-2 border-slate-200 rounded-2xl shadow-md hover:shadow-xl hover:shadow-blue-200/50 hover:-translate-y-1 transition-all flex flex-col items-center group transform"
+                    >
+                      <div className="mb-3 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
+                        {Icon ? (
+                          <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center shadow-md group-hover:shadow-lg group-hover:shadow-purple-200/30 transition-all">
+                            <Icon className="w-7 h-7 text-indigo-700" strokeWidth={2.5} />
+                          </div>
+                        ) : (
+                          <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold shadow-lg text-lg">
+                            {c.name[0]}
+                          </div>
+                        )}
+                      </div>
+                      <div className="text-sm font-semibold text-center text-slate-700 group-hover:text-slate-900 transition-colors">{c.name}</div>
+                    </button>
+
+                  );
+
+                })
+
+              : ["Vans", "Excavators", "Scaffolding", "Generators", "Mini Diggers", "Trailers"].map((name) => {
+
+                  const Icon = CATEGORY_ICON_MAP[name];
+
+                  return (
+
+                    <button 
+                      key={name} 
+                      onClick={() => navigate(`/search?query=${encodeURIComponent(name)}`)} 
+                      className="min-w-[140px] flex-shrink-0 p-5 bg-white border-2 border-slate-200 rounded-2xl shadow-md hover:shadow-lg hover:-translate-y-1 transition-all flex flex-col items-center group"
+                    >
+                      <div className="mb-3 group-hover:scale-110 transition-transform">
+                        {Icon ? (
+                          <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center shadow-md">
+                            <Icon className="w-7 h-7 text-indigo-700" strokeWidth={2.5} />
+                          </div>
+                        ) : (
+                          <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold shadow-lg text-lg">
+                            {name[0]}
+                          </div>
+                        )}
+                      </div>
+                      <div className="text-sm font-semibold text-center text-slate-700">{name}</div>
+                    </button>
+
+                  );
+
+                })}
+
+          </div>
+
+        </div>
+
+      </section>
+
+      </div>
+
+      {/* TESTIMONIALS */}
+
+      <section className="py-12 bg-gradient-to-br from-purple-100 via-teal-100 to-blue-100 mt-60 md:mt-0">
+
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+
+          <h3 className="text-3xl font-bold mb-8 bg-gradient-to-r from-purple-600 via-teal-600 to-blue-600 bg-clip-text text-transparent text-center">
+            What customers say
+          </h3>
+
+          {/* Mobile Carousel */}
+          <div className="md:hidden">
+            <TestimonialsCarousel
+              items={testimonials.length ? testimonials : [
+                { id: "1", name: "Alice", role: "Construction Manager", message: "Quick and reliable.", avatar: null },
+                { id: "2", name: "Ben", role: "Event Planner", message: "Saved our deadline!", avatar: null },
+                { id: "3", name: "Clara", role: "Site Owner", message: "Great communication.", avatar: null },
+              ]}
+            />
+          </div>
+
+          {/* Desktop Grid */}
+          <div className="hidden md:grid grid-cols-3 gap-4">
+
+            {(testimonials.length ? testimonials : [
+
+              { id: "1", name: "Alice", role: "Construction Manager", message: "Quick and reliable.", avatar: null },
+
+              { id: "2", name: "Ben", role: "Event Planner", message: "Saved our deadline!", avatar: null },
+
+              { id: "3", name: "Clara", role: "Site Owner", message: "Great communication.", avatar: null },
+
+            ]).map((t: any) => (
+
+              <div key={t.id} className="p-6 bg-white rounded-xl shadow-lg border-2 border-teal-100 hover:shadow-2xl hover:shadow-teal-200 transition-all transform hover:-translate-y-1">
+                <div className="flex items-start gap-3 mb-4">
+                  <div className="w-14 h-14 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-full flex items-center justify-center text-white shadow-lg">
+                    {t.avatar ? (
+                      <img src={t.avatar} className="w-14 h-14 rounded-full border-2 border-white" />
+                    ) : (
+                      <Star className="w-7 h-7 fill-white" />
+                    )}
+                  </div>
+                  <div>
+                    <div className="font-bold text-slate-800">{t.name}</div>
+                    <div className="text-xs text-teal-600 font-medium">{t.role}</div>
+                  </div>
+                </div>
+                <div className="flex gap-1 mb-2">
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                  ))}
+                </div>
+                <p className="text-sm text-slate-700 font-medium leading-relaxed">"{t.message}"</p>
+              </div>
+
+            ))}
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+
+      {/* FAQ + CTA */}
+
+      <section className="py-12 mt-8">
+
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+
+          <div className="grid md:grid-cols-2 gap-8 items-start">
+
+            <div>
+
+              <h3 className="text-xl font-semibold mb-4">Frequently asked</h3>
+
+              <div className="space-y-3">
+
+                {faq.map((q: any, idx: number) => {
+
+                  const colors = [
+                    "from-purple-100 to-teal-100 border-purple-200",
+                    "from-blue-100 to-cyan-100 border-blue-200",
+                    "from-teal-100 to-cyan-100 border-teal-200",
+                  ];
+                  const colorClass = colors[idx % colors.length];
+
+                  return (
+                    <details 
+                      key={q.id} 
+                      className={`bg-gradient-to-r ${colorClass} border-2 rounded-xl p-4 shadow-md hover:shadow-lg transition-all`}
+                    >
+                      <summary className="font-bold cursor-pointer text-slate-800 hover:text-teal-600 transition-colors">
+                        {q.question}
+                      </summary>
+                      <div className="mt-3 text-sm text-slate-700 font-medium leading-relaxed">{q.answer}</div>
+                  </details>
+                  );
+                })}
+
+              </div>
+
+            </div>
+
+
+
+            <div className="p-8 bg-gradient-to-br from-purple-600 via-teal-600 to-cyan-500 text-white rounded-2xl shadow-2xl border-2 border-white/20 relative overflow-hidden">
+              <div className="absolute inset-0 opacity-20" style={{
+                backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
+              }}></div>
+              <div className="relative">
+                <h4 className="text-2xl font-bold mb-3">Ready to get equipment on site?</h4>
+                <p className="mb-6 text-white/90 font-medium">Create an account and book in minutes — free demo available for businesses.</p>
+              <div className="flex gap-3">
+                  <a 
+                    href="/signup" 
+                    className="px-6 py-3 bg-white text-teal-600 rounded-xl font-bold shadow-lg hover:shadow-xl transform hover:scale-105 transition-all"
+                  >
+                    Get started
+                  </a>
+                  <a 
+                    href="/how-it-works" 
+                    className="px-6 py-3 border-2 border-white/80 rounded-xl text-white font-bold hover:bg-white/20 transition-all transform hover:scale-105"
+                  >
+                    How It Works
+                  </a>
+              </div>
+                </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+ 
+
+      {/* FOOTER */}
+
+      <footer className="bg-slate-900 text-white mt-12">
+
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 text-center text-sm text-slate-300">
+
+        </div>
+
+      </footer>
+
+    </>
+
+  );
+
+}

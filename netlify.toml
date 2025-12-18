@@ -1,0 +1,16 @@
+[build]
+publish = "dist"
+command = "npx vite build"
+
+[build.environment]
+NODE_VERSION = "18"
+
+[[redirects]]
+from = "/sitemap.xml"
+to = "/sitemap.xml"
+status = 200
+
+[[redirects]]
+from = "/*"
+to = "/index.html"
+status = 200

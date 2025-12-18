@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+        xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
+        http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
+  <url>
+    <loc>https://usehyro.com/listings/c97dcb5f-4936-4bde-8ee1-56165aa2ae7d</loc>
+    <lastmod>2025-12-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1765382101401-4z8p6n.jpeg</image:loc>
+      <image:title>Audi A1</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/b98dd094-f5a7-4cf7-a2e9-20e378ab8d46</loc>
+    <lastmod>2025-11-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1761410969495-0cvwj.jpeg</image:loc>
+      <image:title>JCB Fastrac</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/c91e7e63-3d00-48ee-a764-c7bb077c0a75</loc>
+    <lastmod>2025-10-25</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1761411162827-70juia.jpeg</image:loc>
+      <image:title>JCB fastrac</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/7d8791aa-2e81-4590-ba36-e610524bed34</loc>
+    <lastmod>2025-10-25</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1761410791215-zyzn0r.jpg</image:loc>
+      <image:title>jcb</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/cce1fc5a-150f-4ceb-9fb9-a3f53904aa36</loc>
+    <lastmod>2025-10-25</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1761410747582-f1gcqp.jpg</image:loc>
+      <image:title>JCB Excavator</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/9692b7bf-f569-4b64-9097-105fa05c6c87</loc>
+    <lastmod>2025-10-25</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1761410487983-d8zqk9.jpeg</image:loc>
+      <image:title>Valtra T180</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/1bbce029-966a-4420-82d8-77dc883a7360</loc>
+    <lastmod>2025-10-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800&h=600&fit=crop</image:loc>
+      <image:title>hedge trimmer</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/9dc6a607-62c1-424e-a1ae-3668b3d0a6c8</loc>
+    <lastmod>2025-10-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800&h=600&fit=crop</image:loc>
+      <image:title>Dyson</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/7a45d040-ea5c-44ed-a343-1c03940132fb</loc>
+    <lastmod>2025-10-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800&h=600&fit=crop</image:loc>
+      <image:title>Van </image:title>
+    </image:image>
+  </url>
+</urlset>

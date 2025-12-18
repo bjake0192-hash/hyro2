@@ -1,0 +1,89 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import Stripe from 'npm:stripe@14.21.0'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-Info, Apikey',
+}
+
+Deno.serve(async (req: Request) => {
+  // Handle CORS preflight requests
+  if (req.method === 'OPTIONS') {
+    return new Response(null, {
+      status: 200,
+      headers: corsHeaders,
+    })
+  }
+
+  try {
+    const stripeKey = Deno.env.get('STRIPE_SECRET_KEY')
+    
+    if (!stripeKey) {
+      throw new Error('Stripe secret key not configured')
+    }
+
+    const stripe = new Stripe(stripeKey, {
+      apiVersion: '2023-10-16',
+    })
+
+    const body = await req.json()
+    const userId = body.userId || body.user_id
+    const email = body.email
+    const name = body.name
+
+    if (!userId || !email) {
+      return new Response(
+        JSON.stringify({ error: 'Missing required fields: userId and email' }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
+    }
+
+    // Look for existing Stripe customer linked to this user
+    const search = await stripe.customers.search({
+      query: `metadata['supabase_user_id']:'${userId}'`,
+    })
+
+    if (search.data.length > 0) {
+      return new Response(
+        JSON.stringify({ customerId: search.data[0].id }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
+    }
+
+    // Create new customer if none found
+    const customer = await stripe.customers.create({
+      email,
+      name: name || email,
+      metadata: { supabase_user_id: userId },
+    })
+
+    return new Response(
+      JSON.stringify({ customerId: customer.id }),
+      {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    )
+  } catch (error: any) {
+    console.error('Create or retrieve customer error:', error)
+    
+    return new Response(
+      JSON.stringify({ 
+        error: error.message || 'Failed to create or retrieve customer',
+        details: error.type || 'unknown',
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    )
+  }
+})
+

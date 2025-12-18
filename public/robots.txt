@@ -1,0 +1,46 @@
+# robots.txt for usehyro.com
+# Updated: 2025-01-15
+
+User-agent: *
+Allow: /
+
+# Disallow admin and private authenticated areas
+Disallow: /dashboard/
+Disallow: /vendor/dashboard/
+Disallow: /client/dashboard/
+Disallow: /corporate/dashboard/
+Disallow: /child/dashboard/
+Disallow: /admin/
+Disallow: /account-settings/
+Disallow: /checkout/
+Disallow: /listings/create/
+Disallow: /listings/*/edit/
+Disallow: /upgrade/
+Disallow: /redirect/
+Disallow: /verify-email/
+Disallow: /reset-password/
+Disallow: /forgot-password/
+
+# Allow important public pages
+Allow: /
+Allow: /search
+Allow: /listings/
+Allow: /vendor/
+Allow: /about
+Allow: /how-it-works
+Allow: /careers
+Allow: /contact
+Allow: /signup
+Allow: /signin
+
+# Allow legal pages
+Allow: /terms
+Allow: /privacy
+Allow: /cookies
+Allow: /acceptable-use
+
+# Crawl-delay (optional - adjust if needed)
+# Crawl-delay: 1
+
+# Sitemap location (Sitemap Index)
+Sitemap: https://usehyro.com/sitemap.xml

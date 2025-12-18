@@ -1,0 +1,640 @@
+import { useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import { supabase, Booking } from '../lib/supabase';
+import { useAuth } from '../contexts/AuthContext';
+import { Calendar, TrendingUp, DollarSign, Package, MessageCircle, CheckCircle, XCircle, Eye, Plus, Wrench } from 'lucide-react';
+import StarRating from './StarRating';
+import BrandedLoader from './BrandedLoader';
+import ChatBox from './ChatBox';
+import BookingDetails from './BookingDetails';
+import BookingCalendar from './BookingCalendar';
+import MyOrders from './MyOrders';
+import ManualBooking from './ManualBooking';
+import AfterActionReportModal from './AfterActionReportModal';
+import MyFiles from './MyFiles';
+
+type OutletContextType = {
+  onNavigate: (page: string, data?: string) => void;
+  onOpenChat: (bookingId: string, otherUserId: string, otherUserName: string, bookingStatus: string, listingTitle?: string) => void;
+};
+
+type DashboardStats = {
+  totalIncome: number;
+  activeBookings: number;
+  totalListings: number;
+  completedBookings: number;
+  monthlyIncome: number;
+  upcomingBookings: Booking[];
+  allBookings: Booking[];
+};
+
+type BookingWithDetails = Booking & {
+  listing?: { title: string };
+  renter?: { full_name: string };
+};
+
+type BookingsByMonth = {
+  [key: string]: BookingWithDetails[];
+};
+
+export default function Dashboard() {
+  const { user, profile } = useAuth();
+  const { onNavigate } = useOutletContext<OutletContextType>();
+  const [stats, setStats] = useState<DashboardStats>({
+    totalIncome: 0,
+    activeBookings: 0,
+    totalListings: 0,
+    completedBookings: 0,
+    monthlyIncome: 0,
+    upcomingBookings: [],
+    allBookings: [],
+  });
+  const [loading, setLoading] = useState(true);
+  const [selectedTab, setSelectedTab] = useState<'listings' | 'orders' | 'files'>('orders');
+  const [bookingsWithDetails, setBookingsWithDetails] = useState<BookingWithDetails[]>([]);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [selectedBooking, setSelectedBooking] = useState<BookingWithDetails | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [bookingForDetails, setBookingForDetails] = useState<BookingWithDetails | null>(null);
+  const [manualBookingOpen, setManualBookingOpen] = useState(false);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [bookingForReport, setBookingForReport] = useState<BookingWithDetails | null>(null);
+  const [listingCount, setListingCount] = useState<number | null>(null);
+
+  // Check if user is a vendor account (not corporate/pro/master)
+  const isVendorAccount = profile && 
+    profile.account_type === 'vendor' && 
+    !profile.is_corporate_account && 
+    !profile.is_master_admin;
+  
+  const hasReachedLimit = isVendorAccount && listingCount !== null && listingCount >= 10;
+
+  useEffect(() => {
+    if (user) {
+      fetchDashboardData();
+      if (isVendorAccount) {
+        fetchListingCount();
+      }
+    }
+  }, [user, isVendorAccount]);
+
+  useEffect(() => {
+    if (profile && profile.is_business && selectedTab === 'orders') {
+      setSelectedTab('listings');
+    }
+  }, [profile]);
+
+  // Fetch full booking details when details view opens to ensure customer fields are loaded
+  useEffect(() => {
+    if (detailsOpen && bookingForDetails?.id) {
+      const fetchFullBooking = async () => {
+        try {
+          const { data: fullBooking, error } = await supabase
+            .from('bookings')
+            .select(`
+              *,
+              listing:listings(title),
+              renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings),
+              owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
+              assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+            `)
+            .eq('id', bookingForDetails.id)
+            .single();
+          
+          if (error) throw error;
+          
+          if (fullBooking) {
+            setBookingForDetails(fullBooking as any);
+          }
+        } catch (error) {
+          console.error('Error fetching full booking details:', error);
+        }
+      };
+      
+      fetchFullBooking();
+    }
+  }, [detailsOpen, bookingForDetails?.id]);
+
+  const fetchListingCount = async () => {
+    try {
+      const { count, error } = await supabase
+        .from('listings')
+        .select('*', { count: 'exact', head: true })
+        .eq('owner_id', user!.id);
+      
+      if (error) {
+        console.error('Error fetching listing count:', error);
+      } else {
+        setListingCount(count || 0);
+      }
+    } catch (error) {
+      console.error('Error fetching listing count:', error);
+    }
+  };
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true);
+
+      // Check if user is a vendor or corporate account
+      const isVendorOrCorporate = profile?.is_business || profile?.account_type === 'vendor' || profile?.account_type === 'corporate';
+
+      // Fetch bookings where user is owner
+      const [listingsRes, bookingsRes, bookingsWithDetailsRes] = await Promise.all([
+        supabase.from('listings').select('*').eq('owner_id', user!.id),
+        supabase
+          .from('bookings')
+          .select(`
+            *,
+            listing:listings(id, title)
+          `)
+          .eq('owner_id', user!.id)
+          .order('start_date', { ascending: true }),
+        supabase
+          .from('bookings')
+          .select(`
+            *,
+            listing:listings(title),
+            renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings, account_type, is_business),
+            owner:profiles!bookings_owner_id_fkey(full_name, email, phone, average_vendor_rating, total_vendor_ratings),
+            assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+          `)
+          .eq('owner_id', user!.id)
+          .order('created_at', { ascending: false }),
+      ]);
+
+      // If user is vendor/corporate, also fetch bookings where they are the renter
+      let vendorBookingsRes: any = { data: [] };
+      let vendorBookingsDetailsRes: any = { data: [] };
+      
+      if (isVendorOrCorporate) {
+        const [vendorBookings, vendorBookingsDetails] = await Promise.all([
+          supabase
+            .from('bookings')
+            .select(`
+              *,
+              listing:listings(id, title)
+            `)
+            .eq('renter_id', user!.id)
+            .order('start_date', { ascending: true }),
+          supabase
+            .from('bookings')
+            .select(`
+              *,
+              listing:listings(title),
+              renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings, account_type, is_business),
+              owner:profiles!bookings_owner_id_fkey(full_name, email, phone, average_vendor_rating, total_vendor_ratings),
+              assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+            `)
+            .eq('renter_id', user!.id)
+            .order('created_at', { ascending: false }),
+        ]);
+        vendorBookingsRes = vendorBookings;
+        vendorBookingsDetailsRes = vendorBookingsDetails;
+      }
+
+      const listings = listingsRes.data || [];
+      const bookings = bookingsRes.data || [];
+      const bookingsDetails = bookingsWithDetailsRes.data || [];
+      const vendorBookings = vendorBookingsRes.data || [];
+      const vendorBookingsDetails = vendorBookingsDetailsRes.data || [];
+
+      const now = new Date();
+      const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+      // Calculate income (exclude maintenance costs)
+      const totalIncome = bookings
+        .filter((b) => !(b.payment_status === 'service' || (b as any).is_service || (b as any).type === 'service'))
+        .reduce((sum, b) => sum + b.total_amount, 0);
+
+      const monthlyIncome = bookings
+        .filter((b) => new Date(b.created_at) >= thisMonth)
+        .filter((b) => !(b.payment_status === 'service' || (b as any).is_service || (b as any).type === 'service'))
+        .reduce((sum, b) => sum + b.total_amount, 0);
+
+      // Combine all bookings (owner bookings + vendor/corporate renter bookings)
+      const allBookings = [...bookings, ...vendorBookings];
+      const allBookingsDetails = [...bookingsDetails, ...vendorBookingsDetails];
+
+      const activeBookings = allBookings.filter(
+        (b) => b.status !== 'completed' && b.status !== 'cancelled'
+      ).length;
+
+      const completedBookings = allBookings.filter((b) => b.status === 'completed').length;
+
+      const upcomingBookings = allBookings
+        .filter((b) => (b.status === 'confirmed' || b.status === 'pending') && new Date(b.start_date) >= now)
+        .slice(0, 5);
+
+      setStats({
+        totalIncome,
+        activeBookings,
+        totalListings: listings.length,
+        completedBookings,
+        monthlyIncome,
+        upcomingBookings,
+        allBookings: allBookings,
+      });
+      // Update listing count for vendor accounts
+      if (isVendorAccount) {
+        setListingCount(listings.length);
+      }
+
+      setBookingsWithDetails(allBookingsDetails as BookingWithDetails[]);
+    } catch (error) {
+      console.error('Error fetching dashboard data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOpenChat = (booking: BookingWithDetails) => {
+    setSelectedBooking(booking);
+    setChatOpen(true);
+  };
+
+  const handleViewDetails = async (booking: BookingWithDetails) => {
+    // Fetch full booking details including customer fields for manual bookings
+    try {
+      const { data: fullBooking, error } = await supabase
+        .from('bookings')
+        .select(`
+          *,
+          listing:listings(title),
+          renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings),
+          owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
+          assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+        `)
+        .eq('id', booking.id)
+        .single();
+      
+      if (error) throw error;
+      
+      setBookingForDetails(fullBooking as any);
+      setDetailsOpen(true);
+    } catch (error) {
+      console.error('Error fetching booking details:', error);
+      // Fallback to original booking if fetch fails
+      setBookingForDetails(booking);
+      setDetailsOpen(true);
+    }
+  };
+
+  const handleUpdateBookingStatus = async (bookingId: string, newStatus: string) => {
+    if (newStatus === 'completed') {
+      const booking = stats.allBookings.find(b => b.id === bookingId);
+      if (booking) {
+        // Skip AAR for maintenance bookings - mark as complete directly
+        const isMaintenance = booking.payment_status === 'service' || (booking as any).is_service || (booking as any).type === 'service';
+        if (isMaintenance) {
+          // Directly mark maintenance booking as complete without AAR
+          try {
+            const { error } = await supabase
+              .from('bookings')
+              .update({ status: 'completed' })
+              .eq('id', bookingId);
+            if (error) throw error;
+            
+            // Generate receipt PDF for maintenance bookings
+            try {
+              console.log('Generating receipt PDF for maintenance booking:', bookingId);
+              const { data: receiptData, error: receiptError } = await supabase.functions.invoke('generate-receipt-pdf', {
+                body: { bookingId },
+              });
+              if (receiptError) {
+                console.error('Error generating receipt PDF:', receiptError);
+                // Don't throw - receipt generation failure shouldn't block completion
+              } else {
+                console.log('Receipt PDF generated successfully');
+              }
+            } catch (receiptErr: any) {
+              console.error('Failed to invoke receipt generation:', receiptErr);
+              // Don't throw - allow completion to continue
+            }
+            
+            await fetchDashboardData();
+          } catch (error) {
+            console.error('Error completing maintenance booking:', error);
+            alert('Failed to complete booking');
+          }
+          return;
+        }
+        // For regular bookings, open AAR modal
+        setBookingForReport(booking as BookingWithDetails);
+        setReportModalOpen(true);
+      }
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('bookings')
+        .update({ status: newStatus })
+        .eq('id', bookingId);
+
+      if (error) throw error;
+      await fetchDashboardData();
+    } catch (error) {
+      console.error('Error updating booking status:', error);
+    }
+  };
+
+
+  if (loading) {
+    return (
+      <>
+        <BrandedLoader show={true} message="Loading dashboard..." />
+        <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-sky-50" />
+      </>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-sky-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex-1">
+            <h1 className="text-3xl font-bold text-slate-900">Dashboard</h1>
+            <p className="text-slate-600 mt-1">Overview of your business performance</p>
+          </div>
+          {profile?.logo_url && (
+            <div className="text-center">
+              <img
+                src={profile.logo_url}
+                alt={profile.business_name || 'Business logo'}
+                className="h-16 w-16 object-contain mx-auto mb-2"
+              />
+              {profile.average_vendor_rating > 0 && (
+                <StarRating
+                  rating={profile.average_vendor_rating}
+                  totalRatings={profile.total_vendor_ratings}
+                  size="sm"
+                />
+              )}
+            </div>
+          )}
+          {/* UPGRADE BOX - RIGHT */}
+          <div className="flex-shrink-0 w-full md:w-[360px]">
+            <div
+              className="relative rounded-2xl p-4 w-full h-[120px]
+                bg-gradient-to-br from-indigo-600 to-sky-600 text-white shadow-xl 
+                overflow-hidden animate-[pulseBorder_3s_ease-in-out_infinite]"
+            >
+              <div className="absolute top-2 right-2 bg-white/20 backdrop-blur-sm text-[10px] px-2 py-0.5 rounded-full font-semibold tracking-wide">
+                UPGRADE
+              </div>
+              <div className="relative z-10">
+                <div className="text-[10px] uppercase tracking-wide text-sky-200">Upgrade</div>
+                <h3 className="text-base font-bold mt-0.5">Corporate or Pro</h3>
+                <p className="mt-0.5 text-[10px] text-sky-100 max-w-[260px] leading-tight">
+                  More listings, team management & advanced analytics.
+                </p>
+              </div>
+              <div className="relative z-10 flex justify-end mt-2">
+                <button
+                  onClick={() => onNavigate('upgrade')}
+                  className="bg-white text-indigo-700 text-xs px-3 py-1 h-auto hover:bg-sky-50 rounded-lg font-semibold transition-colors"
+                >
+                  Learn More
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mb-8 flex space-x-4 border-b border-slate-200">
+          {profile?.is_business && (
+            <button
+              onClick={() => setSelectedTab('listings')}
+              className={`px-6 py-3 font-semibold transition-colors border-b-2 ${
+                selectedTab === 'listings'
+                  ? 'border-slate-900 text-slate-900'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              My Listings
+            </button>
+          )}
+          <button
+            onClick={() => setSelectedTab('orders')}
+            className={`px-6 py-3 font-semibold transition-colors border-b-2 ${
+              selectedTab === 'orders'
+                ? 'border-slate-900 text-slate-900'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            My Orders
+          </button>
+          <button
+            onClick={() => setSelectedTab('files')}
+            className={`px-6 py-3 font-semibold transition-colors border-b-2 ${
+              selectedTab === 'files'
+                ? 'border-slate-900 text-slate-900'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            My Files
+          </button>
+        </div>
+
+        {selectedTab === 'listings' && profile?.is_business && (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+              <div className="bg-gradient-to-r from-blue-500 via-cyan-500 to-sky-400 text-white rounded-xl p-6">
+                <div className="flex flex-col h-full justify-between">
+                  <div className="mb-4">
+                    <h2 className="text-xl font-bold mb-2">Create New Listing</h2>
+                    <p className="text-blue-50 text-sm">Add more items to your inventory</p>
+                  </div>
+                  <div className="relative group w-full">
+                    <button
+                      onClick={() => {
+                        if (!hasReachedLimit) {
+                          onNavigate('listings/create');
+                        }
+                      }}
+                      disabled={hasReachedLimit}
+                      className={`px-6 py-3 rounded-lg font-bold transition-all shadow-lg w-full flex items-center justify-center ${
+                        hasReachedLimit
+                          ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                          : 'bg-white text-blue-600 hover:bg-blue-50'
+                      }`}
+                    >
+                      <Plus className="w-5 h-5 mr-2" />
+                      Create Listing
+                    </button>
+                    {hasReachedLimit && (
+                      <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-4 py-2 bg-slate-900 text-white text-sm rounded-lg shadow-lg whitespace-nowrap z-10 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                        You've reached your listing limit, to add more, please upgrade. Check out the other features above
+                        <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1">
+                          <div className="border-4 border-transparent border-t-slate-900"></div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-r from-slate-700 via-slate-600 to-slate-500 text-white rounded-xl p-6">
+                <div className="flex flex-col h-full justify-between">
+                  <div className="mb-4">
+                    <h2 className="text-xl font-bold mb-2">Manual Booking/Service</h2>
+                    <p className="text-slate-100 text-sm">Record off-platform bookings or maintenance</p>
+                  </div>
+                  <button
+                    onClick={() => setManualBookingOpen(true)}
+                    className="bg-white text-slate-700 px-6 py-3 rounded-lg font-bold hover:bg-slate-50 transition-all shadow-lg w-full flex items-center justify-center"
+                  >
+                    <Wrench className="w-5 h-5 mr-2" />
+                    Add Record
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col lg:flex-row gap-6 mb-8">
+              <div className="flex flex-col gap-4 lg:w-64">
+                <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="p-2 bg-green-100 rounded-lg">
+                      <DollarSign className="w-5 h-5 text-green-600" />
+                    </div>
+                  </div>
+                  <div className="text-2xl font-bold text-slate-900 mb-1">
+                    £{stats.totalIncome.toFixed(2)}
+                  </div>
+                  <div className="text-xs text-slate-600">Total Income</div>
+                </div>
+
+                <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="p-2 bg-blue-100 rounded-lg">
+                      <TrendingUp className="w-5 h-5 text-blue-600" />
+                    </div>
+                  </div>
+                  <div className="text-2xl font-bold text-slate-900 mb-1">
+                    £{stats.monthlyIncome.toFixed(2)}
+                  </div>
+                  <div className="text-xs text-slate-600">Monthly Income</div>
+                </div>
+
+                <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="p-2 bg-orange-100 rounded-lg">
+                      <Calendar className="w-5 h-5 text-orange-600" />
+                    </div>
+                  </div>
+                  <div className="text-2xl font-bold text-slate-900 mb-1">{stats.activeBookings}</div>
+                  <div className="text-xs text-slate-600">Active Bookings</div>
+                </div>
+
+                <button
+                  onClick={() => onNavigate('listings')}
+                  className="bg-white rounded-xl p-4 shadow-sm border border-slate-200 hover:shadow-md hover:border-slate-300 transition-all text-left cursor-pointer"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="p-2 bg-slate-100 rounded-lg">
+                      <Package className="w-5 h-5 text-slate-600" />
+                    </div>
+                  </div>
+                  <div className="text-2xl font-bold text-slate-900 mb-1">{stats.totalListings}</div>
+                  <div className="text-xs text-slate-600">My Listings</div>
+                </button>
+              </div>
+
+              <div className="flex-1">
+                <BookingCalendar
+                  bookings={stats.allBookings}
+                  currentUserId={user!.id}
+                  onViewDetails={(booking) => {
+                    setBookingForDetails(booking as any);
+                    setDetailsOpen(true);
+                  }}
+                />
+              </div>
+            </div>
+          </>
+        )}
+
+        {selectedTab === 'files' && (
+          <MyFiles />
+        )}
+
+        {selectedTab === 'orders' && (
+          <MyOrders onNavigate={onNavigate} />
+        )}
+      </div>
+
+      {chatOpen && selectedBooking && (
+        <ChatBox
+          bookingId={selectedBooking.id}
+          otherUserId={selectedBooking.renter_id}
+          otherUserName={selectedBooking.renter?.full_name || 'Customer'}
+          bookingStatus={selectedBooking.status}
+          onClose={() => {
+            setChatOpen(false);
+            setSelectedBooking(null);
+          }}
+        />
+      )}
+
+      {detailsOpen && bookingForDetails && (
+        <BookingDetails
+          booking={bookingForDetails}
+          onClose={() => {
+            setDetailsOpen(false);
+            setBookingForDetails(null);
+          }}
+          onOpenChat={() => {
+            setSelectedBooking(bookingForDetails);
+            setChatOpen(true);
+          }}
+          onRefresh={async () => {
+            await fetchDashboardData();
+            const { data: updatedBooking } = await supabase
+              .from('bookings')
+              .select(`
+                *,
+                listing:listings(title),
+                renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings),
+                owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
+                assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+              `)
+              .eq('id', bookingForDetails.id)
+              .single();
+
+            if (updatedBooking) {
+              setBookingForDetails(updatedBooking as any);
+            }
+          }}
+        />
+      )}
+
+      {manualBookingOpen && (
+        <ManualBooking
+          onClose={() => setManualBookingOpen(false)}
+          onSuccess={() => {
+            fetchDashboardData();
+          }}
+        />
+      )}
+
+      {reportModalOpen && bookingForReport && (
+        <AfterActionReportModal
+          bookingId={bookingForReport.id}
+          listingId={bookingForReport.listing_id}
+          vendorId={bookingForReport.owner_id}
+          renterId={bookingForReport.renter_id}
+          listingTitle={bookingForReport.listing?.title || 'Listing'}
+          onClose={() => {
+            setReportModalOpen(false);
+            setBookingForReport(null);
+          }}
+          onSubmit={() => {
+            fetchDashboardData();
+          }}
+        />
+      )}
+    </div>
+  );
+}

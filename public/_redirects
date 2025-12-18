@@ -1,0 +1,5 @@
+# Sitemap
+/sitemap.xml  /sitemap.xml  200
+
+# SPA Fallback - All routes should serve index.html
+/*    /index.html   200

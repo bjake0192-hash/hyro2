@@ -1,0 +1,2727 @@
+import { useState, useEffect } from 'react';
+import { Users, DollarSign, ShoppingCart, UserPlus, Search, Edit, Trash2, Save, X, TrendingUp, Calendar, Tag, Activity, Shield, Flag, MessageSquare, BarChart3, Settings, Building2, Wrench, Briefcase, FileText, Mail, Phone, Award, CheckCircle, XCircle, Eye, Package } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../contexts/AuthContext';
+import DiscountCodeManager from './DiscountCodeManager';
+import SystemMonitoring from './admin/SystemMonitoring';
+import UserActivityLogs from './admin/UserActivityLogs';
+import FinancialOversight from './admin/FinancialOversight';
+import ContentModeration from './admin/ContentModeration';
+import SecurityCompliance from './admin/SecurityCompliance';
+import CommunicationOversight from './admin/CommunicationOversight';
+import AnalyticsReporting from './admin/AnalyticsReporting';
+import PlatformConfiguration from './admin/PlatformConfiguration';
+import CorporateAccountManagement from './admin/CorporateAccountManagement';
+import MaintenanceOperations from './admin/MaintenanceOperations';
+import CommissionManagement from './admin/CommissionManagement';
+
+type AdminCRMProps = {
+  onNavigate: (page: string, data?: string) => void;
+};
+
+function TabButton({ icon, label, tab, activeTab, onClick }: { icon: React.ReactNode; label: string; tab: string; activeTab: string; onClick: (tab: any) => void }) {
+  return (
+    <button
+      onClick={() => onClick(tab)}
+      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
+        activeTab === tab
+          ? 'bg-slate-900 text-white'
+          : 'bg-white text-slate-700 hover:bg-slate-100'
+      }`}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+}
+
+type User = {
+  id: string;
+  email: string;
+  full_name: string;
+  business_name?: string;
+  phone?: string;
+  is_admin: boolean;
+  is_corporate_account: boolean;
+  is_master_admin: boolean;
+  is_business?: boolean;
+  account_type: 'master' | 'corporate' | 'child' | 'vendor' | 'client';
+  parent_account_id?: string;
+  created_at: string;
+};
+
+type Booking = {
+  id: string;
+  listing_id: string;
+  renter_id: string;
+  owner_id: string;
+  start_date: string;
+  end_date: string;
+  total_amount: number;
+  platform_fee_amount: number;
+  status: string;
+  created_at: string;
+  listing?: { title: string };
+  renter?: { email: string; full_name: string };
+  owner?: { email: string; full_name: string };
+};
+
+type FinancialStats = {
+  total_platform_fees: number;
+  total_bookings: number;
+  total_booking_value: number;
+  active_bookings: number;
+  completed_bookings: number;
+  monthly_fees: { month: string; total: number }[];
+};
+
+type Vacancy = {
+  id: string;
+  title: string;
+  description: string;
+  location: string;
+  department?: string;
+  employment_type: string;
+  salary_range?: string;
+  requirements?: string;
+  responsibilities?: string;
+  application_deadline?: string;
+  status: 'active' | 'inactive' | 'closed';
+  created_by?: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export default function AdminCRM({ onNavigate }: AdminCRMProps) {
+  const { user, profile } = useAuth();
+  const [activeTab, setActiveTab] = useState<'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings'>('monitoring');
+  const [users, setUsers] = useState<User[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [financialStats, setFinancialStats] = useState<FinancialStats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showCreateUser, setShowCreateUser] = useState(false);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [vacancies, setVacancies] = useState<Vacancy[]>([]);
+  const [showCreateVacancy, setShowCreateVacancy] = useState(false);
+  const [editingVacancy, setEditingVacancy] = useState<Vacancy | null>(null);
+  const [viewingApplications, setViewingApplications] = useState<Vacancy | null>(null);
+  const [applications, setApplications] = useState<any[]>([]);
+  const [loadingApplications, setLoadingApplications] = useState(false);
+  
+  // Accreditations state
+  const [accreditations, setAccreditations] = useState<any[]>([]);
+  const [showCreateAccreditation, setShowCreateAccreditation] = useState(false);
+  const [editingAccreditation, setEditingAccreditation] = useState<any>(null);
+  const [newAccreditation, setNewAccreditation] = useState({
+    name: '',
+    description: '',
+    icon_url: '',
+    icon_name: '',
+    available_for: ['corporate', 'pro'] as string[],
+  });
+  const [iconFile, setIconFile] = useState<File | null>(null);
+  const [uploadingIcon, setUploadingIcon] = useState(false);
+  
+  // Certifications state
+  const [certifications, setCertifications] = useState<any[]>([]);
+  const [showCreateCertification, setShowCreateCertification] = useState(false);
+  const [editingCertification, setEditingCertification] = useState<any>(null);
+  const [loadingCertifications, setLoadingCertifications] = useState(false);
+  const [newCertification, setNewCertification] = useState({
+    name: '',
+    description: '',
+  });
+
+  // Listings state
+  const [listings, setListings] = useState<any[]>([]);
+  const [loadingListings, setLoadingListings] = useState(false);
+  const [listingsSearchQuery, setListingsSearchQuery] = useState('');
+  const [viewingListing, setViewingListing] = useState<any>(null);
+
+  // Pending approvals state
+  const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
+  const [viewingApproval, setViewingApproval] = useState<any>(null);
+  
+  // Outstanding tasks state
+  const [outstandingTasks, setOutstandingTasks] = useState({
+    pendingApprovals: 0,
+    unreadMessages: 0,
+    flaggedContent: 0,
+    pendingBookings: 0,
+  });
+
+  const [newUser, setNewUser] = useState({
+    email: '',
+    password: '',
+    full_name: '',
+    business_name: '',
+    phone: '',
+    is_admin: false,
+  });
+
+  useEffect(() => {
+    if (!user) {
+      onNavigate('signin');
+      return;
+    }
+
+    if (profile && !profile.is_master_admin) {
+      alert('Access denied: Master admin privileges required');
+      onNavigate('home');
+      return;
+    }
+
+      if (profile?.is_master_admin) {
+      // Always fetch outstanding tasks
+      fetchOutstandingTasks();
+      
+      // Fetch tab-specific data
+      if (activeTab === 'users' || activeTab === 'bookings' || activeTab === 'finances' || activeTab === 'vacancies' || activeTab === 'accreditations' || activeTab === 'pending-approvals' || activeTab === 'certifications' || activeTab === 'listings') {
+        fetchData();
+      }
+    }
+  }, [user, profile, activeTab]);
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      if (activeTab === 'users') {
+        await fetchUsers();
+      } else if (activeTab === 'bookings') {
+        await fetchBookings();
+      } else if (activeTab === 'finances') {
+        await fetchFinancialStats();
+      } else if (activeTab === 'vacancies') {
+        await fetchVacancies();
+      } else if (activeTab === 'accreditations') {
+        await fetchAccreditations();
+      } else if (activeTab === 'pending-approvals') {
+        await fetchPendingApprovals();
+      } else if (activeTab === 'certifications') {
+        await fetchCertifications();
+      } else if (activeTab === 'listings') {
+        await fetchListings();
+      }
+    } catch (error) {
+      console.error('Error fetching data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchUsers = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching users:', error);
+        console.error('Error details:', {
+          message: error.message,
+          code: error.code,
+          details: error.details,
+          hint: error.hint
+        });
+        alert(`Failed to fetch users: ${error.message}`);
+        return;
+      }
+
+      console.log('Fetched users:', data?.length || 0);
+      setUsers(data || []);
+    } catch (err) {
+      console.error('Unexpected error fetching users:', err);
+      alert('Unexpected error fetching users');
+    }
+  };
+
+  const fetchBookings = async () => {
+    try {
+    const { data, error } = await supabase
+      .from('bookings')
+      .select(`
+        *,
+        listing:listings(title),
+        renter:profiles!bookings_renter_id_fkey(email, full_name),
+        owner:profiles!bookings_owner_id_fkey(email, full_name)
+      `)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching bookings:', error);
+        if (error.code === '42P01' || error.message?.includes('does not exist')) {
+          console.warn('The bookings table does not exist.');
+        }
+        setBookings([]);
+      return;
+    }
+
+    setBookings(data || []);
+    } catch (error: any) {
+      console.error('Error fetching bookings:', error);
+      setBookings([]);
+    }
+  };
+
+  const fetchFinancialStats = async () => {
+    try {
+    const { data: bookingsData, error } = await supabase
+      .from('bookings')
+      .select('total_amount, platform_fee_amount, status, created_at');
+
+    if (error) {
+      console.error('Error fetching financial stats:', error);
+        if (error.code === '42P01' || error.message?.includes('does not exist')) {
+          console.warn('The bookings table does not exist.');
+        }
+        setFinancialStats({
+          total_platform_fees: 0,
+          total_bookings: 0,
+          total_booking_value: 0,
+          active_bookings: 0,
+          completed_bookings: 0,
+          monthly_fees: []
+        });
+      return;
+    }
+
+      const total_platform_fees = bookingsData?.reduce((sum: number, b: any) => sum + (Number(b.platform_fee_amount) || 0), 0) || 0;
+    const total_bookings = bookingsData?.length || 0;
+      const total_booking_value = bookingsData?.reduce((sum: number, b: any) => sum + (Number(b.total_amount) || 0), 0) || 0;
+      const active_bookings = bookingsData?.filter((b: any) => ['confirmed', 'active'].includes(b.status)).length || 0;
+      const completed_bookings = bookingsData?.filter((b: any) => b.status === 'completed').length || 0;
+
+    const monthlyMap = new Map<string, number>();
+      bookingsData?.forEach((booking: any) => {
+      const month = new Date(booking.created_at).toLocaleDateString('en-GB', { year: 'numeric', month: 'short' });
+      monthlyMap.set(month, (monthlyMap.get(month) || 0) + (Number(booking.platform_fee_amount) || 0));
+    });
+    const monthly_fees = Array.from(monthlyMap.entries()).map(([month, total]) => ({ month, total }));
+
+    setFinancialStats({
+      total_platform_fees,
+      total_bookings,
+      total_booking_value,
+      active_bookings,
+      completed_bookings,
+      monthly_fees
+    });
+    } catch (error: any) {
+      console.error('Error in fetchFinancialStats:', error);
+      setFinancialStats({
+        total_platform_fees: 0,
+        total_bookings: 0,
+        total_booking_value: 0,
+        active_bookings: 0,
+        completed_bookings: 0,
+        monthly_fees: []
+      });
+    }
+  };
+
+  const fetchVacancies = async () => {
+    const { data, error } = await supabase
+      .from('vacancies')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching vacancies:', error);
+      if (error.code === '42P01' || error.message?.includes('does not exist')) {
+        alert('The vacancies table does not exist. Please run the migration file:\nsupabase/migrations/20250101000000_create_vacancies_table.sql\n\nOr run the SQL in your Supabase SQL editor.');
+      }
+      return;
+    }
+
+    setVacancies(data || []);
+  };
+
+  const fetchCertifications = async () => {
+    setLoadingCertifications(true);
+    try {
+      // Fetch all certifications (including inactive) for admin management
+      const { data, error } = await supabase
+        .from('certifications')
+        .select('*')
+        .order('name', { ascending: true });
+      
+      if (error) {
+        console.error('Error fetching certifications:', error);
+        if (error.code === '42P01' || error.message?.includes('does not exist')) {
+          alert('The certifications table does not exist. Please run the migration file:\nsupabase/migrations/20250131000000_create_certifications_table.sql\n\nOr run the SQL in your Supabase SQL editor.');
+        } else {
+          alert('Failed to fetch certifications');
+        }
+        return;
+      }
+      setCertifications(data || []);
+    } catch (err: any) {
+      console.error('Error fetching certifications:', err);
+      alert('Failed to fetch certifications');
+    } finally {
+      setLoadingCertifications(false);
+    }
+  };
+
+  const fetchListings = async () => {
+    setLoadingListings(true);
+    try {
+      const { data, error } = await supabase
+        .from('listings')
+        .select(`
+          *,
+          owner:profiles!listings_owner_id_fkey(
+            id,
+            full_name,
+            business_name,
+            company_name,
+            email,
+            account_type
+          )
+        `)
+        .order('created_at', { ascending: false })
+        .limit(500);
+
+      if (error) {
+        console.error('Error fetching listings:', error);
+        alert('Failed to fetch listings');
+        return;
+      }
+      setListings(data || []);
+    } catch (err: any) {
+      console.error('Error fetching listings:', err);
+      alert('Failed to fetch listings');
+    } finally {
+      setLoadingListings(false);
+    }
+  };
+
+  const handleDeleteListing = async (listingId: string) => {
+    if (!confirm('Are you sure you want to delete this listing? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('listings')
+        .delete()
+        .eq('id', listingId);
+
+      if (error) throw error;
+
+      alert('Listing deleted successfully');
+      fetchListings();
+    } catch (error: any) {
+      console.error('Error deleting listing:', error);
+      alert(`Failed to delete listing: ${error?.message || 'Unknown error'}`);
+    }
+  };
+
+  const handleUpdateListingStatus = async (listingId: string, newStatus: string) => {
+    try {
+      const { error } = await supabase
+        .from('listings')
+        .update({ status: newStatus })
+        .eq('id', listingId);
+
+      if (error) throw error;
+
+      alert(`Listing status updated to ${newStatus}`);
+      fetchListings();
+    } catch (error: any) {
+      console.error('Error updating listing status:', error);
+      alert(`Failed to update listing status: ${error?.message || 'Unknown error'}`);
+    }
+  };
+
+  const getFilteredListings = () => {
+    if (!listingsSearchQuery.trim()) return listings;
+
+    const query = listingsSearchQuery.toLowerCase().trim();
+    
+    return listings.filter(listing => {
+      // Search by listing ID (exact match or partial)
+      if (listing.id.toLowerCase().includes(query)) return true;
+      
+      // Search by title
+      if (listing.title?.toLowerCase().includes(query)) return true;
+      
+      // Search by vendor name (business_name, company_name, or full_name)
+      const owner = listing.owner;
+      if (owner) {
+        if (owner.business_name?.toLowerCase().includes(query)) return true;
+        if (owner.company_name?.toLowerCase().includes(query)) return true;
+        if (owner.full_name?.toLowerCase().includes(query)) return true;
+        if (owner.email?.toLowerCase().includes(query)) return true;
+      }
+      
+      return false;
+    });
+  };
+
+  const fetchAccreditations = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('accreditations')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching accreditations:', error);
+        if (error.code === '42P01' || error.message?.includes('does not exist')) {
+          alert('The accreditations table does not exist. Please run the migration file:\nsupabase/migrations/20250115000000_create_accreditations_system.sql\n\nOr run the SQL in your Supabase SQL editor.');
+        }
+        return;
+      }
+
+      setAccreditations(data || []);
+    } catch (error) {
+      console.error('Error in fetchAccreditations:', error);
+    }
+  };
+
+  const fetchPendingApprovals = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('vendor_accreditations')
+        .select(`
+          *,
+          vendor:profiles!vendor_accreditations_vendor_id_fkey(id, full_name, company_name, business_name, email),
+          accreditation:accreditations(id, name, description, icon_url, icon_name)
+        `)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching pending approvals:', error);
+        if (error.code === '42P01' || error.message?.includes('does not exist')) {
+          alert('The vendor_accreditations table does not exist. Please run the migration file:\nsupabase/migrations/20250115000000_create_accreditations_system.sql\n\nOr run the SQL in your Supabase SQL editor.');
+        }
+        return;
+      }
+
+      setPendingApprovals(data || []);
+    } catch (error) {
+      console.error('Error in fetchPendingApprovals:', error);
+    }
+  };
+
+  const fetchOutstandingTasks = async () => {
+    try {
+      // Fetch pending approvals count
+      const { count: pendingApprovalsCount } = await supabase
+        .from('vendor_accreditations')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending');
+
+      // Fetch unread messages count (all unread messages in the system)
+      const { count: unreadMessagesCount } = await supabase
+        .from('messages')
+        .select('*', { count: 'exact', head: true })
+        .eq('read', false);
+
+      // Fetch flagged content count (pending flagged items)
+      const { count: flaggedContentCount } = await supabase
+        .from('flagged_content')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending');
+
+      // Fetch pending bookings count (bookings awaiting approval/action)
+      const { count: pendingBookingsCount } = await supabase
+        .from('bookings')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending');
+
+      setOutstandingTasks({
+        pendingApprovals: pendingApprovalsCount || 0,
+        unreadMessages: unreadMessagesCount || 0,
+        flaggedContent: flaggedContentCount || 0,
+        pendingBookings: pendingBookingsCount || 0,
+      });
+    } catch (error) {
+      console.error('Error fetching outstanding tasks:', error);
+    }
+  };
+
+  const handleCreateAccreditation = async () => {
+    try {
+      setUploadingIcon(true);
+      let iconUrl = newAccreditation.icon_url.trim() || null;
+
+      // Upload icon file if provided
+      if (iconFile && user) {
+        const fileExt = iconFile.name.split('.').pop();
+        const fileName = `accreditations/${Date.now()}-${newAccreditation.name.toLowerCase().replace(/\s+/g, '-')}.${fileExt}`;
+        
+        const { error: uploadError } = await supabase.storage
+          .from('business-assets')
+          .upload(fileName, iconFile);
+
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('business-assets')
+          .getPublicUrl(fileName);
+
+        iconUrl = publicUrl;
+      }
+
+      // Debug: Verify user is master admin before insert
+      if (user) {
+        const { data: profileCheck } = await supabase
+          .from('profiles')
+          .select('is_master_admin')
+          .eq('id', user.id)
+          .single();
+        
+        console.log('Profile check for master admin:', profileCheck);
+        if (!profileCheck?.is_master_admin) {
+          throw new Error('User is not a master admin. Cannot create accreditations.');
+        }
+      }
+
+      // Try the insert
+      const { data, error } = await supabase
+        .from('accreditations')
+        .insert({
+          name: newAccreditation.name.trim(),
+          description: newAccreditation.description.trim() || null,
+          icon_url: iconUrl,
+          icon_name: newAccreditation.icon_name.trim() || null,
+          available_for: newAccreditation.available_for,
+          created_by: user?.id || null,
+        })
+        .select();
+
+      if (error) {
+        console.error('Accreditation insert error:', error);
+        console.error('Error code:', error.code);
+        console.error('Error message:', error.message);
+        console.error('Error details:', error.details);
+        console.error('Error hint:', error.hint);
+        throw error;
+      }
+
+      setShowCreateAccreditation(false);
+      setNewAccreditation({ name: '', description: '', icon_url: '', icon_name: '', available_for: ['corporate', 'pro'] });
+      setIconFile(null);
+      fetchAccreditations();
+      alert('Accreditation created successfully!');
+    } catch (error: any) {
+      console.error('Error creating accreditation:', error);
+      alert(`Failed to create accreditation: ${error?.message || 'Unknown error'}`);
+    } finally {
+      setUploadingIcon(false);
+    }
+  };
+
+  const handleApproveAccreditation = async (requestId: string) => {
+    try {
+      const { error } = await supabase
+        .from('vendor_accreditations')
+        .update({
+          status: 'approved',
+          approved_by: user?.id,
+          approved_at: new Date().toISOString(),
+        })
+        .eq('id', requestId);
+
+      if (error) throw error;
+
+      fetchPendingApprovals();
+      alert('Accreditation approved successfully!');
+    } catch (error: any) {
+      console.error('Error approving accreditation:', error);
+      alert(`Failed to approve accreditation: ${error?.message || 'Unknown error'}`);
+    }
+  };
+
+  const handleDenyAccreditation = async (requestId: string, reason: string) => {
+    if (!reason.trim()) {
+      alert('Please provide a reason for denial');
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('vendor_accreditations')
+        .update({
+          status: 'denied',
+          denied_reason: reason,
+          approved_by: user?.id,
+        })
+        .eq('id', requestId);
+
+      if (error) throw error;
+
+      fetchPendingApprovals();
+      alert('Accreditation denied');
+    } catch (error: any) {
+      console.error('Error denying accreditation:', error);
+      alert(`Failed to deny accreditation: ${error?.message || 'Unknown error'}`);
+    }
+  };
+
+  const handleCreateVacancy = async (vacancyData: Omit<Vacancy, 'id' | 'created_at' | 'updated_at'>) => {
+    try {
+      // Clean up the data - remove empty strings and convert to null
+      const cleanedData = {
+        title: vacancyData.title.trim(),
+        description: vacancyData.description.trim(),
+        location: vacancyData.location.trim(),
+        department: vacancyData.department?.trim() || null,
+        employment_type: vacancyData.employment_type || 'full-time',
+        salary_range: vacancyData.salary_range?.trim() || null,
+        requirements: vacancyData.requirements?.trim() || null,
+        responsibilities: vacancyData.responsibilities?.trim() || null,
+        application_deadline: vacancyData.application_deadline || null,
+        status: vacancyData.status || 'active',
+        created_by: user?.id || null,
+      };
+
+      const { data, error } = await supabase
+        .from('vacancies')
+        .insert(cleanedData)
+        .select();
+
+      if (error) {
+        console.error('Supabase error:', error);
+        throw error;
+      }
+
+      console.log('Vacancy created successfully:', data);
+      fetchVacancies();
+      // Return success - don't close modal here, let onSave handle it
+      return true;
+    } catch (error: any) {
+      console.error('Error creating vacancy:', error);
+      const errorMessage = error?.message || error?.error_description || 'Unknown error occurred';
+      alert(`Failed to create vacancy: ${errorMessage}\n\nPlease check:\n1. The vacancies table exists in your database\n2. You have admin permissions\n3. All required fields are filled`);
+      // Throw error to prevent modal from closing
+      throw error;
+    }
+  };
+
+  const handleUpdateVacancy = async (vacancyData: Vacancy) => {
+    try {
+      const { error } = await supabase
+        .from('vacancies')
+        .update({
+          ...vacancyData,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', vacancyData.id);
+
+      if (error) throw error;
+
+      setEditingVacancy(null);
+      fetchVacancies();
+    } catch (error) {
+      console.error('Error updating vacancy:', error);
+      alert('Failed to update vacancy');
+    }
+  };
+
+  const handleDeleteVacancy = async (vacancyId: string) => {
+    if (!confirm('Are you sure you want to delete this vacancy?')) return;
+
+    try {
+      const { error } = await supabase
+        .from('vacancies')
+        .delete()
+        .eq('id', vacancyId);
+
+      if (error) throw error;
+
+      fetchVacancies();
+    } catch (error) {
+      console.error('Error deleting vacancy:', error);
+      alert('Failed to delete vacancy');
+    }
+  };
+
+  const fetchApplications = async (vacancyId: string) => {
+    setLoadingApplications(true);
+    try {
+      const { data, error } = await supabase
+        .from('applications')
+        .select('*')
+        .eq('vacancy_id', vacancyId)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      setApplications(data || []);
+    } catch (error) {
+      console.error('Error fetching applications:', error);
+      alert('Failed to fetch applications');
+    } finally {
+      setLoadingApplications(false);
+    }
+  };
+
+  const handleViewApplications = (vacancy: Vacancy) => {
+    setViewingApplications(vacancy);
+    fetchApplications(vacancy.id);
+  };
+
+  const handleUpdateApplicationStatus = async (applicationId: string, newStatus: string) => {
+    try {
+      const { error } = await supabase
+        .from('applications')
+        .update({ status: newStatus, updated_at: new Date().toISOString() })
+        .eq('id', applicationId);
+
+      if (error) throw error;
+
+      if (viewingApplications) {
+        fetchApplications(viewingApplications.id);
+      }
+    } catch (error) {
+      console.error('Error updating application status:', error);
+      alert('Failed to update application status');
+    }
+  };
+
+  const handleCreateUser = async () => {
+    try {
+      // Note: supabase.auth.admin methods require service role key
+      // This will only work if called from an Edge Function with service role
+      // For now, we'll use the regular signUp method which creates the user
+      // and let the database trigger create the profile
+      
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email: newUser.email,
+        password: newUser.password,
+        options: {
+          data: {
+            full_name: newUser.full_name,
+            business_name: newUser.business_name,
+            phone: newUser.phone,
+            is_admin: newUser.is_admin,
+          }
+        }
+      });
+
+      if (authError) {
+        console.error('Auth error:', authError);
+        throw new Error(authError.message || 'Failed to create user account');
+      }
+
+      if (!authData?.user) {
+        throw new Error('User account was not created');
+      }
+
+      // Update profile with additional fields
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .update({
+          full_name: newUser.full_name,
+          business_name: newUser.business_name || null,
+          phone: newUser.phone || null,
+          is_admin: newUser.is_admin,
+        })
+        .eq('id', authData.user.id);
+
+      if (profileError) {
+        console.error('Profile error:', profileError);
+        // Don't throw - profile might be created by trigger
+        console.warn('Profile update failed, but user was created. Profile may be updated by database trigger.');
+      }
+
+      setShowCreateUser(false);
+      setNewUser({ email: '', password: '', full_name: '', business_name: '', phone: '', is_admin: false });
+      fetchUsers();
+      alert('User created successfully! They will need to verify their email.');
+    } catch (error: any) {
+      console.error('Error creating user:', error);
+      alert(`Failed to create user: ${error?.message || 'Unknown error'}\n\nNote: User creation requires proper authentication setup.`);
+    }
+  };
+
+  const handleUpdateUser = async () => {
+    if (!editingUser) return;
+
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          full_name: editingUser.full_name,
+          business_name: editingUser.business_name || null,
+          phone: editingUser.phone || null,
+          is_admin: editingUser.is_admin,
+          account_type: editingUser.account_type,
+          parent_account_id: editingUser.parent_account_id || null,
+        })
+        .eq('id', editingUser.id);
+
+      if (error) throw error;
+
+      setEditingUser(null);
+      fetchUsers();
+    } catch (error) {
+      console.error('Error updating user:', error);
+      alert('Failed to update user');
+    }
+  };
+
+  const handleDeleteUser = async (userId: string) => {
+    if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) return;
+
+    try {
+      // Note: supabase.auth.admin.deleteUser requires service role key
+      // This will only work from an Edge Function with service role
+      // For now, we'll mark the profile as deleted and show a message
+      
+      // First, try to delete the profile (soft delete)
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .update({ is_deleted: true, deleted_at: new Date().toISOString() })
+        .eq('id', userId);
+
+      if (profileError) {
+        console.error('Profile deletion error:', profileError);
+        throw new Error('Failed to delete user profile. This operation requires admin privileges via Edge Function.');
+      }
+
+      // Note: The auth user will still exist but the profile is marked as deleted
+      // To fully delete the auth user, you need to call an Edge Function with service role
+      alert('User profile marked as deleted. To fully delete the auth account, use an Edge Function with service role key.');
+      fetchUsers();
+    } catch (error: any) {
+      console.error('Error deleting user:', error);
+      alert(`Failed to delete user: ${error?.message || 'Unknown error'}\n\nNote: Full user deletion requires an Edge Function with service role access.`);
+    }
+  };
+
+  const getFilteredUsers = () => {
+    if (!searchQuery) return users;
+    const query = searchQuery.toLowerCase();
+    return users.filter(u =>
+      u.email.toLowerCase().includes(query) ||
+      u.full_name?.toLowerCase().includes(query) ||
+      u.business_name?.toLowerCase().includes(query)
+    );
+  };
+
+  const getFilteredBookings = () => {
+    if (!searchQuery) return bookings;
+    const query = searchQuery.toLowerCase();
+    return bookings.filter(b =>
+      b.listing?.title?.toLowerCase().includes(query) ||
+      b.renter?.email?.toLowerCase().includes(query) ||
+      b.owner?.email?.toLowerCase().includes(query) ||
+      b.status?.toLowerCase().includes(query)
+    );
+  };
+
+  if (!user || !profile || !profile.is_master_admin) {
+    return null;
+  }
+
+  const totalTasks = outstandingTasks.pendingApprovals + outstandingTasks.unreadMessages + outstandingTasks.flaggedContent + outstandingTasks.pendingBookings;
+
+  return (
+    <div className="min-h-screen bg-slate-50 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mb-8">
+          <div className="flex items-start justify-between mb-4 flex-wrap gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-slate-900 mb-2">Master Admin CRM</h1>
+              <p className="text-slate-600">Complete control over users, bookings, and platform finances</p>
+            </div>
+            
+            {/* Outstanding Tasks Box */}
+            {totalTasks > 0 && (
+              <div className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-xl p-4 shadow-sm min-w-[280px]">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-semibold text-amber-900 flex items-center gap-2">
+                    <Activity className="w-4 h-4" />
+                    Outstanding Tasks
+                  </h3>
+                  <span className="bg-amber-500 text-white text-xs font-bold px-2 py-1 rounded-full">
+                    {totalTasks}
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  {outstandingTasks.pendingApprovals > 0 && (
+                    <button
+                      onClick={() => setActiveTab('pending-approvals')}
+                      className="w-full flex items-center justify-between p-2 bg-white rounded-lg hover:bg-amber-50 transition-colors text-left group"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Award className="w-4 h-4 text-amber-600" />
+                        <span className="text-sm text-slate-700">Pending Approvals</span>
+                      </div>
+                      <span className="bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded-full group-hover:bg-amber-600">
+                        {outstandingTasks.pendingApprovals}
+                      </span>
+                    </button>
+                  )}
+                  {outstandingTasks.unreadMessages > 0 && (
+                    <button
+                      onClick={() => setActiveTab('communication')}
+                      className="w-full flex items-center justify-between p-2 bg-white rounded-lg hover:bg-amber-50 transition-colors text-left group"
+                    >
+                      <div className="flex items-center gap-2">
+                        <MessageSquare className="w-4 h-4 text-blue-600" />
+                        <span className="text-sm text-slate-700">Unread Messages</span>
+                      </div>
+                      <span className="bg-blue-500 text-white text-xs font-bold px-2 py-0.5 rounded-full group-hover:bg-blue-600">
+                        {outstandingTasks.unreadMessages}
+                      </span>
+                    </button>
+                  )}
+                  {outstandingTasks.flaggedContent > 0 && (
+                    <button
+                      onClick={() => setActiveTab('moderation')}
+                      className="w-full flex items-center justify-between p-2 bg-white rounded-lg hover:bg-amber-50 transition-colors text-left group"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Flag className="w-4 h-4 text-red-600" />
+                        <span className="text-sm text-slate-700">Flagged Content</span>
+                      </div>
+                      <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full group-hover:bg-red-600">
+                        {outstandingTasks.flaggedContent}
+                      </span>
+                    </button>
+                  )}
+                  {outstandingTasks.pendingBookings > 0 && (
+                    <button
+                      onClick={() => setActiveTab('bookings')}
+                      className="w-full flex items-center justify-between p-2 bg-white rounded-lg hover:bg-amber-50 transition-colors text-left group"
+                    >
+                      <div className="flex items-center gap-2">
+                        <ShoppingCart className="w-4 h-4 text-green-600" />
+                        <span className="text-sm text-slate-700">Pending Bookings</span>
+                      </div>
+                      <span className="bg-green-500 text-white text-xs font-bold px-2 py-0.5 rounded-full group-hover:bg-green-600">
+                        {outstandingTasks.pendingBookings}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2 mb-6">
+          <TabButton icon={<Activity className="w-4 h-4" />} label="Monitoring" tab="monitoring" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<Users className="w-4 h-4" />} label="Users" tab="users" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<ShoppingCart className="w-4 h-4" />} label="Bookings" tab="bookings" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<DollarSign className="w-4 h-4" />} label="Finances" tab="finances" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<Activity className="w-4 h-4" />} label="Activity" tab="activity" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<Flag className="w-4 h-4" />} label="Moderation" tab="moderation" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<Shield className="w-4 h-4" />} label="Security" tab="security" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<MessageSquare className="w-4 h-4" />} label="Communication" tab="communication" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<BarChart3 className="w-4 h-4" />} label="Analytics" tab="analytics" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<Settings className="w-4 h-4" />} label="Config" tab="configuration" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<Building2 className="w-4 h-4" />} label="Corporate" tab="corporate" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<Tag className="w-4 h-4" />} label="Discounts" tab="discounts" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<Wrench className="w-4 h-4" />} label="Maintenance" tab="maintenance" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<Briefcase className="w-4 h-4" />} label="Vacancies" tab="vacancies" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<Award className="w-4 h-4" />} label="Accreditations" tab="accreditations" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<FileText className="w-4 h-4" />} label="Pending Approvals" tab="pending-approvals" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<DollarSign className="w-4 h-4" />} label="Commission" tab="commission" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<FileText className="w-4 h-4" />} label="Certifications" tab="certifications" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<Package className="w-4 h-4" />} label="Listings" tab="listings" activeTab={activeTab} onClick={setActiveTab} />
+        </div>
+
+        {activeTab === 'monitoring' && (
+          <SystemMonitoring />
+        )}
+
+        {activeTab === 'users' && (
+          <div>
+            <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="relative flex-1 mr-4">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Search users..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                </div>
+                <button
+                  onClick={() => setShowCreateUser(true)}
+                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  <UserPlus className="w-5 h-5" />
+                  Create User
+                </button>
+              </div>
+              <p className="text-sm text-slate-600">
+                Total Users: {users.length}
+              </p>
+            </div>
+
+            {loading ? (
+              <div className="text-center py-12">
+                <p className="text-slate-600">Loading users...</p>
+              </div>
+            ) : (
+              <div className="grid gap-4">
+                {getFilteredUsers().map(user => (
+                  <div key={user.id} className="bg-white rounded-xl shadow-sm p-6">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          <h3 className="text-lg font-semibold text-slate-900">
+                            {user.full_name || 'No Name'}
+                          </h3>
+                          {user.is_master_admin && (
+                            <span className="px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                              Master Admin
+                            </span>
+                          )}
+                          {user.is_admin && !user.is_master_admin && (
+                            <span className="px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                              Admin
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm text-slate-600">{user.email}</p>
+                        {user.business_name && (
+                          <p className="text-sm text-slate-600">{user.business_name}</p>
+                        )}
+                        <p className="text-xs text-slate-500 mt-2">
+                          Account Type: {user.account_type} | Created: {new Date(user.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => setEditingUser(user)}
+                          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                        >
+                          <Edit className="w-4 h-4" />
+                          Edit
+                        </button>
+                        {!user.is_master_admin && (
+                          <button
+                            onClick={() => handleDeleteUser(user.id)}
+                            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'bookings' && (
+          <div>
+            <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Search bookings..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+            </div>
+
+            {loading ? (
+              <div className="text-center py-12">
+                <p className="text-slate-600">Loading bookings...</p>
+              </div>
+            ) : (
+              <div className="grid gap-4">
+                {getFilteredBookings().map(booking => (
+                  <div key={booking.id} className="bg-white rounded-xl shadow-sm p-6">
+                    <div className="flex items-start justify-between mb-4">
+                      <div>
+                        <h3 className="text-lg font-semibold text-slate-900 mb-2">
+                          {booking.listing?.title || 'Unknown Listing'}
+                        </h3>
+                        <p className="text-sm text-slate-600">
+                          {new Date(booking.start_date).toLocaleDateString()} - {new Date(booking.end_date).toLocaleDateString()}
+                        </p>
+                        <p className="text-sm text-green-600">Fee: £{booking.platform_fee_amount || 0}</p>
+                      </div>
+                    </div>
+                    <div className="grid md:grid-cols-2 gap-2 text-sm text-slate-600">
+                      <p>Renter: {booking.renter?.email}</p>
+                      <p>Owner: {booking.owner?.email}</p>
+                      <p>Start: {new Date(booking.start_date).toLocaleDateString()}</p>
+                      <p>End: {new Date(booking.end_date).toLocaleDateString()}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'finances' && (
+          <FinancialOversight />
+        )}
+
+        {activeTab === 'activity' && (
+          <UserActivityLogs />
+        )}
+
+        {activeTab === 'moderation' && (
+          <ContentModeration />
+        )}
+
+        {activeTab === 'security' && (
+          <SecurityCompliance />
+        )}
+
+        {activeTab === 'communication' && (
+          <CommunicationOversight />
+        )}
+
+        {activeTab === 'analytics' && (
+          <AnalyticsReporting />
+        )}
+
+        {activeTab === 'configuration' && (
+          <PlatformConfiguration />
+        )}
+
+        {activeTab === 'corporate' && (
+          <CorporateAccountManagement />
+        )}
+
+        {activeTab === 'discounts' && (
+          <DiscountCodeManager />
+        )}
+
+        {activeTab === 'maintenance' && (
+          <MaintenanceOperations />
+        )}
+
+        {activeTab === 'accreditations' && (
+          <div>
+            <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-slate-900">Manage Accreditations</h2>
+                <button
+                  onClick={() => setShowCreateAccreditation(true)}
+                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  <Award className="w-5 h-5" />
+                  Create Accreditation
+                </button>
+              </div>
+              <p className="text-sm text-slate-600">
+                Total Accreditations: {accreditations.length} | Active: {accreditations.filter(a => a.is_active).length}
+              </p>
+            </div>
+
+            {loading ? (
+              <div className="text-center py-12">
+                <p className="text-slate-600">Loading accreditations...</p>
+              </div>
+            ) : (
+              <div className="grid gap-4">
+                {accreditations.map(acc => (
+                  <div key={acc.id} className="bg-white rounded-xl shadow-sm p-6">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          {acc.icon_url ? (
+                            <img src={acc.icon_url} alt={acc.name} className="w-12 h-12 rounded-lg object-contain" />
+                          ) : (
+                            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center">
+                              <Award className="w-6 h-6 text-white" />
+                            </div>
+                          )}
+                          <div>
+                            <h3 className="text-lg font-semibold text-slate-900">{acc.name}</h3>
+                            {acc.description && (
+                              <p className="text-sm text-slate-600 mt-1">{acc.description}</p>
+                            )}
+                          </div>
+                          <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                            acc.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                          }`}>
+                            {acc.is_active ? 'Active' : 'Inactive'}
+                          </span>
+                        </div>
+                        <div className="mt-3">
+                          <p className="text-xs text-slate-500">
+                            Available for: {acc.available_for?.join(', ') || 'corporate, pro'}
+                          </p>
+                          <p className="text-xs text-slate-500 mt-1">
+                            Created: {new Date(acc.created_at).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => setEditingAccreditation(acc)}
+                          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                        >
+                          <Edit className="w-4 h-4" />
+                          Edit
+                        </button>
+                        <button
+                          onClick={async () => {
+                            if (confirm('Are you sure you want to delete this accreditation?')) {
+                              const { error } = await supabase
+                                .from('accreditations')
+                                .delete()
+                                .eq('id', acc.id);
+                              if (error) {
+                                alert('Failed to delete accreditation');
+                              } else {
+                                fetchAccreditations();
+                              }
+                            }
+                          }}
+                          className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'pending-approvals' && (
+          <div>
+            <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+              <h2 className="text-xl font-bold text-slate-900">Pending Approvals</h2>
+              <p className="text-sm text-slate-600 mt-2">
+                Total Pending: {pendingApprovals.length}
+              </p>
+            </div>
+
+            {loading ? (
+              <div className="text-center py-12">
+                <p className="text-slate-600">Loading pending approvals...</p>
+              </div>
+            ) : pendingApprovals.length === 0 ? (
+              <div className="text-center py-12 bg-white rounded-xl shadow-sm">
+                <FileText className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+                <p className="text-slate-600">No pending approvals</p>
+              </div>
+            ) : (
+              <div className="grid gap-4">
+                {pendingApprovals.map(approval => {
+                  const vendor = approval.vendor;
+                  const accreditation = approval.accreditation;
+                  return (
+                    <div key={approval.id} className="bg-white rounded-xl shadow-sm p-6">
+                      <div className="flex items-start justify-between mb-4">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-2">
+                            {accreditation?.icon_url ? (
+                              <img src={accreditation.icon_url} alt={accreditation.name} className="w-12 h-12 rounded-lg object-contain" />
+                            ) : (
+                              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center">
+                                <Award className="w-6 h-6 text-white" />
+                              </div>
+                            )}
+                            <div>
+                              <h3 className="text-lg font-semibold text-slate-900">
+                                {accreditation?.name || 'Unknown Accreditation'}
+                              </h3>
+                              <p className="text-sm text-slate-600">
+                                Vendor: {vendor?.company_name || vendor?.business_name || vendor?.full_name || 'Unknown'}
+                              </p>
+                              <p className="text-xs text-slate-500 mt-1">
+                                Requested: {new Date(approval.created_at).toLocaleDateString()}
+                              </p>
+                            </div>
+                          </div>
+                          {approval.certification_file_url && (
+                            <div className="mt-3">
+                              <button
+                                onClick={() => setViewingApproval(approval)}
+                                className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-sm"
+                              >
+                                <Eye className="w-4 h-4" />
+                                View Certification File
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => handleApproveAccreditation(approval.id)}
+                            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
+                          >
+                            <CheckCircle className="w-4 h-4" />
+                            Approve
+                          </button>
+                          <button
+                            onClick={() => {
+                              const reason = prompt('Please provide a reason for denial:');
+                              if (reason) {
+                                handleDenyAccreditation(approval.id, reason);
+                              }
+                            }}
+                            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
+                          >
+                            <XCircle className="w-4 h-4" />
+                            Deny
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'vacancies' && (
+          <div>
+            <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="relative flex-1 mr-4">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Search vacancies..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                </div>
+                <button
+                  onClick={() => setShowCreateVacancy(true)}
+                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  <UserPlus className="w-5 h-5" />
+                  Create Vacancy
+                </button>
+              </div>
+              <p className="text-sm text-slate-600">
+                Total Vacancies: {vacancies.length} | Active: {vacancies.filter(v => v.status === 'active').length}
+              </p>
+            </div>
+
+            {loading ? (
+              <div className="text-center py-12">
+                <p className="text-slate-600">Loading vacancies...</p>
+              </div>
+            ) : (
+              <div className="grid gap-4">
+                {vacancies
+                  .filter(v => !searchQuery || v.title.toLowerCase().includes(searchQuery.toLowerCase()) || v.location.toLowerCase().includes(searchQuery.toLowerCase()))
+                  .map(vacancy => (
+                    <div key={vacancy.id} className="bg-white rounded-xl shadow-sm p-6">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-2">
+                            <h3 className="text-lg font-semibold text-slate-900">
+                              {vacancy.title}
+                            </h3>
+                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                              vacancy.status === 'active' ? 'bg-green-100 text-green-800' :
+                              vacancy.status === 'closed' ? 'bg-red-100 text-red-800' :
+                              'bg-gray-100 text-gray-800'
+                            }`}>
+                              {vacancy.status}
+                            </span>
+                          </div>
+                          <p className="text-sm text-slate-600 mb-2">{vacancy.location}</p>
+                          {vacancy.department && (
+                            <p className="text-sm text-slate-600 mb-2">Department: {vacancy.department}</p>
+                          )}
+                          {vacancy.employment_type && (
+                            <p className="text-sm text-slate-600 mb-2">Type: {vacancy.employment_type}</p>
+                          )}
+                          {vacancy.salary_range && (
+                            <p className="text-sm text-slate-600 mb-2">Salary: {vacancy.salary_range}</p>
+                          )}
+                          {vacancy.application_deadline && (
+                            <p className="text-sm text-slate-600 mb-2">
+                              Deadline: {new Date(vacancy.application_deadline).toLocaleDateString()}
+                            </p>
+                          )}
+                          <p className="text-xs text-slate-500 mt-2">
+                            Created: {new Date(vacancy.created_at).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => handleViewApplications(vacancy)}
+                            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
+                          >
+                            <Users className="w-4 h-4" />
+                            Applicants
+                          </button>
+                          <button
+                            onClick={() => setEditingVacancy(vacancy)}
+                            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                          >
+                            <Edit className="w-4 h-4" />
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => handleDeleteVacancy(vacancy.id)}
+                            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'commission' && (
+          <CommissionManagement />
+        )}
+
+        {activeTab === 'certifications' && (
+          <div>
+            <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-slate-900">Manage Certifications</h2>
+                <button
+                  onClick={() => setShowCreateCertification(true)}
+                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  <FileText className="w-5 h-5" />
+                  Add Certification
+                </button>
+              </div>
+              <p className="text-sm text-slate-600">
+                Total Certifications: {certifications.length} | Active: {certifications.filter(c => c.is_active).length}
+              </p>
+            </div>
+
+            {loadingCertifications ? (
+              <div className="text-center py-12">
+                <p className="text-slate-600">Loading certifications...</p>
+              </div>
+            ) : (
+              <div className="grid gap-4">
+                {certifications.map(cert => (
+                  <div key={cert.id} className="bg-white rounded-xl shadow-sm p-6">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          <div>
+                            <h3 className="text-lg font-semibold text-slate-900">{cert.name}</h3>
+                            {cert.description && (
+                              <p className="text-sm text-slate-600 mt-1">{cert.description}</p>
+                            )}
+                          </div>
+                          <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                            cert.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                          }`}>
+                            {cert.is_active ? 'Active' : 'Inactive'}
+                          </span>
+                        </div>
+                        <div className="mt-3">
+                          <p className="text-xs text-slate-500">
+                            Created: {new Date(cert.created_at).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => setEditingCertification(cert)}
+                          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                        >
+                          <Edit className="w-4 h-4" />
+                          Edit
+                        </button>
+                        <button
+                          onClick={async () => {
+                            if (confirm('Are you sure you want to delete this certification?')) {
+                              const { error } = await supabase
+                                .from('certifications')
+                                .delete()
+                                .eq('id', cert.id);
+                              if (error) {
+                                alert('Failed to delete certification');
+                              } else {
+                                fetchCertifications();
+                              }
+                            }
+                          }}
+                          className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Create/Edit Certification Modal */}
+            {(showCreateCertification || editingCertification) && (
+              <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                <div className="bg-white rounded-xl p-6 max-w-md w-full mx-4">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-xl font-bold text-slate-900">
+                      {editingCertification ? 'Edit Certification' : 'Add Certification'}
+                    </h3>
+                    <button
+                      onClick={() => {
+                        setShowCreateCertification(false);
+                        setEditingCertification(null);
+                        setNewCertification({ name: '', description: '' });
+                      }}
+                      className="text-slate-500 hover:text-slate-700"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">
+                        Name <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={editingCertification ? editingCertification.name : newCertification.name}
+                        onChange={(e) => {
+                          if (editingCertification) {
+                            setEditingCertification({ ...editingCertification, name: e.target.value });
+                          } else {
+                            setNewCertification({ ...newCertification, name: e.target.value });
+                          }
+                        }}
+                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="e.g., CSCS Card"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">
+                        Description
+                      </label>
+                      <textarea
+                        value={editingCertification ? editingCertification.description || '' : newCertification.description}
+                        onChange={(e) => {
+                          if (editingCertification) {
+                            setEditingCertification({ ...editingCertification, description: e.target.value });
+                          } else {
+                            setNewCertification({ ...newCertification, description: e.target.value });
+                          }
+                        }}
+                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Brief description of the certification"
+                        rows={3}
+                      />
+                    </div>
+                    {editingCertification && (
+                      <div>
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={editingCertification.is_active !== false}
+                            onChange={(e) => {
+                              setEditingCertification({ ...editingCertification, is_active: e.target.checked });
+                            }}
+                            className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
+                          />
+                          <span className="text-sm font-medium text-slate-700">Active</span>
+                        </label>
+                        <p className="text-xs text-slate-500 mt-1">
+                          Inactive certifications won't appear in the autocomplete for vendors
+                        </p>
+                      </div>
+                    )}
+                    <div className="flex gap-2 justify-end">
+                      <button
+                        onClick={() => {
+                          setShowCreateCertification(false);
+                          setEditingCertification(null);
+                          setNewCertification({ name: '', description: '' });
+                        }}
+                        className="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={async () => {
+                          if (editingCertification) {
+                            const { error } = await supabase
+                              .from('certifications')
+                              .update({
+                                name: editingCertification.name,
+                                description: editingCertification.description || null,
+                              })
+                              .eq('id', editingCertification.id);
+                            if (error) {
+                              alert('Failed to update certification');
+                            } else {
+                              fetchCertifications();
+                              setEditingCertification(null);
+                            }
+                          } else {
+                            if (!newCertification.name.trim()) {
+                              alert('Please enter a certification name');
+                              return;
+                            }
+                            const { error } = await supabase
+                              .from('certifications')
+                              .insert({
+                                name: newCertification.name.trim(),
+                                description: newCertification.description.trim() || null,
+                                is_active: true,
+                              });
+                            if (error) {
+                              alert('Failed to create certification');
+                            } else {
+                              fetchCertifications();
+                              setShowCreateCertification(false);
+                              setNewCertification({ name: '', description: '' });
+                            }
+                          }
+                        }}
+                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                      >
+                        {editingCertification ? 'Save' : 'Create'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'listings' && (
+          <div>
+            <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-slate-900">Manage Listings</h2>
+                <button
+                  onClick={fetchListings}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                >
+                  <Search className="w-5 h-5" />
+                  Refresh
+                </button>
+              </div>
+              <div className="mb-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Search by listing ID, name, or vendor..."
+                    value={listingsSearchQuery}
+                    onChange={(e) => setListingsSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                </div>
+              </div>
+              <p className="text-sm text-slate-600">
+                Total Listings: {listings.length} | Showing: {getFilteredListings().length}
+              </p>
+            </div>
+
+            {loadingListings ? (
+              <div className="text-center py-12">
+                <p className="text-slate-600">Loading listings...</p>
+              </div>
+            ) : getFilteredListings().length === 0 ? (
+              <div className="bg-white rounded-xl shadow-sm p-12 text-center">
+                <p className="text-slate-600">No listings found</p>
+              </div>
+            ) : (
+              <div className="grid gap-4">
+                {getFilteredListings().map(listing => (
+                  <div key={listing.id} className="bg-white rounded-xl shadow-sm p-6">
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex-1">
+                        <div className="flex items-start gap-3 mb-2">
+                          <div>
+                            <h3 className="text-lg font-semibold text-slate-900">{listing.title}</h3>
+                            <p className="text-xs text-slate-500 font-mono mt-1">ID: {listing.id}</p>
+                          </div>
+                          <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                            listing.status === 'active' ? 'bg-green-100 text-green-800' :
+                            listing.status === 'inactive' ? 'bg-slate-100 text-slate-800' :
+                            listing.status === 'maintenance' ? 'bg-amber-100 text-amber-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {listing.status || 'unknown'}
+                          </span>
+                        </div>
+                        <p className="text-slate-600 text-sm mb-3 line-clamp-2">
+                          {listing.description}
+                        </p>
+                        <div className="flex flex-wrap gap-4 text-sm text-slate-600">
+                          <div>
+                            <span className="font-medium">Daily Rate:</span> £{Number(listing.daily_rate || 0).toFixed(2)}
+                          </div>
+                          <div>
+                            <span className="font-medium">Category:</span> {listing.category || 'N/A'}
+                          </div>
+                          <div>
+                            <span className="font-medium">Location:</span> {listing.location || 'N/A'}
+                          </div>
+                          <div>
+                            <span className="font-medium">Vendor:</span> {
+                              listing.owner?.business_name || 
+                              listing.owner?.company_name || 
+                              listing.owner?.full_name || 
+                              'Unknown'
+                            }
+                          </div>
+                          <div>
+                            <span className="font-medium">Created:</span> {new Date(listing.created_at).toLocaleDateString()}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2 pt-4 border-t border-slate-200">
+                      <button
+                        onClick={() => {
+                          setViewingListing(listing);
+                        }}
+                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                      >
+                        <Eye className="w-4 h-4" />
+                        View
+                      </button>
+                      <button
+                        onClick={() => {
+                          onNavigate('create-listing', listing.id);
+                        }}
+                        className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
+                      >
+                        <Edit className="w-4 h-4" />
+                        Edit
+                      </button>
+                      {listing.status === 'active' && (
+                        <button
+                          onClick={() => handleUpdateListingStatus(listing.id, 'inactive')}
+                          className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors flex items-center gap-2"
+                        >
+                          <XCircle className="w-4 h-4" />
+                          Deactivate
+                        </button>
+                      )}
+                      {listing.status === 'inactive' && (
+                        <button
+                          onClick={() => handleUpdateListingStatus(listing.id, 'active')}
+                          className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
+                        >
+                          <CheckCircle className="w-4 h-4" />
+                          Activate
+                        </button>
+                      )}
+                      {listing.status === 'maintenance' && (
+                        <button
+                          onClick={() => handleUpdateListingStatus(listing.id, 'active')}
+                          className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
+                        >
+                          <CheckCircle className="w-4 h-4" />
+                          Mark Active
+                        </button>
+                      )}
+                      <button
+                        onClick={() => handleDeleteListing(listing.id)}
+                        className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* View Listing Modal */}
+            {viewingListing && (
+              <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+                <div className="bg-white rounded-xl p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-xl font-bold text-slate-900">Listing Details</h3>
+                    <button
+                      onClick={() => setViewingListing(null)}
+                      className="text-slate-500 hover:text-slate-700"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Listing ID</label>
+                      <p className="text-sm text-slate-900 font-mono bg-slate-50 p-2 rounded">{viewingListing.id}</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Title</label>
+                      <p className="text-sm text-slate-900">{viewingListing.title}</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
+                      <p className="text-sm text-slate-900 whitespace-pre-wrap">{viewingListing.description}</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Daily Rate</label>
+                        <p className="text-sm text-slate-900">£{Number(viewingListing.daily_rate || 0).toFixed(2)}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Category</label>
+                        <p className="text-sm text-slate-900">{viewingListing.category || 'N/A'}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
+                        <p className="text-sm text-slate-900">{viewingListing.status || 'N/A'}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Location</label>
+                        <p className="text-sm text-slate-900">{viewingListing.location || 'N/A'}</p>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Vendor</label>
+                      <p className="text-sm text-slate-900">
+                        {viewingListing.owner?.business_name || 
+                         viewingListing.owner?.company_name || 
+                         viewingListing.owner?.full_name || 
+                         'Unknown'}
+                      </p>
+                      {viewingListing.owner?.email && (
+                        <p className="text-xs text-slate-500 mt-1">{viewingListing.owner.email}</p>
+                      )}
+                    </div>
+                    {viewingListing.images && Array.isArray(viewingListing.images) && viewingListing.images.length > 0 && (
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-2">Images</label>
+                        <div className="grid grid-cols-3 gap-2">
+                          {viewingListing.images.map((img: string, idx: number) => (
+                            <img key={idx} src={img} alt={`${viewingListing.title} ${idx + 1}`} className="w-full h-32 object-cover rounded-lg" />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {viewingListing.specifications && Object.keys(viewingListing.specifications).length > 0 && (
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Specifications</label>
+                        <pre className="text-xs text-slate-900 bg-slate-50 p-3 rounded overflow-auto">
+                          {JSON.stringify(viewingListing.specifications, null, 2)}
+                        </pre>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Created</label>
+                        <p className="text-sm text-slate-900">{new Date(viewingListing.created_at).toLocaleString()}</p>
+                      </div>
+                      {viewingListing.updated_at && (
+                        <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-1">Last Updated</label>
+                          <p className="text-sm text-slate-900">{new Date(viewingListing.updated_at).toLocaleString()}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex gap-2 justify-end mt-6 pt-4 border-t border-slate-200">
+                    <button
+                      onClick={() => {
+                        setViewingListing(null);
+                        onNavigate('create-listing', viewingListing.id);
+                      }}
+                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                    >
+                      <Edit className="w-4 h-4" />
+                      Edit Listing
+                    </button>
+                    <button
+                      onClick={() => setViewingListing(null)}
+                      className="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Create User Modal */}
+        {showCreateUser && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-xl font-bold text-slate-900">Create User</h3>
+                <button onClick={() => setShowCreateUser(false)} className="text-slate-400 hover:text-slate-600">
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+              <div className="space-y-4">
+                <input
+                  type="email"
+                  placeholder="Email"
+                  value={newUser.email}
+                  onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg"
+                />
+                <input
+                  type="password"
+                  placeholder="Password"
+                  value={newUser.password}
+                  onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg"
+                />
+                <input
+                  type="text"
+                  placeholder="Full Name"
+                  value={newUser.full_name}
+                  onChange={(e) => setNewUser({ ...newUser, full_name: e.target.value })}
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg"
+                />
+                <input
+                  type="text"
+                  placeholder="Business Name (optional)"
+                  value={newUser.business_name}
+                  onChange={(e) => setNewUser({ ...newUser, business_name: e.target.value })}
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg"
+                />
+                <input
+                  type="text"
+                  placeholder="Phone (optional)"
+                  value={newUser.phone}
+                  onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })}
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg"
+                />
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={newUser.is_admin}
+                    onChange={(e) => setNewUser({ ...newUser, is_admin: e.target.checked })}
+                  />
+                  <span>Admin User</span>
+                </label>
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleCreateUser}
+                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  >
+                    Create
+                  </button>
+                  <button
+                    onClick={() => setShowCreateUser(false)}
+                    className="px-4 py-2 border border-slate-300 rounded-lg"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Edit User Modal */}
+        {editingUser && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-xl font-bold text-slate-900">Edit User</h3>
+                <button onClick={() => setEditingUser(null)} className="text-slate-400 hover:text-slate-600">
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+              <div className="space-y-4">
+                <input
+                  type="text"
+                  placeholder="Full Name"
+                  value={editingUser.full_name}
+                  onChange={(e) => setEditingUser({ ...editingUser, full_name: e.target.value })}
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg"
+                />
+                <input
+                  type="text"
+                  placeholder="Business Name"
+                  value={editingUser.business_name || ''}
+                  onChange={(e) => setEditingUser({ ...editingUser, business_name: e.target.value })}
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg"
+                />
+                <input
+                  type="text"
+                  placeholder="Phone"
+                  value={editingUser.phone || ''}
+                  onChange={(e) => setEditingUser({ ...editingUser, phone: e.target.value })}
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg"
+                />
+                <select
+                  value={editingUser.account_type}
+                  onChange={(e) => setEditingUser({ ...editingUser, account_type: e.target.value as any })}
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg"
+                >
+                  <option value="client">Client</option>
+                  <option value="vendor">Vendor</option>
+                  <option value="corporate">Corporate</option>
+                  <option value="child">Child</option>
+                </select>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={editingUser.is_admin}
+                    onChange={(e) => setEditingUser({ ...editingUser, is_admin: e.target.checked })}
+                  />
+                  <span>Admin User</span>
+                </label>
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleUpdateUser}
+                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center justify-center gap-2"
+                  >
+                    <Save className="w-4 h-4" />
+                    Save Changes
+                  </button>
+                  <button
+                    onClick={() => setEditingUser(null)}
+                    className="px-4 py-2 border border-slate-300 rounded-lg"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Create Vacancy Modal */}
+        {showCreateVacancy && (
+          <VacancyForm
+            onSave={async (data) => {
+              await handleCreateVacancy(data);
+              // Only close if creation was successful (no error thrown)
+              setShowCreateVacancy(false);
+            }}
+            onCancel={() => setShowCreateVacancy(false)}
+          />
+        )}
+
+        {/* Edit Vacancy Modal */}
+        {editingVacancy && (
+          <VacancyForm
+            vacancy={editingVacancy}
+            onSave={async (data) => {
+              await handleUpdateVacancy({ ...editingVacancy, ...data });
+              setEditingVacancy(null);
+            }}
+            onCancel={() => setEditingVacancy(null)}
+          />
+        )}
+
+        {/* Create Accreditation Modal */}
+        {showCreateAccreditation && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-xl font-bold text-slate-900">Create Accreditation</h3>
+                <button onClick={() => setShowCreateAccreditation(false)} className="text-slate-400 hover:text-slate-600">
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Name *</label>
+                  <input
+                    type="text"
+                    value={newAccreditation.name}
+                    onChange={(e) => setNewAccreditation({ ...newAccreditation, name: e.target.value })}
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg"
+                    placeholder="e.g., ISO 9001, CHAS, Constructionline"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
+                  <textarea
+                    value={newAccreditation.description}
+                    onChange={(e) => setNewAccreditation({ ...newAccreditation, description: e.target.value })}
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg"
+                    rows={3}
+                    placeholder="Brief description of the accreditation"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Icon</label>
+                  <div className="space-y-2">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          setIconFile(file);
+                          // Clear manual URL if file is selected
+                          setNewAccreditation({ ...newAccreditation, icon_url: '' });
+                        }
+                      }}
+                      className="w-full px-4 py-2 border border-slate-300 rounded-lg file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                    />
+                    {iconFile && (
+                      <div className="mt-2">
+                        <p className="text-xs text-slate-600 mb-1">Selected: {iconFile.name}</p>
+                        <img
+                          src={URL.createObjectURL(iconFile)}
+                          alt="Preview"
+                          className="w-20 h-20 object-contain border border-slate-200 rounded-lg p-1 bg-white"
+                        />
+                      </div>
+                    )}
+                    {!iconFile && (
+                      <div className="text-xs text-slate-500">
+                        Or enter a URL manually:
+                        <input
+                          type="text"
+                          value={newAccreditation.icon_url}
+                          onChange={(e) => setNewAccreditation({ ...newAccreditation, icon_url: e.target.value })}
+                          className="w-full mt-1 px-3 py-1.5 border border-slate-300 rounded-lg text-sm"
+                          placeholder="https://example.com/icon.png"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Icon Name</label>
+                  <input
+                    type="text"
+                    value={newAccreditation.icon_name}
+                    onChange={(e) => setNewAccreditation({ ...newAccreditation, icon_name: e.target.value })}
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg"
+                    placeholder="e.g., iso9001, chas, constructionline"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Available For</label>
+                  <div className="space-y-2">
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={newAccreditation.available_for.includes('corporate')}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setNewAccreditation({ ...newAccreditation, available_for: [...newAccreditation.available_for, 'corporate'] });
+                          } else {
+                            setNewAccreditation({ ...newAccreditation, available_for: newAccreditation.available_for.filter(a => a !== 'corporate') });
+                          }
+                        }}
+                      />
+                      <span>Corporate Accounts</span>
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={newAccreditation.available_for.includes('pro')}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setNewAccreditation({ ...newAccreditation, available_for: [...newAccreditation.available_for, 'pro'] });
+                          } else {
+                            setNewAccreditation({ ...newAccreditation, available_for: newAccreditation.available_for.filter(a => a !== 'pro') });
+                          }
+                        }}
+                      />
+                      <span>Pro Accounts</span>
+                    </label>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleCreateAccreditation}
+                    disabled={uploadingIcon}
+                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {uploadingIcon ? 'Uploading...' : 'Create'}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowCreateAccreditation(false);
+                      setIconFile(null);
+                      setNewAccreditation({ name: '', description: '', icon_url: '', icon_name: '', available_for: ['corporate', 'pro'] });
+                    }}
+                    className="px-4 py-2 border border-slate-300 rounded-lg"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* View Approval File Modal */}
+        {viewingApproval && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-xl font-bold text-slate-900">Certification File</h3>
+                <button onClick={() => setViewingApproval(null)} className="text-slate-400 hover:text-slate-600">
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+              <div className="space-y-4">
+                <div>
+                  <p className="text-sm font-medium text-slate-700 mb-1">Accreditation</p>
+                  <p className="text-slate-900">{viewingApproval.accreditation?.name || 'Unknown'}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-slate-700 mb-1">Vendor</p>
+                  <p className="text-slate-900">
+                    {viewingApproval.vendor?.company_name || viewingApproval.vendor?.business_name || viewingApproval.vendor?.full_name || 'Unknown'}
+                  </p>
+                </div>
+                {viewingApproval.certification_file_url && (
+                  <div>
+                    <p className="text-sm font-medium text-slate-700 mb-2">Certification Document</p>
+                    <iframe
+                      src={viewingApproval.certification_file_url}
+                      className="w-full h-[600px] border border-slate-200 rounded-lg"
+                      title="Certification File"
+                    />
+                    <div className="mt-4">
+                      <a
+                        href={viewingApproval.certification_file_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue-600 hover:text-blue-700 underline"
+                      >
+                        Open in new tab
+                      </a>
+                    </div>
+                  </div>
+                )}
+                <div className="flex gap-2 pt-4 border-t">
+                  <button
+                    onClick={() => {
+                      handleApproveAccreditation(viewingApproval.id);
+                      setViewingApproval(null);
+                    }}
+                    className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center justify-center gap-2"
+                  >
+                    <CheckCircle className="w-4 h-4" />
+                    Approve
+                  </button>
+                  <button
+                    onClick={() => {
+                      const reason = prompt('Please provide a reason for denial:');
+                      if (reason) {
+                        handleDenyAccreditation(viewingApproval.id, reason);
+                        setViewingApproval(null);
+                      }
+                    }}
+                    className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center justify-center gap-2"
+                  >
+                    <XCircle className="w-4 h-4" />
+                    Deny
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* View Applications Modal */}
+        {viewingApplications && (
+          <ApplicationsViewer
+            vacancy={viewingApplications}
+            applications={applications}
+            loading={loadingApplications}
+            onUpdateStatus={handleUpdateApplicationStatus}
+            onClose={() => {
+              setViewingApplications(null);
+              setApplications([]);
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Applications Viewer Component
+type ApplicationsViewerProps = {
+  vacancy: Vacancy;
+  applications: any[];
+  loading: boolean;
+  onUpdateStatus: (applicationId: string, status: string) => void;
+  onClose: () => void;
+};
+
+function ApplicationsViewer({ vacancy, applications, loading, onUpdateStatus, onClose }: ApplicationsViewerProps) {
+  const [selectedApplication, setSelectedApplication] = useState<any | null>(null);
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="flex-shrink-0 p-6 border-b border-slate-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-xl font-bold text-slate-900">Applications for {vacancy.title}</h3>
+              <p className="text-sm text-slate-600 mt-1">Total: {applications.length} applications</p>
+            </div>
+            <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
+              <X className="w-6 h-6" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-6">
+          {loading ? (
+            <div className="text-center py-12">
+              <p className="text-slate-600">Loading applications...</p>
+            </div>
+          ) : applications.length === 0 ? (
+            <div className="text-center py-12">
+              <FileText className="w-16 h-16 text-slate-400 mx-auto mb-4" />
+              <h3 className="text-lg font-semibold text-slate-900 mb-2">No Applications Yet</h3>
+              <p className="text-slate-600">No one has applied for this position yet.</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {applications.map((application) => (
+                <div
+                  key={application.id}
+                  className="bg-slate-50 rounded-lg p-4 border border-slate-200 hover:border-slate-300 transition-colors"
+                >
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex-1">
+                      <h4 className="font-semibold text-slate-900 mb-1">{application.applicant_name}</h4>
+                      <div className="flex flex-wrap gap-3 text-sm text-slate-600 mb-2">
+                        <div className="flex items-center gap-1">
+                          <Mail className="w-4 h-4" />
+                          <a href={`mailto:${application.applicant_email}`} className="hover:underline">
+                            {application.applicant_email}
+                          </a>
+                        </div>
+                        {application.applicant_phone && (
+                          <div className="flex items-center gap-1">
+                            <Phone className="w-4 h-4" />
+                            <a href={`tel:${application.applicant_phone}`} className="hover:underline">
+                              {application.applicant_phone}
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        Applied: {new Date(application.created_at).toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={application.status}
+                        onChange={(e) => onUpdateStatus(application.id, e.target.value)}
+                        className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      >
+                        <option value="pending">Pending</option>
+                        <option value="reviewed">Reviewed</option>
+                        <option value="rejected">Rejected</option>
+                        <option value="accepted">Accepted</option>
+                      </select>
+                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                        application.status === 'accepted' ? 'bg-green-100 text-green-800' :
+                        application.status === 'rejected' ? 'bg-red-100 text-red-800' :
+                        application.status === 'reviewed' ? 'bg-blue-100 text-blue-800' :
+                        'bg-yellow-100 text-yellow-800'
+                      }`}>
+                        {application.status}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    {application.resume_url && (
+                      <div>
+                        <a
+                          href={application.resume_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm text-blue-600 hover:underline flex items-center gap-1"
+                        >
+                          <FileText className="w-4 h-4" />
+                          View Resume
+                        </a>
+                      </div>
+                    )}
+                    <div>
+                      <button
+                        onClick={() => setSelectedApplication(selectedApplication?.id === application.id ? null : application)}
+                        className="text-sm text-blue-600 hover:underline"
+                      >
+                        {selectedApplication?.id === application.id ? 'Hide' : 'View'} Cover Letter
+                      </button>
+                      {selectedApplication?.id === application.id && (
+                        <div className="mt-2 p-3 bg-white rounded border border-slate-200">
+                          <p className="text-sm text-slate-700 whitespace-pre-line">{application.cover_letter}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Vacancy Form Component
+type VacancyFormProps = {
+  vacancy?: Vacancy;
+  onSave: (data: Omit<Vacancy, 'id' | 'created_at' | 'updated_at' | 'created_by'>) => Promise<void>;
+  onCancel: () => void;
+};
+
+function VacancyForm({ vacancy, onSave, onCancel }: VacancyFormProps) {
+  const [formData, setFormData] = useState({
+    title: vacancy?.title || '',
+    description: vacancy?.description || '',
+    location: vacancy?.location || '',
+    department: vacancy?.department || '',
+    employment_type: vacancy?.employment_type || 'full-time',
+    salary_range: vacancy?.salary_range || '',
+    requirements: vacancy?.requirements || '',
+    responsibilities: vacancy?.responsibilities || '',
+    application_deadline: vacancy?.application_deadline || '',
+    status: vacancy?.status || 'active' as 'active' | 'inactive' | 'closed',
+  });
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    e.stopPropagation(); // Prevent event bubbling
+    
+    if (!formData.title || !formData.description || !formData.location) {
+      alert('Please fill in all required fields');
+      return;
+    }
+    
+    setIsSubmitting(true);
+    try {
+      await onSave(formData);
+    } catch (error) {
+      // Error already handled in handleCreateVacancy
+      console.error('Error saving vacancy:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div 
+      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+      onClick={(e) => {
+        // Only close if clicking the backdrop, not the modal content
+        if (e.target === e.currentTarget) {
+          onCancel();
+        }
+      }}
+    >
+      <div 
+        className="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="sticky top-0 bg-white border-b border-slate-200 p-6 z-10">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xl font-bold text-slate-900">{vacancy ? 'Edit Vacancy' : 'Create Vacancy'}</h3>
+            <button 
+              onClick={onCancel} 
+              className="text-slate-400 hover:text-slate-600"
+              type="button"
+            >
+              <X className="w-6 h-6" />
+            </button>
+          </div>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Title <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              value={formData.title}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="e.g., Senior Software Engineer"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Description <span className="text-red-500">*</span>
+            </label>
+            <textarea
+              required
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              rows={6}
+              className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="Full job description..."
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Location <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={formData.location}
+                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="e.g., London, UK"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Department
+              </label>
+              <input
+                type="text"
+                value={formData.department}
+                onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="e.g., Engineering, Sales"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Employment Type
+              </label>
+              <select
+                value={formData.employment_type}
+                onChange={(e) => setFormData({ ...formData, employment_type: e.target.value })}
+                className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option value="full-time">Full-time</option>
+                <option value="part-time">Part-time</option>
+                <option value="contract">Contract</option>
+                <option value="freelance">Freelance</option>
+                <option value="internship">Internship</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Status
+              </label>
+              <select
+                value={formData.status}
+                onChange={(e) => setFormData({ ...formData, status: e.target.value as 'active' | 'inactive' | 'closed' })}
+                className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="closed">Closed</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Salary Range
+            </label>
+            <input
+              type="text"
+              value={formData.salary_range}
+              onChange={(e) => setFormData({ ...formData, salary_range: e.target.value })}
+              className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="e.g., £40,000 - £60,000"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Requirements
+            </label>
+            <textarea
+              value={formData.requirements}
+              onChange={(e) => setFormData({ ...formData, requirements: e.target.value })}
+              rows={4}
+              className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="Required skills, experience, qualifications..."
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Responsibilities
+            </label>
+            <textarea
+              value={formData.responsibilities}
+              onChange={(e) => setFormData({ ...formData, responsibilities: e.target.value })}
+              rows={4}
+              className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="Key responsibilities and duties..."
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Application Deadline
+            </label>
+            <input
+              type="date"
+              value={formData.application_deadline}
+              onChange={(e) => setFormData({ ...formData, application_deadline: e.target.value })}
+              className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+
+          <div className="flex gap-2 pt-4">
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Save className="w-4 h-4" />
+              {isSubmitting ? 'Creating...' : (vacancy ? 'Update Vacancy' : 'Create Vacancy')}
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onCancel();
+              }}
+              className="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

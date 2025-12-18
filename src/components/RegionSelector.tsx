@@ -1,0 +1,63 @@
+import { useState } from 'react';
+import { Globe, Check } from 'lucide-react';
+import { useLocale } from '../contexts/LocaleContext';
+
+export default function RegionSelector() {
+  const [isOpen, setIsOpen] = useState(false);
+  const { country, availableCountries, setCountry } = useLocale();
+
+  const handleCountrySelect = (countryCode: string) => {
+    setCountry(countryCode);
+    setIsOpen(false);
+  };
+
+  if (!country) return null;
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-slate-100 transition-colors"
+        aria-label="Select region"
+      >
+        <Globe className="w-5 h-5 text-slate-600" />
+        <span className="text-sm font-medium text-slate-700">{country.code}</span>
+      </button>
+
+      {isOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-40"
+            onClick={() => setIsOpen(false)}
+          />
+          <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-slate-200 z-50 max-h-96 overflow-y-auto">
+            <div className="p-2">
+              <div className="px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Select Region
+              </div>
+              {availableCountries.map((c) => (
+                <button
+                  key={c.code}
+                  onClick={() => handleCountrySelect(c.code)}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm transition-colors ${
+                    c.code === country.code
+                      ? 'bg-cyan-50 text-cyan-700'
+                      : 'hover:bg-slate-50 text-slate-700'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="font-medium">{c.code}</span>
+                    <span className="text-slate-600">{c.name_en}</span>
+                  </div>
+                  {c.code === country.code && (
+                    <Check className="w-4 h-4 text-cyan-600" />
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
