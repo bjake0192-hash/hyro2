@@ -371,7 +371,7 @@ export default function CommissionManagement() {
                           {listing.owner?.business_name || listing.owner?.company_name || listing.owner?.full_name || 'Unknown'} ({listing.owner?.email})
                         </div>
                         <div>
-                          <span className="font-medium">Daily Rate:</span> £{listing.daily_rate.toFixed(2)} <span className="text-xs text-slate-500">+VAT</span>
+                          <span className="font-medium">Daily Rate:</span> £{listing.daily_rate.toFixed(2)} <span className="text-xs text-slate-500">incl. VAT</span>
                         </div>
                       </div>
                     </div>
