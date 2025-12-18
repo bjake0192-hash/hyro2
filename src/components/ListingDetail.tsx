@@ -176,9 +176,9 @@ export default function ListingDetail() {
               <div className="flex flex-col items-end bg-gradient-to-br from-teal-50 to-cyan-50 border-2 border-teal-200 rounded-xl px-5 py-3 shadow-md">
                 <div className="flex items-baseline gap-1">
                   <span className="text-3xl md:text-4xl font-bold text-teal-700">£{listing.daily_rate}</span>
-                  <span className="text-base md:text-lg text-teal-600 font-medium">/day <span className="text-xs text-teal-500">+VAT</span></span>
+                  <span className="text-base md:text-lg text-teal-600 font-medium">/day <span className="text-xs text-teal-500">incl. VAT</span></span>
                 </div>
-                <span className="text-xs text-teal-600 mt-1">Daily Rate (+VAT)</span>
+                <span className="text-xs text-teal-600 mt-1">Daily Rate (incl. VAT)</span>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-4 text-slate-600 mt-2">
@@ -370,7 +370,7 @@ export default function ListingDetail() {
                   <DollarSign className="w-5 h-5 text-teal-600 flex-shrink-0" />
                   <div>
                     <p className="text-xs text-slate-500 uppercase tracking-wide">Daily Rate</p>
-                    <p className="font-semibold text-slate-900">£{listing.daily_rate} (+VAT)</p>
+                    <p className="font-semibold text-slate-900">£{listing.daily_rate} (incl. VAT)</p>
                   </div>
                 </div>
               </div>
@@ -469,10 +469,10 @@ export default function ListingDetail() {
                 </div>
               </div>
               <div className="text-3xl font-bold text-slate-900">
-                £{calculateTotal().toFixed(2)} (+VAT)
+                £{calculateTotal().toFixed(2)} (incl. VAT)
               </div>
               <p className="text-xs text-slate-600 mt-1">
-                {Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1} {Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1 === 1 ? 'day' : 'days'} × £{listing.daily_rate}/day (+VAT)
+                {Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1} {Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1 === 1 ? 'day' : 'days'} × £{listing.daily_rate}/day (incl. VAT)
               </p>
             </div>
           )}
