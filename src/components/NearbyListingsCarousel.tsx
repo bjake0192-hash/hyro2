@@ -222,7 +222,7 @@ export default function NearbyListingsCarousel() {
                       <div className="w-full h-full flex items-center justify-center text-slate-400">No image</div>
                     )}
                     <div className="absolute top-3 right-3 bg-blue-600 text-white px-3 py-1 rounded-full text-sm font-semibold shadow-lg">
-                      {currencySymbol}{listing.daily_rate}<span className="text-xs font-normal opacity-90">/day +VAT</span>
+                      {currencySymbol}{listing.daily_rate}<span className="text-xs font-normal opacity-90">/day incl. VAT</span>
                     </div>
                   </div>
                   <div className="p-4">
