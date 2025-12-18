@@ -37,8 +37,8 @@ export default function ListingCard({ listing, onClick }: ListingCardProps) {
         />
         <div className="absolute top-3 right-3 bg-white px-3 py-1 rounded-full shadow-md">
           <span className="text-sm font-bold text-slate-900">
-            {currencySymbol}{(listing.daily_rate * 1.20).toFixed(2)}
-            <span className="text-slate-600 font-normal">/day</span>
+            {currencySymbol}{listing.daily_rate.toFixed(2)}
+            <span className="text-slate-600 font-normal">/day <span className="text-xs">incl. VAT</span></span>
           </span>
         </div>
       </div>
