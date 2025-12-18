@@ -589,7 +589,7 @@ export default function ManualBooking({ onClose, onSuccess }: ManualBookingProps
                             </span>
                           )}
                         </div>
-                        <div className="text-sm text-slate-600">£{listing.daily_rate}/day <span className="text-xs">+VAT</span></div>
+                        <div className="text-sm text-slate-600">£{listing.daily_rate}/day <span className="text-xs">incl. VAT</span></div>
                       </button>
                     ))}
                   </div>
