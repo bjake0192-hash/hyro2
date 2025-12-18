@@ -245,7 +245,7 @@ export default function MyListings() {
                     <p className="text-slate-600 text-sm mb-3 line-clamp-2">{listing.description}</p>
                     <div className="flex items-center justify-between mb-4">
                       <span className="text-2xl font-bold text-slate-900">
-                        £{listing.daily_rate}<span className="text-sm text-slate-600 font-normal">/day <span className="text-xs">+VAT</span></span>
+                        £{listing.daily_rate}<span className="text-sm text-slate-600 font-normal">/day <span className="text-xs">incl. VAT</span></span>
                       </span>
                       <span className="text-sm text-slate-600">{listing.category}</span>
                     </div>
@@ -328,7 +328,7 @@ export default function MyListings() {
                           <p className="text-slate-600 text-sm mb-3 line-clamp-2">{listing.description}</p>
                           <div className="flex items-center justify-between mb-4">
                             <span className="text-2xl font-bold text-slate-900">
-                              £{listing.daily_rate}<span className="text-sm text-slate-600 font-normal">/day <span className="text-xs">+VAT</span></span>
+                              £{listing.daily_rate}<span className="text-sm text-slate-600 font-normal">/day <span className="text-xs">incl. VAT</span></span>
                             </span>
                             <span className="text-sm text-slate-600">{listing.category}</span>
                           </div>
