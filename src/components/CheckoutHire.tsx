@@ -53,7 +53,7 @@ export default function CheckoutHire({ bookingData: propBookingData }: { booking
         const start = new Date(startDate);
         const end = new Date(endDate);
         const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-        const total = days * data.daily_rate * 1.2; // Include VAT
+        const total = days * data.daily_rate; // Price already includes VAT
 
         const calculatedBookingData = {
           listing_id: listingId,
