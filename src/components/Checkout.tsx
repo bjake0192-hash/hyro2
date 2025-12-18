@@ -183,21 +183,22 @@ export default function Checkout() {
     return Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
   };
 
-  // --- Subtotal ---
+  // --- Subtotal (VAT-inclusive) ---
   const calculateSubtotal = () => {
     if (!listing) return 0;
     return listing.daily_rate * calculateDays();
   };
 
-  // --- Tax after discount ---
+  // --- Extract VAT from VAT-inclusive price after discount ---
   const calculateTax = () => {
     const totalAfterDiscount = calculateSubtotal() - discountAmount;
-    return totalAfterDiscount * TAX_RATE;
+    // Extract VAT: VAT = inclusive_price * (tax_rate / (1 + tax_rate))
+    return totalAfterDiscount * (TAX_RATE / (1 + TAX_RATE));
   };
 
-  // --- Total ---
+  // --- Total (VAT-inclusive, discount already applied) ---
   const calculateTotal = () => {
-    return calculateSubtotal() - discountAmount + calculateTax();
+    return calculateSubtotal() - discountAmount;
   };
 
   // --- Apply discount code ---
@@ -264,7 +265,7 @@ export default function Checkout() {
 
       const subtotal = calculateSubtotal();
       const taxAmount = calculateTax();
-      const total = subtotal - discountAmount + taxAmount;
+      const total = calculateTotal(); // VAT-inclusive total
 
       const bookingData = {
         listing_id: listingId,
@@ -971,7 +972,7 @@ export default function Checkout() {
                     </div>
                   )}
                   <div className="border-t border-slate-200 pt-2 mt-2 flex justify-between text-lg font-bold">
-                    <span className="text-slate-900">Total</span>
+                    <span className="text-slate-900">Total (incl. VAT)</span>
                     <span className="text-slate-900">{currencySymbol}{(bookingData.total_amount || 0).toFixed(2)}</span>
                   </div>
                 </div>
@@ -1118,14 +1119,14 @@ export default function Checkout() {
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span>Daily Rate</span>
-              <span>{currencySymbol}{listing.daily_rate.toFixed(2)} <span className="text-xs text-slate-500">+VAT</span></span>
+              <span>{currencySymbol}{listing.daily_rate.toFixed(2)} <span className="text-xs text-slate-500">incl. VAT</span></span>
             </div>
             <div className="flex justify-between text-sm">
               <span>Number of Days</span>
               <span>{calculateDays()}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span>Subtotal</span>
+              <span>Subtotal (incl. VAT)</span>
               <span>{currencySymbol}{calculateSubtotal().toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-sm">
@@ -1133,11 +1134,11 @@ export default function Checkout() {
               <span>-{currencySymbol}{discountAmount.toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span>Tax (20%)</span>
+              <span>VAT (20%)</span>
               <span>{currencySymbol}{calculateTax().toFixed(2)}</span>
             </div>
             <div className="border-t pt-3 flex justify-between font-bold text-lg">
-              <span>Total</span>
+              <span>Total (incl. VAT)</span>
               <span>{currencySymbol}{calculateTotal().toFixed(2)}</span>
             </div>
           </div>
