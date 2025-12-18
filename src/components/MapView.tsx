@@ -92,7 +92,7 @@ export default function MapView({
                 <p className="text-sm text-slate-600 mb-2 line-clamp-2">{listing.description}</p>
                 <div className="flex items-center justify-between">
                   <span className="text-lg font-bold text-slate-900">
-                    £{listing.daily_rate}/day <span className="text-xs text-slate-600 font-normal">+VAT</span>
+                    £{listing.daily_rate}/day <span className="text-xs text-slate-600 font-normal">incl. VAT</span>
                   </span>
                   <button
                     onClick={() => {
