@@ -330,7 +330,7 @@ Deno.serve(async (req: Request) => {
       </thead>
       <tbody>
         <tr>
-          <td>${booking.listing.title}<br/><span style="font-size: 12px; color: #64748b;">${bookingDays} ${bookingDays === 1 ? 'day' : 'days'} @ £${Number(booking.listing.daily_rate).toFixed(2)}/day</span></td>
+          <td>${booking.listing.title}<br/><span style="font-size: 12px; color: #64748b;">${bookingDays} ${bookingDays === 1 ? 'day' : 'days'} @ £${Number(booking.listing.daily_rate).toFixed(2)}/day (incl. VAT)</span></td>
           <td class="amount">£${subtotal.toFixed(2)}</td>
         </tr>
         ${discountAmount > 0 ? `<tr>
@@ -338,11 +338,11 @@ Deno.serve(async (req: Request) => {
           <td class="amount" style="color: #10b981;">-£${discountAmount.toFixed(2)}</td>
         </tr>` : ''}
         ${taxAmount > 0 ? `<tr>
-          <td>VAT (20%)</td>
+          <td>VAT (20% - included in price)</td>
           <td class="amount">£${taxAmount.toFixed(2)}</td>
         </tr>` : ''}
         <tr class="total-row">
-          <td>Total Amount</td>
+          <td>Total Amount (incl. VAT)</td>
           <td class="amount">£${totalAmount.toFixed(2)}</td>
         </tr>
       </tbody>
