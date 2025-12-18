@@ -790,12 +790,12 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                 )}
                 {localBooking.tax_amount !== undefined && Number(localBooking.tax_amount) > 0 && (
                   <div className="flex justify-between items-center py-2 border-b border-slate-200">
-                    <span className="text-sm text-slate-600">VAT (20%)</span>
+                    <span className="text-sm text-slate-600">VAT (20% - included in price)</span>
                     <span className="text-sm font-semibold text-slate-900">£{Number(localBooking.tax_amount).toFixed(2)}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center pt-2">
-                  <span className="text-base font-semibold text-slate-900">Total Amount</span>
+                  <span className="text-base font-semibold text-slate-900">Total Amount (incl. VAT)</span>
                   <span className="text-lg font-bold text-slate-900">£{Number(localBooking.total_amount).toFixed(2)}</span>
                 </div>
               </div>
