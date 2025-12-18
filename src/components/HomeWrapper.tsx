@@ -421,7 +421,7 @@ function NearbyCarousel({ items, navigateTo }: NearbyCarouselProps): JSX.Element
 
                 <div className="text-xl font-bold mt-2">£{Number(item.daily_rate || 0).toFixed(0)}</div>
 
-                <div className="text-xs text-slate-400 -mt-1">per day <span className="text-slate-500">+VAT</span></div>
+                <div className="text-xs text-slate-400 -mt-1">per day <span className="text-slate-500">incl. VAT</span></div>
 
               </div>
 
@@ -1898,7 +1898,7 @@ export default function HomeWrapper(): JSX.Element {
 
 
                     <div className="text-sm font-bold bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent">
-                      £{Number(item.daily_rate).toFixed(0)} / day <span className="text-xs text-slate-500">+VAT</span>
+                      £{Number(item.daily_rate).toFixed(0)} / day <span className="text-xs text-slate-500">incl. VAT</span>
                     </div>
 
                     <div className="text-xs text-slate-500 font-medium">{item.location || "United Kingdom"}</div>
