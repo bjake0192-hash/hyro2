@@ -392,7 +392,56 @@ export default function SearchResults() {
   const hasActiveFilters =
     filters.category || filters.minPrice || filters.maxPrice || filters.minRating || filters.maxDistance;
 
-  const center = searchCenter || { lat: 51.5074, lng: -0.1278 };
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+
+  // Detect user location on mount
+  useEffect(() => {
+    const detectUserLocation = () => {
+      // Check cache first
+      const cached = localStorage.getItem('userLocation');
+      const cachedTime = localStorage.getItem('userLocationTimestamp');
+      
+      if (cached && cachedTime && Date.now() - parseInt(cachedTime) < 24 * 60 * 60 * 1000) {
+        try {
+          const parsed = JSON.parse(cached);
+          if (parsed.coords) {
+            setUserLocation(parsed.coords);
+            return;
+          }
+        } catch (e) {
+          console.error('Error parsing cached location:', e);
+        }
+      }
+
+      // Try geolocation API
+      if (!navigator.geolocation) {
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const coords = { lat: position.coords.latitude, lng: position.coords.longitude };
+          setUserLocation(coords);
+          
+          // Cache the location
+          try {
+            localStorage.setItem('userLocation', JSON.stringify({ coords }));
+            localStorage.setItem('userLocationTimestamp', Date.now().toString());
+          } catch (e) {
+            console.error('Error caching location:', e);
+          }
+        },
+        (error) => {
+          console.log('Geolocation error:', error);
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 } // 5 min cache
+      );
+    };
+
+    detectUserLocation();
+  }, []);
+
+  const center = searchCenter || userLocation || { lat: 51.5074, lng: -0.1278 };
 
   if (loading) {
     return (
