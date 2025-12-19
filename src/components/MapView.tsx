@@ -116,10 +116,59 @@ export default function MapView({
 }: MapViewProps) {
   const [selectedListing, setSelectedListing] = useState<string | null>(selectedListingId);
   const [hoveredListing, setHoveredListing] = useState<string | null>(null);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const { currencySymbol } = useLocale();
   // Use same fallback as LocationAutocomplete for consistency
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || 'AIzaSyCVjKQXQVHldkVSC5U5pTt7nzUlxGWgSDA';
   const { country } = useLocale();
+
+  // Detect user location on mount
+  useEffect(() => {
+    const detectUserLocation = () => {
+      // Check cache first
+      const cached = localStorage.getItem('userLocation');
+      const cachedTime = localStorage.getItem('userLocationTimestamp');
+      
+      if (cached && cachedTime && Date.now() - parseInt(cachedTime) < 24 * 60 * 60 * 1000) {
+        try {
+          const parsed = JSON.parse(cached);
+          if (parsed.coords) {
+            setUserLocation(parsed.coords);
+            return;
+          }
+        } catch (e) {
+          console.error('Error parsing cached location:', e);
+        }
+      }
+
+      // Try geolocation API
+      if (!navigator.geolocation) {
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const coords = { lat: position.coords.latitude, lng: position.coords.longitude };
+          setUserLocation(coords);
+          
+          // Cache the location
+          try {
+            localStorage.setItem('userLocation', JSON.stringify({ coords }));
+            localStorage.setItem('userLocationTimestamp', Date.now().toString());
+          } catch (e) {
+            console.error('Error caching location:', e);
+          }
+        },
+        (error) => {
+          console.log('Geolocation error:', error);
+          setLocationLoading(false);
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 } // 5 min cache
+      );
+    };
+
+    detectUserLocation();
+  }, []);
 
   const validListings = useMemo(() => {
     return listings.filter(l => {
@@ -146,13 +195,32 @@ export default function MapView({
     );
   }
 
-  console.log(`[MapView] Rendering map with ${validListings.length} valid listings out of ${listings.length} total, center:`, center);
+  // Determine the actual center to use
+  // Use provided center, or user location, or fallback to London
+  const actualCenter = useMemo(() => {
+    // If center is provided and not the default London, use it
+    const isLondonDefault = center.lat === 51.5074 && center.lng === -0.1278;
+    
+    if (!isLondonDefault) {
+      return center;
+    }
+    
+    // Otherwise, use user location if available
+    if (userLocation) {
+      return userLocation;
+    }
+    
+    // Fallback to provided center (London)
+    return center;
+  }, [center, userLocation]);
+
+  console.log(`[MapView] Rendering map with ${validListings.length} valid listings out of ${listings.length} total, center:`, actualCenter);
 
   return (
     <div className="w-full h-full">
       <APIProvider apiKey={apiKey} region={country?.google_maps_region || 'US'}>
         <Map
-          center={center}
+          center={actualCenter}
           zoom={zoom}
           className="w-full h-full rounded-xl"
           style={{ width: '100%', height: '100%' }}
@@ -257,7 +325,7 @@ export default function MapView({
                       <StarRating
                         rating={listing.average_item_rating || 0}
                         totalRatings={listing.total_item_ratings}
-                        size="xs"
+                        size="sm"
                       />
                     )}
                   </div>
