@@ -181,22 +181,35 @@ function ApplicationForm({ vacancy, open, onClose }: ApplicationFormProps) {
       // Upload resume file if provided
       if (resumeFile) {
         const fileExt = resumeFile.name.split('.').pop();
-        const fileName = `resumes/${vacancy.id}/${Date.now()}-${formData.applicant_name.toLowerCase().replace(/\s+/g, '-')}.${fileExt}`;
+        const sanitizedName = formData.applicant_name.toLowerCase().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-');
+        const fileName = `resumes/${vacancy.id}/${Date.now()}-${sanitizedName}.${fileExt}`;
         
-        const { error: uploadError } = await supabase.storage
-          .from('business-assets')
-          .upload(fileName, resumeFile);
+        try {
+          const { error: uploadError } = await supabase.storage
+            .from('business-assets')
+            .upload(fileName, resumeFile, {
+              cacheControl: '3600',
+              upsert: false
+            });
 
-        if (uploadError) {
-          console.error('Resume upload error:', uploadError);
-          throw new Error(`Failed to upload resume: ${uploadError.message}`);
+          if (uploadError) {
+            console.error('Resume upload error:', uploadError);
+            // Try creating the resumes folder structure if it doesn't exist
+            if (uploadError.message?.includes('not found') || uploadError.message?.includes('Bucket')) {
+              throw new Error('Storage bucket not configured. Please contact support.');
+            }
+            throw new Error(`Failed to upload resume: ${uploadError.message}`);
+          }
+
+          const { data: { publicUrl } } = supabase.storage
+            .from('business-assets')
+            .getPublicUrl(fileName);
+
+          resumeUrl = publicUrl;
+        } catch (uploadErr: any) {
+          console.error('Resume upload error:', uploadErr);
+          throw new Error(`Failed to upload resume: ${uploadErr.message || 'Unknown error'}`);
         }
-
-        const { data: { publicUrl } } = supabase.storage
-          .from('business-assets')
-          .getPublicUrl(fileName);
-
-        resumeUrl = publicUrl;
       }
 
       const { error } = await supabase
@@ -213,18 +226,7 @@ function ApplicationForm({ vacancy, open, onClose }: ApplicationFormProps) {
       if (error) throw error;
 
       setSubmitted(true);
-      setTimeout(() => {
-        onClose();
-        setSubmitted(false);
-        setFormData({
-          applicant_name: '',
-          applicant_email: '',
-          applicant_phone: '',
-          cover_letter: '',
-          resume_url: '',
-        });
-        setResumeFile(null);
-      }, 2000);
+      // Don't auto-close - let user close manually
     } catch (error: any) {
       console.error('Error submitting application:', error);
       alert(`Failed to submit application: ${error?.message || 'Unknown error'}`);
@@ -301,7 +303,25 @@ function ApplicationForm({ vacancy, open, onClose }: ApplicationFormProps) {
               </svg>
             </div>
             <h3 className="text-xl font-bold text-slate-900 mb-2">Application Submitted!</h3>
-            <p className="text-slate-600">Thank you for your interest. We'll be in touch soon.</p>
+            <p className="text-slate-600 mb-4">Thank you for your interest. We'll be in touch soon.</p>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                setSubmitted(false);
+                setFormData({
+                  applicant_name: '',
+                  applicant_email: '',
+                  applicant_phone: '',
+                  cover_letter: '',
+                  resume_url: '',
+                });
+                setResumeFile(null);
+              }}
+              className="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+            >
+              Close
+            </button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
