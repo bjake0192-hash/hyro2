@@ -452,8 +452,15 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       }
 
       // Validate location is selected from autocomplete - MANDATORY
-      if (!locationCoords) {
-        setError('Please select a location from the dropdown suggestions. Autocomplete selection is required.');
+      if (!locationCoords || !locationCoords.lat || !locationCoords.lng) {
+        setError('Please select a location from the dropdown suggestions. Autocomplete selection with valid coordinates is required.');
+        setLoading(false);
+        return;
+      }
+
+      // Ensure coordinates are valid numbers
+      if (isNaN(locationCoords.lat) || isNaN(locationCoords.lng)) {
+        setError('Invalid location coordinates. Please select a location from the dropdown suggestions.');
         setLoading(false);
         return;
       }
@@ -475,8 +482,8 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
         category: formData.category,
         daily_rate: parseFloat(formData.dailyRate),
         location: formData.location,
-        latitude: finalCoords?.lat || null,
-        longitude: finalCoords?.lng || null,
+        latitude: finalCoords.lat,
+        longitude: finalCoords.lng,
         images: imageUrls,
         status: 'active',
         country_code: profile?.country_code || 'GB',
