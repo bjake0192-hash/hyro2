@@ -356,7 +356,7 @@ export default function VendorProfile() {
                   <img
                     src={displayPhoto}
                     alt={displayName}
-                    className="w-24 h-24 rounded-full object-cover border-4 border-teal-200 shadow-lg"
+                    className="w-24 h-24 rounded-full object-cover border-4 border-teal-200 shadow-lg" 
                   />
                 ) : (
                   <div className="w-24 h-24 rounded-full bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center border-4 border-teal-200 shadow-lg">
