@@ -267,7 +267,7 @@ export default function BookingCalendar({ bookings, currentUserId, onViewDetails
           )}
         </Lightbox>
       )}
-
+ 
       {/* Manual Booking Lightbox */}
       {manualBookingOpen && (
         <ManualBooking
