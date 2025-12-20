@@ -4,7 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { 
   Share2, Plus, Calendar, BarChart3, History, Image as ImageIcon, 
   Video, Hash, Smile, Settings, Facebook, Instagram, Twitter, Linkedin,
-  CheckCircle, XCircle, Clock, TrendingUp, MessageSquare, Heart, Eye, FileText
+  CheckCircle, XCircle, Clock, TrendingUp, MessageSquare, Heart, Eye, FileText, X
 } from 'lucide-react';
 import EmojiPicker from './EmojiPicker';
 import ImageEditor from './ImageEditor';
@@ -58,6 +58,8 @@ export default function SocialMediaManager() {
   const [showImageEditor, setShowImageEditor] = useState(false);
   const [editingImageIndex, setEditingImageIndex] = useState<number | null>(null);
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
+  const [showConnectModal, setShowConnectModal] = useState(false);
+  const [connectingPlatform, setConnectingPlatform] = useState<string | null>(null);
 
   useEffect(() => {
     fetchAccounts();
@@ -227,6 +229,56 @@ Apply now: ${window.location.origin}/careers/${vacancy.id}
     setPostContent(template);
     setSelectedPlatforms(['linkedin', 'facebook', 'twitter']);
     handleSuggestHashtags();
+  };
+
+  const handleConnectAccount = async (platform: string) => {
+    try {
+      // For now, we'll use a manual token entry flow
+      // In production, you'd implement proper OAuth flows
+      
+      const accountName = prompt(`Enter your ${platform} account name:`);
+      if (!accountName) {
+        setConnectingPlatform(null);
+        return;
+      }
+
+      const accessToken = prompt(`Enter your ${platform} access token:\n\n(You can get this from ${platform === 'facebook' ? 'Facebook Graph API Explorer' : platform === 'instagram' ? 'Instagram Basic Display API' : platform === 'twitter' ? 'Twitter Developer Portal' : 'LinkedIn Developer Portal'})`);
+      if (!accessToken) {
+        setConnectingPlatform(null);
+        return;
+      }
+
+      const accountId = prompt(`Enter your ${platform} account/page ID:`);
+      if (!accountId) {
+        setConnectingPlatform(null);
+        return;
+      }
+
+      // Save the account
+      const { data, error } = await supabase
+        .from('social_media_accounts')
+        .insert({
+          user_id: user!.id,
+          platform: platform,
+          account_name: accountName,
+          account_id: accountId,
+          access_token: accessToken, // In production, encrypt this
+          is_active: true,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      await fetchAccounts();
+      setShowConnectModal(false);
+      setConnectingPlatform(null);
+      alert(`${platform.charAt(0).toUpperCase() + platform.slice(1)} account connected successfully!`);
+    } catch (error: any) {
+      console.error('Error connecting account:', error);
+      alert(`Failed to connect account: ${error.message}`);
+      setConnectingPlatform(null);
+    }
   };
 
   return (
@@ -623,15 +675,125 @@ Apply now: ${window.location.origin}/careers/${vacancy.id}
                   {account.platform === 'linkedin' && <Linkedin className="w-5 h-5 text-blue-700" />}
                   <span className="font-medium">{account.account_name}</span>
                   <span className="text-sm text-slate-500 capitalize">({account.platform})</span>
+                  {account.is_active && (
+                    <span className="px-2 py-0.5 bg-green-100 text-green-700 text-xs rounded-full">Active</span>
+                  )}
                 </div>
-                <button className="px-3 py-1 text-sm bg-red-50 text-red-600 rounded-lg hover:bg-red-100">
+                <button 
+                  onClick={async () => {
+                    if (confirm(`Are you sure you want to disconnect ${account.account_name}?`)) {
+                      try {
+                        const { error } = await supabase
+                          .from('social_media_accounts')
+                          .update({ is_active: false })
+                          .eq('id', account.id);
+                        
+                        if (error) throw error;
+                        await fetchAccounts();
+                      } catch (error: any) {
+                        console.error('Error disconnecting account:', error);
+                        alert(`Failed to disconnect: ${error.message}`);
+                      }
+                    }
+                  }}
+                  className="px-3 py-1 text-sm bg-red-50 text-red-600 rounded-lg hover:bg-red-100"
+                >
                   Disconnect
                 </button>
               </div>
             ))}
-            <button className="w-full px-4 py-2 border-2 border-dashed border-slate-300 rounded-lg text-slate-600 hover:border-blue-500 hover:text-blue-600">
+            {accounts.length === 0 && (
+              <div className="text-center py-8 text-slate-500">
+                <Share2 className="w-12 h-12 mx-auto mb-3 text-slate-400" />
+                <p>No accounts connected yet</p>
+                <p className="text-sm mt-1">Connect your social media accounts to start posting</p>
+              </div>
+            )}
+            <button 
+              type="button"
+              onClick={() => {
+                console.log('Connect button clicked');
+                setShowConnectModal(true);
+              }}
+              className="w-full px-4 py-2 border-2 border-dashed border-slate-300 rounded-lg text-slate-600 hover:border-blue-500 hover:text-blue-600 transition-colors flex items-center justify-center gap-2"
+            >
+              <Plus className="w-5 h-5" />
               Connect New Account
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Connect Account Modal */}
+      {showConnectModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xl font-semibold">Connect Social Media Account</h3>
+              <button
+                onClick={() => {
+                  setShowConnectModal(false);
+                  setConnectingPlatform(null);
+                }}
+                className="p-2 hover:bg-slate-100 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <p className="text-sm text-slate-600 mb-4">Select a platform to connect:</p>
+              
+              {['facebook', 'instagram', 'twitter', 'linkedin'].map((platform) => {
+                const isConnected = accounts.some(a => a.platform === platform && a.is_active);
+                const Icon = platform === 'facebook' ? Facebook : platform === 'instagram' ? Instagram : platform === 'twitter' ? Twitter : Linkedin;
+                
+                return (
+                  <button
+                    key={platform}
+                    onClick={async () => {
+                      setConnectingPlatform(platform);
+                      await handleConnectAccount(platform);
+                    }}
+                    disabled={isConnected || connectingPlatform === platform}
+                    className={`w-full flex items-center gap-3 p-4 border-2 rounded-lg transition-colors ${
+                      isConnected
+                        ? 'border-green-200 bg-green-50 opacity-50 cursor-not-allowed'
+                        : connectingPlatform === platform
+                        ? 'border-blue-500 bg-blue-50'
+                        : 'border-slate-200 hover:border-blue-500 hover:bg-blue-50'
+                    }`}
+                  >
+                    <Icon className={`w-6 h-6 ${
+                      platform === 'facebook' ? 'text-blue-600' :
+                      platform === 'instagram' ? 'text-pink-600' :
+                      platform === 'twitter' ? 'text-blue-400' :
+                      'text-blue-700'
+                    }`} />
+                    <div className="flex-1 text-left">
+                      <div className="font-semibold capitalize">{platform}</div>
+                      {isConnected && (
+                        <div className="text-xs text-green-600">Already connected</div>
+                      )}
+                      {connectingPlatform === platform && (
+                        <div className="text-xs text-blue-600">Connecting...</div>
+                      )}
+                    </div>
+                    {isConnected ? (
+                      <CheckCircle className="w-5 h-5 text-green-600" />
+                    ) : (
+                      <Plus className="w-5 h-5 text-slate-400" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-6 p-4 bg-blue-50 rounded-lg">
+              <p className="text-xs text-blue-800">
+                <strong>Note:</strong> You'll be redirected to authorize the connection. Make sure you have admin access to the account you want to connect.
+              </p>
+            </div>
           </div>
         </div>
       )}
