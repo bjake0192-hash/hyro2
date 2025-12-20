@@ -1006,7 +1006,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                       <div className="text-sm text-slate-600">Receive daily email reminders about upcoming bookings</div>
                     </div>
                   </label>
-
+ 
                   <label className="flex items-start space-x-3 p-4 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
                     <input
                       type="checkbox"
