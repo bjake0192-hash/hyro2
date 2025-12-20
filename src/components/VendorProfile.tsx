@@ -19,6 +19,8 @@ type VendorProfile = {
   created_at: string;
   average_vendor_rating?: number;
   total_vendor_ratings?: number;
+  account_type?: string;
+  is_corporate_account?: boolean;
 };
 
 type Accreditation = {
@@ -124,7 +126,7 @@ export default function VendorProfile() {
       // Fetch the profile - try with public access first, then authenticated
       const { data: profileData, error: profileError } = await supabase
         .from('profiles')
-        .select('id, full_name, company_name, business_name, logo_url, location, city, country, created_at, average_vendor_rating, total_vendor_ratings')
+        .select('id, full_name, company_name, business_name, logo_url, location, city, country, created_at, average_vendor_rating, total_vendor_ratings, account_type, is_corporate_account, business_description')
         .eq('id', vendorId)
         .maybeSingle();
 
@@ -396,8 +398,8 @@ export default function VendorProfile() {
           {/* Right: Company Description, Location & Accreditations Box */}
           <div className="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-lg">
             <div className="space-y-4">
-              {/* Company Description */}
-              {vendor.business_description ? (
+              {/* Company Description - Only show for corporate accounts */}
+              {vendor.business_description && (vendor.account_type === 'corporate' || vendor.is_corporate_account) ? (
                 <div>
                   <h3 className="text-sm font-semibold text-slate-700 mb-2">Company Description</h3>
                   <p className="text-slate-600 text-sm leading-relaxed line-clamp-4">
