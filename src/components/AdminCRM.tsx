@@ -24,14 +24,15 @@ function TabButton({ icon, label, tab, activeTab, onClick }: { icon: React.React
   return (
     <button
       onClick={() => onClick(tab)}
-      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
+      className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap flex-shrink-0 ${
         activeTab === tab
           ? 'bg-slate-900 text-white'
           : 'bg-white text-slate-700 hover:bg-slate-100'
       }`}
     >
       {icon}
-      {label}
+      <span className="hidden sm:inline">{label}</span>
+      <span className="sm:hidden">{label.split(' ')[0]}</span>
     </button>
   );
 }
@@ -925,18 +926,18 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
   const totalTasks = outstandingTasks.pendingApprovals + outstandingTasks.unreadMessages + outstandingTasks.flaggedContent + outstandingTasks.pendingBookings;
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8">
+    <div className="min-h-screen bg-slate-50 py-4 sm:py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-8">
-          <div className="flex items-start justify-between mb-4 flex-wrap gap-4">
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900 mb-2">Master Admin CRM</h1>
-              <p className="text-slate-600">Complete control over users, bookings, and platform finances</p>
+        <div className="mb-6 sm:mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between mb-4 gap-4">
+            <div className="flex-1">
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">Master Admin CRM</h1>
+              <p className="text-sm sm:text-base text-slate-600">Complete control over users, bookings, and platform finances</p>
             </div>
             
             {/* Outstanding Tasks Box */}
             {totalTasks > 0 && (
-              <div className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-xl p-4 shadow-sm min-w-[280px]">
+              <div className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-xl p-3 sm:p-4 shadow-sm w-full sm:min-w-[280px] sm:w-auto">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm font-semibold text-amber-900 flex items-center gap-2">
                     <Activity className="w-4 h-4" />
@@ -1009,27 +1010,30 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 mb-6">
-          <TabButton icon={<Activity className="w-4 h-4" />} label="Monitoring" tab="monitoring" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<Users className="w-4 h-4" />} label="Users" tab="users" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<ShoppingCart className="w-4 h-4" />} label="Bookings" tab="bookings" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<DollarSign className="w-4 h-4" />} label="Finances" tab="finances" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<Activity className="w-4 h-4" />} label="Activity" tab="activity" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<Flag className="w-4 h-4" />} label="Moderation" tab="moderation" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<Shield className="w-4 h-4" />} label="Security" tab="security" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<MessageSquare className="w-4 h-4" />} label="Communication" tab="communication" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<BarChart3 className="w-4 h-4" />} label="Analytics" tab="analytics" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<Settings className="w-4 h-4" />} label="Config" tab="configuration" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<Building2 className="w-4 h-4" />} label="Corporate" tab="corporate" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<Tag className="w-4 h-4" />} label="Discounts" tab="discounts" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<Wrench className="w-4 h-4" />} label="Maintenance" tab="maintenance" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<Briefcase className="w-4 h-4" />} label="Vacancies" tab="vacancies" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<Award className="w-4 h-4" />} label="Accreditations" tab="accreditations" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<FileText className="w-4 h-4" />} label="Pending Approvals" tab="pending-approvals" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<DollarSign className="w-4 h-4" />} label="Commission" tab="commission" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<FileText className="w-4 h-4" />} label="Certifications" tab="certifications" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<Package className="w-4 h-4" />} label="Listings" tab="listings" activeTab={activeTab} onClick={setActiveTab} />
-          <TabButton icon={<Share2 className="w-4 h-4" />} label="Social Media" tab="social-media" activeTab={activeTab} onClick={setActiveTab} />
+        {/* Tab Navigation - Scrollable on mobile */}
+        <div className="mb-4 sm:mb-6 overflow-x-auto scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
+          <div className="flex gap-2 pb-2 min-w-max sm:flex-wrap sm:min-w-0">
+            <TabButton icon={<Activity className="w-4 h-4" />} label="Monitoring" tab="monitoring" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<Users className="w-4 h-4" />} label="Users" tab="users" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<ShoppingCart className="w-4 h-4" />} label="Bookings" tab="bookings" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<DollarSign className="w-4 h-4" />} label="Finances" tab="finances" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<Activity className="w-4 h-4" />} label="Activity" tab="activity" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<Flag className="w-4 h-4" />} label="Moderation" tab="moderation" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<Shield className="w-4 h-4" />} label="Security" tab="security" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<MessageSquare className="w-4 h-4" />} label="Communication" tab="communication" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<BarChart3 className="w-4 h-4" />} label="Analytics" tab="analytics" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<Settings className="w-4 h-4" />} label="Config" tab="configuration" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<Building2 className="w-4 h-4" />} label="Corporate" tab="corporate" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<Tag className="w-4 h-4" />} label="Discounts" tab="discounts" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<Wrench className="w-4 h-4" />} label="Maintenance" tab="maintenance" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<Briefcase className="w-4 h-4" />} label="Vacancies" tab="vacancies" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<Award className="w-4 h-4" />} label="Accreditations" tab="accreditations" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<FileText className="w-4 h-4" />} label="Pending Approvals" tab="pending-approvals" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<DollarSign className="w-4 h-4" />} label="Commission" tab="commission" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<FileText className="w-4 h-4" />} label="Certifications" tab="certifications" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<Package className="w-4 h-4" />} label="Listings" tab="listings" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<Share2 className="w-4 h-4" />} label="Social Media" tab="social-media" activeTab={activeTab} onClick={setActiveTab} />
+          </div>
         </div>
 
         {activeTab === 'monitoring' && (
@@ -1038,27 +1042,28 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {activeTab === 'users' && (
           <div>
-            <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="relative flex-1 mr-4">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 mb-4">
+                <div className="relative flex-1 w-full sm:mr-4">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
                   <input
                     type="text"
                     placeholder="Search users..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full pl-9 sm:pl-10 pr-4 py-2 text-sm sm:text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
                 <button
                   onClick={() => setShowCreateUser(true)}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm sm:text-base whitespace-nowrap"
                 >
-                  <UserPlus className="w-5 h-5" />
-                  Create User
+                  <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span className="hidden sm:inline">Create User</span>
+                  <span className="sm:hidden">Create</span>
                 </button>
               </div>
-              <p className="text-sm text-slate-600">
+              <p className="text-xs sm:text-sm text-slate-600">
                 Total Users: {users.length}
               </p>
             </div>
@@ -1068,49 +1073,49 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                 <p className="text-slate-600">Loading users...</p>
               </div>
             ) : (
-              <div className="grid gap-4">
+              <div className="grid gap-3 sm:gap-4">
                 {getFilteredUsers().map(user => (
-                  <div key={user.id} className="bg-white rounded-xl shadow-sm p-6">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <h3 className="text-lg font-semibold text-slate-900">
+                  <div key={user.id} className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 mb-2">
+                          <h3 className="text-base sm:text-lg font-semibold text-slate-900 truncate">
                             {user.full_name || 'No Name'}
                           </h3>
                           {user.is_master_admin && (
-                            <span className="px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                            <span className="px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800 flex-shrink-0">
                               Master Admin
                             </span>
                           )}
                           {user.is_admin && !user.is_master_admin && (
-                            <span className="px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                            <span className="px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 flex-shrink-0">
                               Admin
                             </span>
                           )}
                         </div>
-                        <p className="text-sm text-slate-600">{user.email}</p>
+                        <p className="text-xs sm:text-sm text-slate-600 truncate">{user.email}</p>
                         {user.business_name && (
-                          <p className="text-sm text-slate-600">{user.business_name}</p>
+                          <p className="text-xs sm:text-sm text-slate-600 truncate">{user.business_name}</p>
                         )}
-                        <p className="text-xs text-slate-500 mt-2">
+                        <p className="text-xs text-slate-500 mt-2 break-words">
                           Account Type: {user.account_type} | Created: {new Date(user.created_at).toLocaleDateString()}
                         </p>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 flex-shrink-0">
                         <button
                           onClick={() => setEditingUser(user)}
-                          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                          className="px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                         >
-                          <Edit className="w-4 h-4" />
-                          Edit
+                          <Edit className="w-3 h-3 sm:w-4 sm:h-4" />
+                          <span className="hidden sm:inline">Edit</span>
                         </button>
                         {!user.is_master_admin && (
                           <button
                             onClick={() => handleDeleteUser(user.id)}
-                            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
+                            className="px-3 sm:px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                           >
-                            <Trash2 className="w-4 h-4" />
-                            Delete
+                            <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />
+                            <span className="hidden sm:inline">Delete</span>
                           </button>
                         )}
                       </div>
@@ -1124,43 +1129,41 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {activeTab === 'bookings' && (
           <div>
-            <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+            <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
                 <input
                   type="text"
                   placeholder="Search bookings..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full pl-9 sm:pl-10 pr-4 py-2 text-sm sm:text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
             </div>
 
             {loading ? (
-              <div className="text-center py-12">
-                <p className="text-slate-600">Loading bookings...</p>
+              <div className="text-center py-8 sm:py-12">
+                <p className="text-sm sm:text-base text-slate-600">Loading bookings...</p>
               </div>
             ) : (
-              <div className="grid gap-4">
+              <div className="grid gap-3 sm:gap-4">
                 {getFilteredBookings().map(booking => (
-                  <div key={booking.id} className="bg-white rounded-xl shadow-sm p-6">
-                    <div className="flex items-start justify-between mb-4">
-                      <div>
-                        <h3 className="text-lg font-semibold text-slate-900 mb-2">
-                          {booking.listing?.title || 'Unknown Listing'}
-                        </h3>
-                        <p className="text-sm text-slate-600">
-                          {new Date(booking.start_date).toLocaleDateString()} - {new Date(booking.end_date).toLocaleDateString()}
-                        </p>
-                        <p className="text-sm text-green-600">Fee: £{booking.platform_fee_amount || 0}</p>
-                      </div>
+                  <div key={booking.id} className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+                    <div className="mb-3 sm:mb-4">
+                      <h3 className="text-base sm:text-lg font-semibold text-slate-900 mb-2 break-words">
+                        {booking.listing?.title || 'Unknown Listing'}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-600">
+                        {new Date(booking.start_date).toLocaleDateString()} - {new Date(booking.end_date).toLocaleDateString()}
+                      </p>
+                      <p className="text-xs sm:text-sm text-green-600 font-medium mt-1">Fee: £{booking.platform_fee_amount || 0}</p>
                     </div>
-                    <div className="grid md:grid-cols-2 gap-2 text-sm text-slate-600">
-                      <p>Renter: {booking.renter?.email}</p>
-                      <p>Owner: {booking.owner?.email}</p>
-                      <p>Start: {new Date(booking.start_date).toLocaleDateString()}</p>
-                      <p>End: {new Date(booking.end_date).toLocaleDateString()}</p>
+                    <div className="grid sm:grid-cols-2 gap-2 text-xs sm:text-sm text-slate-600">
+                      <p className="break-words"><span className="font-medium">Renter:</span> {booking.renter?.email || 'N/A'}</p>
+                      <p className="break-words"><span className="font-medium">Owner:</span> {booking.owner?.email || 'N/A'}</p>
+                      <p><span className="font-medium">Start:</span> {new Date(booking.start_date).toLocaleDateString()}</p>
+                      <p><span className="font-medium">End:</span> {new Date(booking.end_date).toLocaleDateString()}</p>
                     </div>
                   </div>
                 ))}
@@ -1211,54 +1214,57 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {activeTab === 'accreditations' && (
           <div>
-            <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-slate-900">Manage Accreditations</h2>
+            <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900">Manage Accreditations</h2>
                 <button
                   onClick={() => setShowCreateAccreditation(true)}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm sm:text-base whitespace-nowrap"
                 >
-                  <Award className="w-5 h-5" />
-                  Create Accreditation
+                  <Award className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span className="hidden sm:inline">Create Accreditation</span>
+                  <span className="sm:hidden">Create</span>
                 </button>
               </div>
-              <p className="text-sm text-slate-600">
+              <p className="text-xs sm:text-sm text-slate-600">
                 Total Accreditations: {accreditations.length} | Active: {accreditations.filter(a => a.is_active).length}
               </p>
             </div>
 
             {loading ? (
-              <div className="text-center py-12">
-                <p className="text-slate-600">Loading accreditations...</p>
+              <div className="text-center py-8 sm:py-12">
+                <p className="text-sm sm:text-base text-slate-600">Loading accreditations...</p>
               </div>
             ) : (
-              <div className="grid gap-4">
+              <div className="grid gap-3 sm:gap-4">
                 {accreditations.map(acc => (
-                  <div key={acc.id} className="bg-white rounded-xl shadow-sm p-6">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
+                  <div key={acc.id} className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-start gap-3 mb-2">
                           {acc.icon_url ? (
-                            <img src={acc.icon_url} alt={acc.name} className="w-12 h-12 rounded-lg object-contain" />
+                            <img src={acc.icon_url} alt={acc.name} className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg object-contain flex-shrink-0" />
                           ) : (
-                            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center">
-                              <Award className="w-6 h-6 text-white" />
+                            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center flex-shrink-0">
+                              <Award className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                             </div>
                           )}
-                          <div>
-                            <h3 className="text-lg font-semibold text-slate-900">{acc.name}</h3>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2 mb-1">
+                              <h3 className="text-base sm:text-lg font-semibold text-slate-900 break-words">{acc.name}</h3>
+                              <span className={`px-2 sm:px-3 py-1 rounded-full text-xs font-medium flex-shrink-0 ${
+                                acc.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                              }`}>
+                                {acc.is_active ? 'Active' : 'Inactive'}
+                              </span>
+                            </div>
                             {acc.description && (
-                              <p className="text-sm text-slate-600 mt-1">{acc.description}</p>
+                              <p className="text-xs sm:text-sm text-slate-600 mt-1 break-words">{acc.description}</p>
                             )}
                           </div>
-                          <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                            acc.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                          }`}>
-                            {acc.is_active ? 'Active' : 'Inactive'}
-                          </span>
                         </div>
                         <div className="mt-3">
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-slate-500 break-words">
                             Available for: {acc.available_for?.join(', ') || 'corporate, pro'}
                           </p>
                           <p className="text-xs text-slate-500 mt-1">
@@ -1266,13 +1272,13 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                           </p>
                         </div>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 flex-shrink-0">
                         <button
                           onClick={() => setEditingAccreditation(acc)}
-                          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                          className="px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                         >
-                          <Edit className="w-4 h-4" />
-                          Edit
+                          <Edit className="w-3 h-3 sm:w-4 sm:h-4" />
+                          <span className="hidden sm:inline">Edit</span>
                         </button>
                         <button
                           onClick={async () => {
@@ -1288,10 +1294,10 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                               }
                             }
                           }}
-                          className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
+                          className="px-3 sm:px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                         >
-                          <Trash2 className="w-4 h-4" />
-                          Delete
+                          <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />
+                          <span className="hidden sm:inline">Delete</span>
                         </button>
                       </div>
                     </div>
@@ -1304,44 +1310,44 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {activeTab === 'pending-approvals' && (
           <div>
-            <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-              <h2 className="text-xl font-bold text-slate-900">Pending Approvals</h2>
-              <p className="text-sm text-slate-600 mt-2">
+            <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+              <h2 className="text-lg sm:text-xl font-bold text-slate-900">Pending Approvals</h2>
+              <p className="text-xs sm:text-sm text-slate-600 mt-2">
                 Total Pending: {pendingApprovals.length}
               </p>
             </div>
 
             {loading ? (
-              <div className="text-center py-12">
-                <p className="text-slate-600">Loading pending approvals...</p>
+              <div className="text-center py-8 sm:py-12">
+                <p className="text-sm sm:text-base text-slate-600">Loading pending approvals...</p>
               </div>
             ) : pendingApprovals.length === 0 ? (
-              <div className="text-center py-12 bg-white rounded-xl shadow-sm">
-                <FileText className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-                <p className="text-slate-600">No pending approvals</p>
+              <div className="text-center py-8 sm:py-12 bg-white rounded-xl shadow-sm">
+                <FileText className="w-10 h-10 sm:w-12 sm:h-12 text-slate-400 mx-auto mb-4" />
+                <p className="text-sm sm:text-base text-slate-600">No pending approvals</p>
               </div>
             ) : (
-              <div className="grid gap-4">
+              <div className="grid gap-3 sm:gap-4">
                 {pendingApprovals.map(approval => {
                   const vendor = approval.vendor;
                   const accreditation = approval.accreditation;
                   return (
-                    <div key={approval.id} className="bg-white rounded-xl shadow-sm p-6">
-                      <div className="flex items-start justify-between mb-4">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-3 mb-2">
+                    <div key={approval.id} className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+                      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4 mb-3 sm:mb-4">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-wrap items-start gap-3 mb-2">
                             {accreditation?.icon_url ? (
-                              <img src={accreditation.icon_url} alt={accreditation.name} className="w-12 h-12 rounded-lg object-contain" />
+                              <img src={accreditation.icon_url} alt={accreditation.name} className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg object-contain flex-shrink-0" />
                             ) : (
-                              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center">
-                                <Award className="w-6 h-6 text-white" />
+                              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center flex-shrink-0">
+                                <Award className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                               </div>
                             )}
-                            <div>
-                              <h3 className="text-lg font-semibold text-slate-900">
+                            <div className="flex-1 min-w-0">
+                              <h3 className="text-base sm:text-lg font-semibold text-slate-900 break-words">
                                 {accreditation?.name || 'Unknown Accreditation'}
                               </h3>
-                              <p className="text-sm text-slate-600">
+                              <p className="text-xs sm:text-sm text-slate-600 break-words">
                                 Vendor: {vendor?.company_name || vendor?.business_name || vendor?.full_name || 'Unknown'}
                               </p>
                               <p className="text-xs text-slate-500 mt-1">
@@ -1353,21 +1359,21 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                             <div className="mt-3">
                               <button
                                 onClick={() => setViewingApproval(approval)}
-                                className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-sm"
+                                className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-xs sm:text-sm"
                               >
-                                <Eye className="w-4 h-4" />
+                                <Eye className="w-3 h-3 sm:w-4 sm:h-4" />
                                 View Certification File
                               </button>
                             </div>
                           )}
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex gap-2 flex-shrink-0">
                           <button
                             onClick={() => handleApproveAccreditation(approval.id)}
-                            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
+                            className="px-3 sm:px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                           >
-                            <CheckCircle className="w-4 h-4" />
-                            Approve
+                            <CheckCircle className="w-3 h-3 sm:w-4 sm:h-4" />
+                            <span className="hidden sm:inline">Approve</span>
                           </button>
                           <button
                             onClick={() => {
@@ -1376,10 +1382,10 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                                 handleDenyAccreditation(approval.id, reason);
                               }
                             }}
-                            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
+                            className="px-3 sm:px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                           >
-                            <XCircle className="w-4 h-4" />
-                            Deny
+                            <XCircle className="w-3 h-3 sm:w-4 sm:h-4" />
+                            <span className="hidden sm:inline">Deny</span>
                           </button>
                         </div>
                       </div>
@@ -1393,48 +1399,49 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {activeTab === 'vacancies' && (
           <div>
-            <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="relative flex-1 mr-4">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
+                <div className="relative flex-1 w-full sm:mr-4">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
                   <input
                     type="text"
                     placeholder="Search vacancies..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full pl-9 sm:pl-10 pr-4 py-2 text-sm sm:text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
                 <button
                   onClick={() => setShowCreateVacancy(true)}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm sm:text-base whitespace-nowrap"
                 >
-                  <UserPlus className="w-5 h-5" />
-                  Create Vacancy
+                  <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span className="hidden sm:inline">Create Vacancy</span>
+                  <span className="sm:hidden">Create</span>
                 </button>
               </div>
-              <p className="text-sm text-slate-600">
+              <p className="text-xs sm:text-sm text-slate-600">
                 Total Vacancies: {vacancies.length} | Active: {vacancies.filter(v => v.status === 'active').length}
               </p>
             </div>
 
             {loading ? (
-              <div className="text-center py-12">
-                <p className="text-slate-600">Loading vacancies...</p>
+              <div className="text-center py-8 sm:py-12">
+                <p className="text-sm sm:text-base text-slate-600">Loading vacancies...</p>
               </div>
             ) : (
-              <div className="grid gap-4">
+              <div className="grid gap-3 sm:gap-4">
                 {vacancies
                   .filter(v => !searchQuery || v.title.toLowerCase().includes(searchQuery.toLowerCase()) || v.location.toLowerCase().includes(searchQuery.toLowerCase()))
                   .map(vacancy => (
-                    <div key={vacancy.id} className="bg-white rounded-xl shadow-sm p-6">
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-3 mb-2">
-                            <h3 className="text-lg font-semibold text-slate-900">
+                    <div key={vacancy.id} className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+                      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2 mb-2">
+                            <h3 className="text-base sm:text-lg font-semibold text-slate-900 break-words">
                               {vacancy.title}
                             </h3>
-                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                            <span className={`px-2 sm:px-3 py-1 rounded-full text-xs font-medium flex-shrink-0 ${
                               vacancy.status === 'active' ? 'bg-green-100 text-green-800' :
                               vacancy.status === 'closed' ? 'bg-red-100 text-red-800' :
                               'bg-gray-100 text-gray-800'
@@ -1442,18 +1449,18 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                               {vacancy.status}
                             </span>
                           </div>
-                          <p className="text-sm text-slate-600 mb-2">{vacancy.location}</p>
+                          <p className="text-xs sm:text-sm text-slate-600 mb-1 sm:mb-2 break-words">{vacancy.location}</p>
                           {vacancy.department && (
-                            <p className="text-sm text-slate-600 mb-2">Department: {vacancy.department}</p>
+                            <p className="text-xs sm:text-sm text-slate-600 mb-1 sm:mb-2 break-words">Department: {vacancy.department}</p>
                           )}
                           {vacancy.employment_type && (
-                            <p className="text-sm text-slate-600 mb-2">Type: {vacancy.employment_type}</p>
+                            <p className="text-xs sm:text-sm text-slate-600 mb-1 sm:mb-2">Type: {vacancy.employment_type}</p>
                           )}
                           {vacancy.salary_range && (
-                            <p className="text-sm text-slate-600 mb-2">Salary: {vacancy.salary_range}</p>
+                            <p className="text-xs sm:text-sm text-slate-600 mb-1 sm:mb-2">Salary: {vacancy.salary_range}</p>
                           )}
                           {vacancy.application_deadline && (
-                            <p className="text-sm text-slate-600 mb-2">
+                            <p className="text-xs sm:text-sm text-slate-600 mb-1 sm:mb-2">
                               Deadline: {new Date(vacancy.application_deadline).toLocaleDateString()}
                             </p>
                           )}
@@ -1461,27 +1468,27 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                             Created: {new Date(vacancy.created_at).toLocaleDateString()}
                           </p>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2 flex-shrink-0">
                           <button
                             onClick={() => handleViewApplications(vacancy)}
-                            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
+                            className="px-3 sm:px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                           >
-                            <Users className="w-4 h-4" />
-                            Applicants
+                            <Users className="w-3 h-3 sm:w-4 sm:h-4" />
+                            <span className="hidden sm:inline">Applicants</span>
                           </button>
                           <button
                             onClick={() => setEditingVacancy(vacancy)}
-                            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                            className="px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                           >
-                            <Edit className="w-4 h-4" />
-                            Edit
+                            <Edit className="w-3 h-3 sm:w-4 sm:h-4" />
+                            <span className="hidden sm:inline">Edit</span>
                           </button>
                           <button
                             onClick={() => handleDeleteVacancy(vacancy.id)}
-                            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
+                            className="px-3 sm:px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                           >
-                            <Trash2 className="w-4 h-4" />
-                            Delete
+                            <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />
+                            <span className="hidden sm:inline">Delete</span>
                           </button>
                         </div>
                       </div>
@@ -1498,40 +1505,41 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {activeTab === 'certifications' && (
           <div>
-            <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-slate-900">Manage Certifications</h2>
+            <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900">Manage Certifications</h2>
                 <button
                   onClick={() => setShowCreateCertification(true)}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm sm:text-base whitespace-nowrap"
                 >
-                  <FileText className="w-5 h-5" />
-                  Add Certification
+                  <FileText className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span className="hidden sm:inline">Add Certification</span>
+                  <span className="sm:hidden">Add</span>
                 </button>
               </div>
-              <p className="text-sm text-slate-600">
+              <p className="text-xs sm:text-sm text-slate-600">
                 Total Certifications: {certifications.length} | Active: {certifications.filter(c => c.is_active).length}
               </p>
             </div>
 
             {loadingCertifications ? (
-              <div className="text-center py-12">
-                <p className="text-slate-600">Loading certifications...</p>
+              <div className="text-center py-8 sm:py-12">
+                <p className="text-sm sm:text-base text-slate-600">Loading certifications...</p>
               </div>
             ) : (
-              <div className="grid gap-4">
+              <div className="grid gap-3 sm:gap-4">
                 {certifications.map(cert => (
-                  <div key={cert.id} className="bg-white rounded-xl shadow-sm p-6">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <div>
-                            <h3 className="text-lg font-semibold text-slate-900">{cert.name}</h3>
+                  <div key={cert.id} className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 mb-2">
+                          <div className="flex-1 min-w-0">
+                            <h3 className="text-base sm:text-lg font-semibold text-slate-900 break-words">{cert.name}</h3>
                             {cert.description && (
-                              <p className="text-sm text-slate-600 mt-1">{cert.description}</p>
+                              <p className="text-xs sm:text-sm text-slate-600 mt-1 break-words">{cert.description}</p>
                             )}
                           </div>
-                          <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                          <span className={`px-2 sm:px-3 py-1 rounded-full text-xs font-medium flex-shrink-0 ${
                             cert.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
                           }`}>
                             {cert.is_active ? 'Active' : 'Inactive'}
@@ -1543,13 +1551,13 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                           </p>
                         </div>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 flex-shrink-0">
                         <button
                           onClick={() => setEditingCertification(cert)}
-                          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                          className="px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                         >
-                          <Edit className="w-4 h-4" />
-                          Edit
+                          <Edit className="w-3 h-3 sm:w-4 sm:h-4" />
+                          <span className="hidden sm:inline">Edit</span>
                         </button>
                         <button
                           onClick={async () => {
@@ -1565,10 +1573,10 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                               }
                             }
                           }}
-                          className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
+                          className="px-3 sm:px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                         >
-                          <Trash2 className="w-4 h-4" />
-                          Delete
+                          <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />
+                          <span className="hidden sm:inline">Delete</span>
                         </button>
                       </div>
                     </div>
@@ -1579,8 +1587,8 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
             {/* Create/Edit Certification Modal */}
             {(showCreateCertification || editingCertification) && (
-              <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                <div className="bg-white rounded-xl p-6 max-w-md w-full mx-4">
+              <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+                <div className="bg-white rounded-xl p-4 sm:p-6 max-w-md w-full my-auto">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-xl font-bold text-slate-900">
                       {editingCertification ? 'Edit Certification' : 'Add Certification'}
@@ -1713,142 +1721,140 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {activeTab === 'listings' && (
           <div>
-            <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-slate-900">Manage Listings</h2>
+            <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900">Manage Listings</h2>
                 <button
                   onClick={fetchListings}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                  className="px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 text-sm sm:text-base whitespace-nowrap"
                 >
-                  <Search className="w-5 h-5" />
-                  Refresh
+                  <Search className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span className="hidden sm:inline">Refresh</span>
                 </button>
               </div>
               <div className="mb-4">
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
                   <input
                     type="text"
                     placeholder="Search by listing ID, name, or vendor..."
                     value={listingsSearchQuery}
                     onChange={(e) => setListingsSearchQuery(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full pl-9 sm:pl-10 pr-4 py-2 text-sm sm:text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>
               </div>
-              <p className="text-sm text-slate-600">
+              <p className="text-xs sm:text-sm text-slate-600">
                 Total Listings: {listings.length} | Showing: {getFilteredListings().length}
               </p>
             </div>
 
             {loadingListings ? (
-              <div className="text-center py-12">
-                <p className="text-slate-600">Loading listings...</p>
+              <div className="text-center py-8 sm:py-12">
+                <p className="text-sm sm:text-base text-slate-600">Loading listings...</p>
               </div>
             ) : getFilteredListings().length === 0 ? (
-              <div className="bg-white rounded-xl shadow-sm p-12 text-center">
-                <p className="text-slate-600">No listings found</p>
+              <div className="bg-white rounded-xl shadow-sm p-8 sm:p-12 text-center">
+                <p className="text-sm sm:text-base text-slate-600">No listings found</p>
               </div>
             ) : (
-              <div className="grid gap-4">
+              <div className="grid gap-3 sm:gap-4">
                 {getFilteredListings().map(listing => (
-                  <div key={listing.id} className="bg-white rounded-xl shadow-sm p-6">
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="flex-1">
-                        <div className="flex items-start gap-3 mb-2">
-                          <div>
-                            <h3 className="text-lg font-semibold text-slate-900">{listing.title}</h3>
-                            <p className="text-xs text-slate-500 font-mono mt-1">ID: {listing.id}</p>
-                          </div>
-                          <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                            listing.status === 'active' ? 'bg-green-100 text-green-800' :
-                            listing.status === 'inactive' ? 'bg-slate-100 text-slate-800' :
-                            listing.status === 'maintenance' ? 'bg-amber-100 text-amber-800' :
-                            'bg-gray-100 text-gray-800'
-                          }`}>
-                            {listing.status || 'unknown'}
-                          </span>
+                  <div key={listing.id} className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+                    <div className="mb-3 sm:mb-4">
+                      <div className="flex flex-wrap items-start gap-2 mb-2">
+                        <div className="flex-1 min-w-0">
+                          <h3 className="text-base sm:text-lg font-semibold text-slate-900 break-words">{listing.title}</h3>
+                          <p className="text-xs text-slate-500 font-mono mt-1 break-all">ID: {listing.id}</p>
                         </div>
-                        <p className="text-slate-600 text-sm mb-3 line-clamp-2">
-                          {listing.description}
-                        </p>
-                        <div className="flex flex-wrap gap-4 text-sm text-slate-600">
-                          <div>
-                            <span className="font-medium">Daily Rate:</span> £{Number(listing.daily_rate || 0).toFixed(2)}
-                          </div>
-                          <div>
-                            <span className="font-medium">Category:</span> {listing.category || 'N/A'}
-                          </div>
-                          <div>
-                            <span className="font-medium">Location:</span> {listing.location || 'N/A'}
-                          </div>
-                          <div>
-                            <span className="font-medium">Vendor:</span> {
-                              listing.owner?.business_name || 
-                              listing.owner?.company_name || 
-                              listing.owner?.full_name || 
-                              'Unknown'
-                            }
-                          </div>
-                          <div>
-                            <span className="font-medium">Created:</span> {new Date(listing.created_at).toLocaleDateString()}
-                          </div>
+                        <span className={`px-2 sm:px-3 py-1 rounded-full text-xs font-medium flex-shrink-0 ${
+                          listing.status === 'active' ? 'bg-green-100 text-green-800' :
+                          listing.status === 'inactive' ? 'bg-slate-100 text-slate-800' :
+                          listing.status === 'maintenance' ? 'bg-amber-100 text-amber-800' :
+                          'bg-gray-100 text-gray-800'
+                        }`}>
+                          {listing.status || 'unknown'}
+                        </span>
+                      </div>
+                      <p className="text-slate-600 text-xs sm:text-sm mb-3 line-clamp-2 break-words">
+                        {listing.description}
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs sm:text-sm text-slate-600">
+                        <div className="break-words">
+                          <span className="font-medium">Daily Rate:</span> £{Number(listing.daily_rate || 0).toFixed(2)}
+                        </div>
+                        <div className="break-words">
+                          <span className="font-medium">Category:</span> {listing.category || 'N/A'}
+                        </div>
+                        <div className="break-words">
+                          <span className="font-medium">Location:</span> {listing.location || 'N/A'}
+                        </div>
+                        <div className="break-words">
+                          <span className="font-medium">Vendor:</span> {
+                            listing.owner?.business_name || 
+                            listing.owner?.company_name || 
+                            listing.owner?.full_name || 
+                            'Unknown'
+                          }
+                        </div>
+                        <div>
+                          <span className="font-medium">Created:</span> {new Date(listing.created_at).toLocaleDateString()}
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex gap-2 pt-4 border-t border-slate-200">
+                    <div className="flex flex-wrap gap-2 pt-3 sm:pt-4 border-t border-slate-200">
                       <button
                         onClick={() => {
                           setViewingListing(listing);
                         }}
-                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                        className="px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                       >
-                        <Eye className="w-4 h-4" />
-                        View
+                        <Eye className="w-3 h-3 sm:w-4 sm:h-4" />
+                        <span className="hidden sm:inline">View</span>
                       </button>
                       <button
                         onClick={() => {
                           onNavigate('create-listing', listing.id);
                         }}
-                        className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
+                        className="px-3 sm:px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                       >
-                        <Edit className="w-4 h-4" />
-                        Edit
+                        <Edit className="w-3 h-3 sm:w-4 sm:h-4" />
+                        <span className="hidden sm:inline">Edit</span>
                       </button>
                       {listing.status === 'active' && (
                         <button
                           onClick={() => handleUpdateListingStatus(listing.id, 'inactive')}
-                          className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors flex items-center gap-2"
+                          className="px-3 sm:px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                         >
-                          <XCircle className="w-4 h-4" />
-                          Deactivate
+                          <XCircle className="w-3 h-3 sm:w-4 sm:h-4" />
+                          <span className="hidden sm:inline">Deactivate</span>
                         </button>
                       )}
                       {listing.status === 'inactive' && (
                         <button
                           onClick={() => handleUpdateListingStatus(listing.id, 'active')}
-                          className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
+                          className="px-3 sm:px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                         >
-                          <CheckCircle className="w-4 h-4" />
-                          Activate
+                          <CheckCircle className="w-3 h-3 sm:w-4 sm:h-4" />
+                          <span className="hidden sm:inline">Activate</span>
                         </button>
                       )}
                       {listing.status === 'maintenance' && (
                         <button
                           onClick={() => handleUpdateListingStatus(listing.id, 'active')}
-                          className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
+                          className="px-3 sm:px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                         >
-                          <CheckCircle className="w-4 h-4" />
-                          Mark Active
+                          <CheckCircle className="w-3 h-3 sm:w-4 sm:h-4" />
+                          <span className="hidden sm:inline">Mark Active</span>
                         </button>
                       )}
                       <button
                         onClick={() => handleDeleteListing(listing.id)}
-                        className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
+                        className="px-3 sm:px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                       >
-                        <Trash2 className="w-4 h-4" />
-                        Delete
+                        <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />
+                        <span className="hidden sm:inline">Delete</span>
                       </button>
                     </div>
                   </div>
@@ -1858,31 +1864,31 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
             {/* View Listing Modal */}
             {viewingListing && (
-              <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-                <div className="bg-white rounded-xl p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+              <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+                <div className="bg-white rounded-xl p-4 sm:p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto my-auto">
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-xl font-bold text-slate-900">Listing Details</h3>
+                    <h3 className="text-lg sm:text-xl font-bold text-slate-900">Listing Details</h3>
                     <button
                       onClick={() => setViewingListing(null)}
-                      className="text-slate-500 hover:text-slate-700"
+                      className="text-slate-500 hover:text-slate-700 p-1"
                     >
                       <X className="w-5 h-5" />
                     </button>
                   </div>
-                  <div className="space-y-4">
+                  <div className="space-y-3 sm:space-y-4">
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Listing ID</label>
-                      <p className="text-sm text-slate-900 font-mono bg-slate-50 p-2 rounded">{viewingListing.id}</p>
+                      <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1">Listing ID</label>
+                      <p className="text-xs sm:text-sm text-slate-900 font-mono bg-slate-50 p-2 rounded break-all">{viewingListing.id}</p>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Title</label>
-                      <p className="text-sm text-slate-900">{viewingListing.title}</p>
+                      <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1">Title</label>
+                      <p className="text-xs sm:text-sm text-slate-900 break-words">{viewingListing.title}</p>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
-                      <p className="text-sm text-slate-900 whitespace-pre-wrap">{viewingListing.description}</p>
+                      <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1">Description</label>
+                      <p className="text-xs sm:text-sm text-slate-900 whitespace-pre-wrap break-words">{viewingListing.description}</p>
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                       <div>
                         <label className="block text-sm font-medium text-slate-700 mb-1">Daily Rate</label>
                         <p className="text-sm text-slate-900">£{Number(viewingListing.daily_rate || 0).toFixed(2)}</p>
@@ -1943,24 +1949,24 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                       )}
                     </div>
                   </div>
-                  <div className="flex gap-2 justify-end mt-6 pt-4 border-t border-slate-200">
-                    <button
-                      onClick={() => {
-                        setViewingListing(null);
-                        onNavigate('create-listing', viewingListing.id);
-                      }}
-                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
-                    >
-                      <Edit className="w-4 h-4" />
-                      Edit Listing
-                    </button>
-                    <button
-                      onClick={() => setViewingListing(null)}
-                      className="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50"
-                    >
-                      Close
-                    </button>
-                  </div>
+                    <div className="flex flex-col sm:flex-row gap-2 justify-end mt-4 sm:mt-6 pt-4 border-t border-slate-200">
+                      <button
+                        onClick={() => {
+                          setViewingListing(null);
+                          onNavigate('create-listing', viewingListing.id);
+                        }}
+                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 text-sm sm:text-base"
+                      >
+                        <Edit className="w-4 h-4" />
+                        Edit Listing
+                      </button>
+                      <button
+                        onClick={() => setViewingListing(null)}
+                        className="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 text-sm sm:text-base"
+                      >
+                        Close
+                      </button>
+                    </div>
                 </div>
               </div>
             )}
@@ -1973,15 +1979,15 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {/* Create User Modal */}
         {showCreateUser && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+            <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-4 sm:p-6 my-auto">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xl font-bold text-slate-900">Create User</h3>
-                <button onClick={() => setShowCreateUser(false)} className="text-slate-400 hover:text-slate-600">
-                  <X className="w-6 h-6" />
+                <h3 className="text-lg sm:text-xl font-bold text-slate-900">Create User</h3>
+                <button onClick={() => setShowCreateUser(false)} className="text-slate-400 hover:text-slate-600 p-1">
+                  <X className="w-5 h-5 sm:w-6 sm:h-6" />
                 </button>
               </div>
-              <div className="space-y-4">
+              <div className="space-y-3 sm:space-y-4">
                 <input
                   type="email"
                   placeholder="Email"
@@ -2025,16 +2031,16 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                   />
                   <span>Admin User</span>
                 </label>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <button
                     onClick={handleCreateUser}
-                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm sm:text-base"
                   >
                     Create
                   </button>
                   <button
                     onClick={() => setShowCreateUser(false)}
-                    className="px-4 py-2 border border-slate-300 rounded-lg"
+                    className="px-4 py-2 border border-slate-300 rounded-lg text-sm sm:text-base"
                   >
                     Cancel
                   </button>
@@ -2046,15 +2052,15 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {/* Edit User Modal */}
         {editingUser && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+            <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-4 sm:p-6 my-auto">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xl font-bold text-slate-900">Edit User</h3>
-                <button onClick={() => setEditingUser(null)} className="text-slate-400 hover:text-slate-600">
-                  <X className="w-6 h-6" />
+                <h3 className="text-lg sm:text-xl font-bold text-slate-900">Edit User</h3>
+                <button onClick={() => setEditingUser(null)} className="text-slate-400 hover:text-slate-600 p-1">
+                  <X className="w-5 h-5 sm:w-6 sm:h-6" />
                 </button>
               </div>
-              <div className="space-y-4">
+              <div className="space-y-3 sm:space-y-4">
                 <input
                   type="text"
                   placeholder="Full Name"
@@ -2094,17 +2100,17 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                   />
                   <span>Admin User</span>
                 </label>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <button
                     onClick={handleUpdateUser}
-                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center justify-center gap-2"
+                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center justify-center gap-2 text-sm sm:text-base"
                   >
                     <Save className="w-4 h-4" />
                     Save Changes
                   </button>
                   <button
                     onClick={() => setEditingUser(null)}
-                    className="px-4 py-2 border border-slate-300 rounded-lg"
+                    className="px-4 py-2 border border-slate-300 rounded-lg text-sm sm:text-base"
                   >
                     Cancel
                   </button>
@@ -2140,15 +2146,15 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {/* Create Accreditation Modal */}
         {showCreateAccreditation && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+            <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-4 sm:p-6 my-auto">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xl font-bold text-slate-900">Create Accreditation</h3>
-                <button onClick={() => setShowCreateAccreditation(false)} className="text-slate-400 hover:text-slate-600">
-                  <X className="w-6 h-6" />
+                <h3 className="text-lg sm:text-xl font-bold text-slate-900">Create Accreditation</h3>
+                <button onClick={() => setShowCreateAccreditation(false)} className="text-slate-400 hover:text-slate-600 p-1">
+                  <X className="w-5 h-5 sm:w-6 sm:h-6" />
                 </button>
               </div>
-              <div className="space-y-4">
+              <div className="space-y-3 sm:space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Name *</label>
                   <input
@@ -2252,11 +2258,11 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                     </label>
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <button
                     onClick={handleCreateAccreditation}
                     disabled={uploadingIcon}
-                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
                   >
                     {uploadingIcon ? 'Uploading...' : 'Create'}
                   </button>
@@ -2266,7 +2272,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                       setIconFile(null);
                       setNewAccreditation({ name: '', description: '', icon_url: '', icon_name: '', available_for: ['corporate', 'pro'] });
                     }}
-                    className="px-4 py-2 border border-slate-300 rounded-lg"
+                    className="px-4 py-2 border border-slate-300 rounded-lg text-sm sm:text-base"
                   >
                     Cancel
                   </button>
@@ -2278,15 +2284,15 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {/* View Approval File Modal */}
         {viewingApproval && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+            <div className="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 my-auto">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xl font-bold text-slate-900">Certification File</h3>
-                <button onClick={() => setViewingApproval(null)} className="text-slate-400 hover:text-slate-600">
-                  <X className="w-6 h-6" />
+                <h3 className="text-lg sm:text-xl font-bold text-slate-900">Certification File</h3>
+                <button onClick={() => setViewingApproval(null)} className="text-slate-400 hover:text-slate-600 p-1">
+                  <X className="w-5 h-5 sm:w-6 sm:h-6" />
                 </button>
               </div>
-              <div className="space-y-4">
+              <div className="space-y-3 sm:space-y-4">
                 <div>
                   <p className="text-sm font-medium text-slate-700 mb-1">Accreditation</p>
                   <p className="text-slate-900">{viewingApproval.accreditation?.name || 'Unknown'}</p>
@@ -2299,31 +2305,33 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                 </div>
                 {viewingApproval.certification_file_url && (
                   <div>
-                    <p className="text-sm font-medium text-slate-700 mb-2">Certification Document</p>
-                    <iframe
-                      src={viewingApproval.certification_file_url}
-                      className="w-full h-[600px] border border-slate-200 rounded-lg"
-                      title="Certification File"
-                    />
-                    <div className="mt-4">
+                    <p className="text-xs sm:text-sm font-medium text-slate-700 mb-2">Certification Document</p>
+                    <div className="overflow-x-auto">
+                      <iframe
+                        src={viewingApproval.certification_file_url}
+                        className="w-full h-[400px] sm:h-[600px] border border-slate-200 rounded-lg"
+                        title="Certification File"
+                      />
+                    </div>
+                    <div className="mt-3 sm:mt-4">
                       <a
                         href={viewingApproval.certification_file_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-blue-600 hover:text-blue-700 underline"
+                        className="text-xs sm:text-sm text-blue-600 hover:text-blue-700 underline break-all"
                       >
                         Open in new tab
                       </a>
                     </div>
                   </div>
                 )}
-                <div className="flex gap-2 pt-4 border-t">
+                <div className="flex flex-col sm:flex-row gap-2 pt-4 border-t">
                   <button
                     onClick={() => {
                       handleApproveAccreditation(viewingApproval.id);
                       setViewingApproval(null);
                     }}
-                    className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center justify-center gap-2"
+                    className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center justify-center gap-2 text-sm sm:text-base"
                   >
                     <CheckCircle className="w-4 h-4" />
                     Approve
@@ -2336,7 +2344,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                         setViewingApproval(null);
                       }
                     }}
-                    className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center justify-center gap-2"
+                    className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center justify-center gap-2 text-sm sm:text-base"
                   >
                     <XCircle className="w-4 h-4" />
                     Deny
@@ -2378,51 +2386,51 @@ function ApplicationsViewer({ vacancy, applications, loading, onUpdateStatus, on
   const [selectedApplication, setSelectedApplication] = useState<any | null>(null);
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col">
-        <div className="flex-shrink-0 p-6 border-b border-slate-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-xl font-bold text-slate-900">Applications for {vacancy.title}</h3>
-              <p className="text-sm text-slate-600 mt-1">Total: {applications.length} applications</p>
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+      <div className="bg-white rounded-xl shadow-xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col my-auto">
+        <div className="flex-shrink-0 p-4 sm:p-6 border-b border-slate-200">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex-1 min-w-0">
+              <h3 className="text-lg sm:text-xl font-bold text-slate-900 break-words">Applications for {vacancy.title}</h3>
+              <p className="text-xs sm:text-sm text-slate-600 mt-1">Total: {applications.length} applications</p>
             </div>
-            <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
-              <X className="w-6 h-6" />
+            <button onClick={onClose} className="text-slate-400 hover:text-slate-600 p-1 self-end sm:self-auto">
+              <X className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           {loading ? (
-            <div className="text-center py-12">
-              <p className="text-slate-600">Loading applications...</p>
+            <div className="text-center py-8 sm:py-12">
+              <p className="text-sm sm:text-base text-slate-600">Loading applications...</p>
             </div>
           ) : applications.length === 0 ? (
-            <div className="text-center py-12">
-              <FileText className="w-16 h-16 text-slate-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-slate-900 mb-2">No Applications Yet</h3>
-              <p className="text-slate-600">No one has applied for this position yet.</p>
+            <div className="text-center py-8 sm:py-12">
+              <FileText className="w-12 h-12 sm:w-16 sm:h-16 text-slate-400 mx-auto mb-4" />
+              <h3 className="text-base sm:text-lg font-semibold text-slate-900 mb-2">No Applications Yet</h3>
+              <p className="text-xs sm:text-sm text-slate-600">No one has applied for this position yet.</p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               {applications.map((application) => (
                 <div
                   key={application.id}
-                  className="bg-slate-50 rounded-lg p-4 border border-slate-200 hover:border-slate-300 transition-colors"
+                  className="bg-slate-50 rounded-lg p-3 sm:p-4 border border-slate-200 hover:border-slate-300 transition-colors"
                 >
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex-1">
-                      <h4 className="font-semibold text-slate-900 mb-1">{application.applicant_name}</h4>
-                      <div className="flex flex-wrap gap-3 text-sm text-slate-600 mb-2">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-3">
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-sm sm:text-base font-semibold text-slate-900 mb-1 break-words">{application.applicant_name}</h4>
+                      <div className="flex flex-wrap gap-2 sm:gap-3 text-xs sm:text-sm text-slate-600 mb-2">
                         <div className="flex items-center gap-1">
-                          <Mail className="w-4 h-4" />
-                          <a href={`mailto:${application.applicant_email}`} className="hover:underline">
+                          <Mail className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                          <a href={`mailto:${application.applicant_email}`} className="hover:underline break-all">
                             {application.applicant_email}
                           </a>
                         </div>
                         {application.applicant_phone && (
                           <div className="flex items-center gap-1">
-                            <Phone className="w-4 h-4" />
+                            <Phone className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
                             <a href={`tel:${application.applicant_phone}`} className="hover:underline">
                               {application.applicant_phone}
                             </a>
@@ -2433,18 +2441,18 @@ function ApplicationsViewer({ vacancy, applications, loading, onUpdateStatus, on
                         Applied: {new Date(application.created_at).toLocaleString()}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-shrink-0">
                       <select
                         value={application.status}
                         onChange={(e) => onUpdateStatus(application.id, e.target.value)}
-                        className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        className="px-2 sm:px-3 py-1.5 border border-slate-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                       >
                         <option value="pending">Pending</option>
                         <option value="reviewed">Reviewed</option>
                         <option value="rejected">Rejected</option>
                         <option value="accepted">Accepted</option>
                       </select>
-                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                      <span className={`px-2 sm:px-3 py-1 rounded-full text-xs font-medium ${
                         application.status === 'accepted' ? 'bg-green-100 text-green-800' :
                         application.status === 'rejected' ? 'bg-red-100 text-red-800' :
                         application.status === 'reviewed' ? 'bg-blue-100 text-blue-800' :
@@ -2538,7 +2546,7 @@ function VacancyForm({ vacancy, onSave, onCancel }: VacancyFormProps) {
 
   return (
     <div 
-      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto"
       onClick={(e) => {
         // Only close if clicking the backdrop, not the modal content
         if (e.target === e.currentTarget) {
@@ -2547,22 +2555,22 @@ function VacancyForm({ vacancy, onSave, onCancel }: VacancyFormProps) {
       }}
     >
       <div 
-        className="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto"
+        className="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto my-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 bg-white border-b border-slate-200 p-6 z-10">
+        <div className="sticky top-0 bg-white border-b border-slate-200 p-4 sm:p-6 z-10">
           <div className="flex items-center justify-between">
-            <h3 className="text-xl font-bold text-slate-900">{vacancy ? 'Edit Vacancy' : 'Create Vacancy'}</h3>
+            <h3 className="text-lg sm:text-xl font-bold text-slate-900">{vacancy ? 'Edit Vacancy' : 'Create Vacancy'}</h3>
             <button 
               onClick={onCancel} 
-              className="text-slate-400 hover:text-slate-600"
+              className="text-slate-400 hover:text-slate-600 p-1"
               type="button"
             >
-              <X className="w-6 h-6" />
+              <X className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
           </div>
         </div>
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-3 sm:space-y-4">
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
               Title <span className="text-red-500">*</span>
@@ -2591,9 +2599,9 @@ function VacancyForm({ vacancy, onSave, onCancel }: VacancyFormProps) {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1">
                 Location <span className="text-red-500">*</span>
               </label>
               <input
@@ -2601,26 +2609,26 @@ function VacancyForm({ vacancy, onSave, onCancel }: VacancyFormProps) {
                 required
                 value={formData.location}
                 onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 sm:px-4 py-2 text-sm sm:text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 placeholder="e.g., London, UK"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1">
                 Department
               </label>
               <input
                 type="text"
                 value={formData.department}
                 onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 sm:px-4 py-2 text-sm sm:text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 placeholder="e.g., Engineering, Sales"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">
                 Employment Type
@@ -2705,11 +2713,11 @@ function VacancyForm({ vacancy, onSave, onCancel }: VacancyFormProps) {
             />
           </div>
 
-          <div className="flex gap-2 pt-4">
+          <div className="flex flex-col sm:flex-row gap-2 pt-4">
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
               onClick={(e) => e.stopPropagation()}
             >
               <Save className="w-4 h-4" />
@@ -2721,7 +2729,7 @@ function VacancyForm({ vacancy, onSave, onCancel }: VacancyFormProps) {
                 e.stopPropagation();
                 onCancel();
               }}
-              className="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+              className="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors text-sm sm:text-base"
             >
               Cancel
             </button>
