@@ -515,11 +515,6 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
 
             {activeTab === 'business' && profile?.is_business && (
               <>
-                {/* Stripe Connect Onboarding */}
-                <div className="mb-8">
-                  <VendorStripeOnboarding />
-                </div>
-                
                 <form onSubmit={handleSaveBusiness} className="space-y-6">
                 {/* Only show logo upload for corporate and pro accounts */}
                 {(profile?.account_type === 'corporate' || profile?.account_type === 'pro' || profile?.is_corporate_account) && (
@@ -865,12 +860,18 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
             )}
 
             {activeTab === 'payout' && profile?.is_business && (
-              <form onSubmit={handleSavePayout} className="space-y-6">
-                <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg mb-6">
-                  <p className="text-sm text-amber-800">
-                    <strong>Security Note:</strong> Your banking information is stored securely and encrypted.
-                  </p>
+              <>
+                {/* Stripe Connect Onboarding */}
+                <div className="mb-8">
+                  <VendorStripeOnboarding />
                 </div>
+                
+                <form onSubmit={handleSavePayout} className="space-y-6">
+                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg mb-6">
+                    <p className="text-sm text-amber-800">
+                      <strong>Security Note:</strong> Your banking information is stored securely and encrypted.
+                    </p>
+                  </div>
 
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-2">
@@ -942,6 +943,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                   )}
                 </button>
               </form>
+              </>
             )}
 
             {activeTab === 'email' && (
