@@ -358,7 +358,7 @@ export default function StripePricingTable() {
                 const isPro = plan.title.toLowerCase().includes('pro');
                 const planType = isCorporate ? 'corporate' : (isPro ? 'pro' : 'vendor');
                 const isCurrentPlan = profile?.account_type === planType || (plan.price === "Free" && profile?.account_type === 'vendor');
-                
+                 
                 return (
                   <div
                     key={index}
