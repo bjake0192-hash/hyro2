@@ -353,24 +353,23 @@ export default function StripePricingTable() {
               Compare Plans
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-              {planBenefits.map((plan, index) => (
-                {(() => {
-                  const isCorporate = plan.title.toLowerCase().includes('corporate');
-                  const isPro = plan.title.toLowerCase().includes('pro');
-                  const planType = isCorporate ? 'corporate' : (isPro ? 'pro' : 'vendor');
-                  const isCurrentPlan = profile?.account_type === planType || (plan.price === "Free" && profile?.account_type === 'vendor');
-                  
-                  return (
-                    <div
-                      key={index}
-                      className={`relative bg-white rounded-2xl p-6 shadow-lg border-2 transition-all hover:shadow-xl ${
-                        isCurrentPlan
-                          ? "border-slate-300 opacity-60"
-                          : plan.popular
-                          ? "border-indigo-500 scale-105"
-                          : "border-slate-200"
-                      }`}
-                    >
+              {planBenefits.map((plan, index) => {
+                const isCorporate = plan.title.toLowerCase().includes('corporate');
+                const isPro = plan.title.toLowerCase().includes('pro');
+                const planType = isCorporate ? 'corporate' : (isPro ? 'pro' : 'vendor');
+                const isCurrentPlan = profile?.account_type === planType || (plan.price === "Free" && profile?.account_type === 'vendor');
+                
+                return (
+                  <div
+                    key={index}
+                    className={`relative bg-white rounded-2xl p-6 shadow-lg border-2 transition-all hover:shadow-xl ${
+                      isCurrentPlan
+                        ? "border-slate-300 opacity-60"
+                        : plan.popular
+                        ? "border-indigo-500 scale-105"
+                        : "border-slate-200"
+                    }`}
+                  >
                   {plan.popular && (
                     <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-indigo-600 to-sky-600 text-white px-4 py-1 rounded-full text-xs font-semibold">
                       MOST POPULAR
@@ -472,8 +471,8 @@ export default function StripePricingTable() {
                   })()}
                     </div>
                   );
-                })()}
-              ))}
+              })}
+            </div>
             </div>
           </div>
 
