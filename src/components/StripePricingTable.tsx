@@ -354,14 +354,23 @@ export default function StripePricingTable() {
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
               {planBenefits.map((plan, index) => (
-                <div
-                  key={index}
-                  className={`relative bg-white rounded-2xl p-6 shadow-lg border-2 transition-all hover:shadow-xl ${
-                    plan.popular
-                      ? "border-indigo-500 scale-105"
-                      : "border-slate-200"
-                  }`}
-                >
+                {(() => {
+                  const isCorporate = plan.title.toLowerCase().includes('corporate');
+                  const isPro = plan.title.toLowerCase().includes('pro');
+                  const planType = isCorporate ? 'corporate' : (isPro ? 'pro' : 'vendor');
+                  const isCurrentPlan = profile?.account_type === planType || (plan.price === "Free" && profile?.account_type === 'vendor');
+                  
+                  return (
+                    <div
+                      key={index}
+                      className={`relative bg-white rounded-2xl p-6 shadow-lg border-2 transition-all hover:shadow-xl ${
+                        isCurrentPlan
+                          ? "border-slate-300 opacity-60"
+                          : plan.popular
+                          ? "border-indigo-500 scale-105"
+                          : "border-slate-200"
+                      }`}
+                    >
                   {plan.popular && (
                     <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-indigo-600 to-sky-600 text-white px-4 py-1 rounded-full text-xs font-semibold">
                       MOST POPULAR
@@ -408,52 +417,62 @@ export default function StripePricingTable() {
                     </ul>
                   </div>
 
-                  {/* Upgrade Button */}
-                  {plan.price !== "Free" && (
-                    <button
-                      onClick={() => {
-                        // Determine plan type based on title - handle both "Corporate Plan" and "Corporate"
-                        const isCorporate = plan.title.toLowerCase().includes('corporate');
-                        const isPro = plan.title.toLowerCase().includes('pro');
-                        const planType = isCorporate ? 'corporate' : (isPro ? 'pro' : 'corporate'); // Default to corporate if unclear
-                        
-                        console.log('Button clicked:', {
-                          planTitle: plan.title,
-                          isCorporate,
-                          isPro,
-                          planType,
-                        });
-                        
-                        handleUpgradeClick(planType);
-                      }}
-                      disabled={upgradingPlan !== null}
-                      className={`w-full py-3 rounded-lg font-semibold transition-all ${
-                        plan.popular
-                          ? "bg-gradient-to-r from-indigo-600 to-sky-600 text-white hover:from-indigo-700 hover:to-sky-700 shadow-lg"
-                          : "bg-slate-900 text-white hover:bg-slate-800"
-                      } disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2`}
-                    >
-                      {(() => {
-                        const isCorporate = plan.title.toLowerCase().includes('corporate');
-                        const isPro = plan.title.toLowerCase().includes('pro');
-                        const currentPlanType = isCorporate ? 'corporate' : (isPro ? 'pro' : 'corporate');
-                        return upgradingPlan === currentPlanType ? (
-                          <span>Processing...</span>
-                        ) : (
-                          <>
-                            <span>Upgrade to {plan.title}</span>
-                            <Sparkles className="w-4 h-4" />
-                          </>
-                        );
-                      })()}
-                    </button>
-                  )}
-                  {plan.price === "Free" && (
-                    <div className="w-full py-3 rounded-lg font-semibold text-center text-slate-500 bg-slate-100">
-                      Current Plan
+                  {/* Determine current plan */}
+                  {(() => {
+                    const isCorporate = plan.title.toLowerCase().includes('corporate');
+                    const isPro = plan.title.toLowerCase().includes('pro');
+                    const planType = isCorporate ? 'corporate' : (isPro ? 'pro' : 'vendor');
+                    const isCurrentPlan = profile?.account_type === planType || (plan.price === "Free" && profile?.account_type === 'vendor');
+                    const isUpgrading = upgradingPlan === planType;
+                    
+                    return (
+                      <>
+                        {/* Upgrade Button */}
+                        {plan.price !== "Free" && !isCurrentPlan && (
+                          <button
+                            onClick={() => {
+                              console.log('Button clicked:', {
+                                planTitle: plan.title,
+                                isCorporate,
+                                isPro,
+                                planType,
+                              });
+                              
+                              handleUpgradeClick(planType);
+                            }}
+                            disabled={upgradingPlan !== null}
+                            className={`w-full py-3 rounded-lg font-semibold transition-all ${
+                              plan.popular
+                                ? "bg-gradient-to-r from-indigo-600 to-sky-600 text-white hover:from-indigo-700 hover:to-sky-700 shadow-lg"
+                                : "bg-slate-900 text-white hover:bg-slate-800"
+                            } disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2`}
+                          >
+                            {isUpgrading ? (
+                              <span>Processing...</span>
+                            ) : (
+                              <>
+                                <span>Upgrade to {plan.title}</span>
+                                <Sparkles className="w-4 h-4" />
+                              </>
+                            )}
+                          </button>
+                        )}
+                        {/* Current Plan Indicator */}
+                        {(plan.price === "Free" || isCurrentPlan) && (
+                          <div className={`w-full py-3 rounded-lg font-semibold text-center ${
+                            isCurrentPlan 
+                              ? "text-slate-500 bg-slate-100 opacity-60" 
+                              : "text-slate-500 bg-slate-100"
+                          }`}>
+                            {isCurrentPlan ? "Current Plan" : "Current Plan"}
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
                     </div>
-                  )}
-                </div>
+                  );
+                })()}
               ))}
             </div>
           </div>
