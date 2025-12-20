@@ -1,6 +1,7 @@
 // src/components/BookingCalendar.tsx
 import React, { useMemo, useState } from "react";
-import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, isToday, format } from "date-fns";
+import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, isToday, format, addMonths, subMonths } from "date-fns";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Lightbox from "./Lightbox";
 import BookingDetails from "./BookingDetails";
 import ManualBooking from "./ManualBooking";
@@ -94,8 +95,49 @@ export default function BookingCalendar({ bookings, currentUserId, onViewDetails
     setSelectedBooking(null);
   };
 
+  const goToPreviousMonth = () => {
+    setCurrentMonth(subMonths(currentMonth, 1));
+  };
+
+  const goToNextMonth = () => {
+    setCurrentMonth(addMonths(currentMonth, 1));
+  };
+
+  const goToToday = () => {
+    setCurrentMonth(new Date());
+  };
+
   return (
     <div>
+      {/* Month Navigation */}
+      <div className="flex items-center justify-between mb-4">
+        <button
+          onClick={goToPreviousMonth}
+          className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+          aria-label="Previous month"
+        >
+          <ChevronLeft className="w-5 h-5 text-slate-600" />
+        </button>
+        <div className="flex items-center gap-3">
+          <h2 className="text-lg font-semibold text-slate-900">
+            {format(currentMonth, "MMMM yyyy")}
+          </h2>
+          <button
+            onClick={goToToday}
+            className="px-3 py-1 text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors"
+          >
+            Today
+          </button>
+        </div>
+        <button
+          onClick={goToNextMonth}
+          className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+          aria-label="Next month"
+        >
+          <ChevronRight className="w-5 h-5 text-slate-600" />
+        </button>
+      </div>
+
       {/* Weekday Headers */}
       <div className="grid grid-cols-7 text-center font-medium text-slate-600 mb-2">
         {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
