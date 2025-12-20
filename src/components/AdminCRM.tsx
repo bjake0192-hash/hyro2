@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Users, DollarSign, ShoppingCart, UserPlus, Search, Edit, Trash2, Save, X, TrendingUp, Calendar, Tag, Activity, Shield, Flag, MessageSquare, BarChart3, Settings, Building2, Wrench, Briefcase, FileText, Mail, Phone, Award, CheckCircle, XCircle, Eye, Package } from 'lucide-react';
+import { Users, DollarSign, ShoppingCart, UserPlus, Search, Edit, Trash2, Save, X, TrendingUp, Calendar, Tag, Activity, Shield, Flag, MessageSquare, BarChart3, Settings, Building2, Wrench, Briefcase, FileText, Mail, Phone, Award, CheckCircle, XCircle, Eye, Package, Share2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import DiscountCodeManager from './DiscountCodeManager';
@@ -14,6 +14,7 @@ import PlatformConfiguration from './admin/PlatformConfiguration';
 import CorporateAccountManagement from './admin/CorporateAccountManagement';
 import MaintenanceOperations from './admin/MaintenanceOperations';
 import CommissionManagement from './admin/CommissionManagement';
+import SocialMediaManager from './admin/SocialMediaManager';
 
 type AdminCRMProps = {
   onNavigate: (page: string, data?: string) => void;
@@ -94,7 +95,7 @@ type Vacancy = {
 
 export default function AdminCRM({ onNavigate }: AdminCRMProps) {
   const { user, profile } = useAuth();
-  const [activeTab, setActiveTab] = useState<'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings'>('monitoring');
+  const [activeTab, setActiveTab] = useState<'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings' | 'social-media'>('monitoring');
   const [users, setUsers] = useState<User[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [financialStats, setFinancialStats] = useState<FinancialStats | null>(null);
@@ -177,7 +178,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
       fetchOutstandingTasks();
       
       // Fetch tab-specific data
-      if (activeTab === 'users' || activeTab === 'bookings' || activeTab === 'finances' || activeTab === 'vacancies' || activeTab === 'accreditations' || activeTab === 'pending-approvals' || activeTab === 'certifications' || activeTab === 'listings') {
+      if (activeTab === 'users' || activeTab === 'bookings' || activeTab === 'finances' || activeTab === 'vacancies' || activeTab === 'accreditations' || activeTab === 'pending-approvals' || activeTab === 'certifications' || activeTab === 'listings' || activeTab === 'social-media') {
         fetchData();
       }
     }
@@ -1028,6 +1029,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           <TabButton icon={<DollarSign className="w-4 h-4" />} label="Commission" tab="commission" activeTab={activeTab} onClick={setActiveTab} />
           <TabButton icon={<FileText className="w-4 h-4" />} label="Certifications" tab="certifications" activeTab={activeTab} onClick={setActiveTab} />
           <TabButton icon={<Package className="w-4 h-4" />} label="Listings" tab="listings" activeTab={activeTab} onClick={setActiveTab} />
+          <TabButton icon={<Share2 className="w-4 h-4" />} label="Social Media" tab="social-media" activeTab={activeTab} onClick={setActiveTab} />
         </div>
 
         {activeTab === 'monitoring' && (
@@ -1963,6 +1965,10 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
               </div>
             )}
           </div>
+        )}
+
+        {activeTab === 'social-media' && (
+          <SocialMediaManager />
         )}
 
         {/* Create User Modal */}
