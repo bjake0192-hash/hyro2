@@ -166,32 +166,32 @@ export default function ListingDetail() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-10">
         {/* Title Section with Vendor Box */}
-        <div className="mb-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2">
-            <div className="flex items-start justify-between gap-4 mb-4">
-              <h1 className="text-4xl md:text-5xl font-bold text-slate-900 tracking-tight flex-1">{listing.title}</h1>
+        <div className="mb-6 md:mb-8 grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
+          <div className="lg:col-span-2 order-2 lg:order-1">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-slate-900 tracking-tight flex-1">{listing.title}</h1>
               {/* Prominent Price Display */}
-              <div className="flex flex-col items-end bg-gradient-to-br from-teal-50 to-cyan-50 border-2 border-teal-200 rounded-xl px-5 py-3 shadow-md">
+              <div className="flex flex-col items-start sm:items-end bg-gradient-to-br from-teal-50 to-cyan-50 border-2 border-teal-200 rounded-xl px-4 sm:px-5 py-3 shadow-md w-full sm:w-auto">
                 <div className="flex items-baseline gap-1">
-                  <span className="text-3xl md:text-4xl font-bold text-teal-700">£{listing.daily_rate}</span>
-                  <span className="text-base md:text-lg text-teal-600 font-medium">/day <span className="text-xs text-teal-500">incl. VAT</span></span>
+                  <span className="text-2xl sm:text-3xl md:text-4xl font-bold text-teal-700">£{listing.daily_rate}</span>
+                  <span className="text-sm sm:text-base md:text-lg text-teal-600 font-medium">/day <span className="text-xs text-teal-500">incl. VAT</span></span>
                 </div>
                 <span className="text-xs text-teal-600 mt-1">Daily Rate (incl. VAT)</span>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-4 text-slate-600 mt-2">
               <div className="flex items-center gap-2">
-                <MapPin className="w-5 h-5 text-teal-600" />
-                <span className="font-medium">{listing.location}</span>
+                <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-teal-600 flex-shrink-0" />
+                <span className="font-medium text-sm sm:text-base">{listing.location}</span>
               </div>
             </div>
           </div>
           
           {/* Vendor Details Box - Top Right */}
           {listing.owner ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-lg hover:shadow-xl transition-shadow h-fit">
+            <div className="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-lg hover:shadow-xl transition-shadow h-fit order-1 lg:order-2">
               <div className="flex items-center gap-3 mb-3">
                 {listing.owner.logo_url ? (
                   <img
@@ -269,7 +269,7 @@ export default function ListingDetail() {
 
           {/* Image Carousel */}
           {listing.images && listing.images.length > 0 ? (
-            <div className="rounded-2xl overflow-hidden shadow-xl border-4 border-white relative group">
+            <div className="rounded-xl md:rounded-2xl overflow-hidden shadow-xl border-2 md:border-4 border-white relative group">
               {/* Desktop Navigation Arrows */}
               {listing.images.length > 1 && (
                 <>
@@ -291,13 +291,13 @@ export default function ListingDetail() {
               )}
               
               {/* Mobile Scrollable Container */}
-              <div className="md:hidden overflow-x-auto snap-x snap-mandatory scrollbar-hide flex" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+              <div className="md:hidden overflow-x-auto snap-x snap-mandatory scrollbar-hide flex" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
                 {listing.images.map((image, index) => (
                   <img
                     key={index}
                     src={image || '/placeholder.jpg'}
                     alt={`${listing.title} - Image ${index + 1}`}
-                    className="w-full h-[420px] object-contain flex-shrink-0 snap-center"
+                    className="w-full h-[280px] sm:h-[350px] object-contain flex-shrink-0 snap-center"
                     style={{ imageRendering: 'high-quality' }}
                   />
                 ))}
@@ -330,24 +330,24 @@ export default function ListingDetail() {
               )}
             </div>
           ) : (
-            <div className="rounded-2xl overflow-hidden shadow-xl border-4 border-white relative group">
+            <div className="rounded-xl md:rounded-2xl overflow-hidden shadow-xl border-2 md:border-4 border-white relative group">
               <img
                 src="/placeholder.jpg"
                 alt={listing.title}
-                className="w-full h-[420px] object-contain md:object-cover"
+                className="w-full h-[280px] sm:h-[350px] md:h-[420px] object-contain md:object-cover"
               />
             </div>
           )}
 
           {/* DESCRIPTION CARD */}
-          <div className="mt-8 bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-lg">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-teal-500 rounded-lg flex items-center justify-center">
-                <Tag className="w-5 h-5 text-white" />
+          <div className="mt-6 md:mt-8 bg-white border border-slate-200 rounded-xl md:rounded-2xl p-4 sm:p-6 md:p-8 shadow-lg">
+            <div className="flex items-center gap-3 mb-4 md:mb-6">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-purple-500 to-teal-500 rounded-lg flex items-center justify-center">
+                <Tag className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
-              <h2 className="text-2xl font-bold text-slate-900">Description</h2>
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Description</h2>
             </div>
-            <p className="text-slate-700 leading-relaxed text-lg mb-8">{listing.description}</p>
+            <p className="text-slate-700 leading-relaxed text-base sm:text-lg mb-6 md:mb-8">{listing.description}</p>
 
             <div className="mt-6 pt-6 border-t border-slate-200">
               <h3 className="text-lg font-semibold text-slate-900 mb-4">Details</h3>
@@ -442,12 +442,12 @@ export default function ListingDetail() {
         </div>
 
         {/* RIGHT SIDE — Booking Card */}
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-xl p-6 md:p-8 h-fit sticky top-8">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-lg flex items-center justify-center">
-              <Calendar className="w-5 h-5 text-white" />
+        <div className="bg-white border border-slate-200 rounded-xl md:rounded-2xl shadow-xl p-4 sm:p-6 md:p-8 h-fit lg:sticky lg:top-8 order-3">
+          <div className="flex items-center gap-3 mb-4 md:mb-6">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-lg flex items-center justify-center">
+              <Calendar className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </div>
-            <h2 className="text-2xl font-bold text-slate-900">Book This Item</h2>
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Book This Item</h2>
           </div>
 
           <DateRangeCalendar
