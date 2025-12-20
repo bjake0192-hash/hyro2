@@ -226,6 +226,10 @@ export default function MapView({
           style={{ width: '100%', height: '100%' }}
           gestureHandling="greedy"
           disableDefaultUI={false}
+          mapTypeControl={true}
+          fullscreenControl={true}
+          zoomControl={true}
+          streetViewControl={false}
           onClick={(e) => {
             if (onMapClick && e.detail.latLng) {
               onMapClick(e.detail.latLng.lat, e.detail.latLng.lng);
