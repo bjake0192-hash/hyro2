@@ -450,83 +450,80 @@ interface RecentlyAddedCarouselProps {
 
 function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps): JSX.Element | null {
   const [index, setIndex] = useState(0);
-  const [dir, setDir] = useState(1);
-  const autoRef = useRef<number | null>(null);
-  const pausedRef = useRef(false);
   const touchStartX = useRef<number | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!items?.length) return;
-    autoRef.current = window.setInterval(() => {
-      if (!pausedRef.current) {
-        setDir(1);
-        setIndex((i) => (i + 1) % items.length);
-      }
-    }, 4500);
-    return () => autoRef.current && clearInterval(autoRef.current);
-  }, [items]);
-
-  useEffect(() => {
-    if (index >= items.length) setIndex(0);
-  }, [items.length, index]);
+    if (scrollContainerRef.current) {
+      const container = scrollContainerRef.current;
+      const scrollToIndex = (idx: number) => {
+        const cardWidth = container.offsetWidth * 0.75; // 75% width for each card
+        const gap = 16; // gap between cards
+        const scrollPosition = idx * (cardWidth + gap);
+        container.scrollTo({ left: scrollPosition, behavior: 'smooth' });
+      };
+      scrollToIndex(index);
+    }
+  }, [index]);
 
   if (!items?.length) return null;
 
-  const item = items[index];
-
   const prev = () => {
-    setDir(-1);
-    setIndex((i) => (i - 1 + items.length) % items.length);
+    setIndex((i) => Math.max(0, i - 1));
   };
 
   const next = () => {
-    setDir(1);
-    setIndex((i) => (i + 1) % items.length);
+    setIndex((i) => Math.min(items.length - 1, i + 1));
   };
 
   return (
-    <div
-      className="relative w-full flex flex-col items-center"
-      onMouseEnter={() => (pausedRef.current = true)}
-      onMouseLeave={() => (pausedRef.current = false)}
-      onTouchStart={(e) => {
-        touchStartX.current = e.touches?.[0]?.clientX ?? null;
-      }}
-      onTouchEnd={(e) => {
-        const endX = e.changedTouches?.[0]?.clientX ?? null;
-        if (touchStartX.current !== null && endX !== null) {
-          const diff = endX - touchStartX.current;
-          if (Math.abs(diff) > 40) {
-            if (diff > 0) prev();
-            else next();
+    <div className="relative w-full">
+      {/* Scrollable container with visible edges */}
+      <div
+        ref={scrollContainerRef}
+        className="flex gap-4 overflow-x-auto snap-x snap-mandatory scrollbar-hide pb-4 px-4"
+        style={{ 
+          scrollbarWidth: 'none', 
+          msOverflowStyle: 'none',
+          WebkitOverflowScrolling: 'touch',
+          scrollPaddingLeft: '16px',
+          scrollPaddingRight: '16px'
+        }}
+        onTouchStart={(e) => {
+          touchStartX.current = e.touches?.[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          const endX = e.changedTouches?.[0]?.clientX ?? null;
+          if (touchStartX.current !== null && endX !== null) {
+            const diff = endX - touchStartX.current;
+            if (Math.abs(diff) > 50) {
+              if (diff > 0) prev();
+              else next();
+            }
           }
-        }
-        touchStartX.current = null;
-      }}
-    >
-      <div className="relative w-[85%] max-w-xs mx-auto">
-        <AnimatePresence initial={false} custom={dir} mode="wait">
-          <motion.div
-            key={item.id ?? index}
-            custom={dir}
-            variants={cardVariants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={{ duration: 0.35 }}
-            className="absolute inset-0"
+          touchStartX.current = null;
+        }}
+        onScroll={(e) => {
+          const container = e.currentTarget;
+          const cardWidth = container.offsetWidth * 0.75;
+          const gap = 16;
+          const newIndex = Math.round(container.scrollLeft / (cardWidth + gap));
+          if (newIndex !== index && newIndex >= 0 && newIndex < items.length) {
+            setIndex(newIndex);
+          }
+        }}
+      >
+        {items.slice(0, Math.min(items.length, 8)).map((item, idx) => (
+          <div
+            key={item.id || idx}
+            className="flex-shrink-0 w-[75%] snap-center"
+            onClick={() => {
+              if (item.id) {
+                navigateTo(String(item.id));
+              }
+            }}
           >
-            <div
-              role="button"
-              onClick={() => {
-                if (item.id) {
-                  navigateTo(String(item.id));
-                } else {
-                  console.error('Listing item missing id:', item);
-                }
-              }}
-              className="w-full bg-white border rounded-xl shadow-lg overflow-hidden cursor-pointer select-none flex flex-col"
-            >
+            <div className="bg-white border-2 border-teal-100 rounded-xl shadow-lg overflow-hidden cursor-pointer select-none flex flex-col transform hover:scale-105 transition-transform">
               <div className="w-full h-44 bg-gray-200">
                 <img
                   src={item.images?.[0] || "/placeholder.jpg"}
@@ -534,31 +531,32 @@ function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps
                   className="w-full h-full object-cover"
                 />
               </div>
-
               <div className="p-4 flex flex-col">
-                <div className="font-semibold text-lg truncate">{item.title}</div>
-                <div className="text-sm text-slate-500 truncate mt-1">
+                <div className="font-semibold text-base truncate">{item.title}</div>
+                <div className="text-xs text-slate-500 truncate mt-1">
                   {item.location || "United Kingdom"}
                 </div>
-                <div className="text-xl font-bold mt-2">£{Number(item.daily_rate || 0).toFixed(0)}</div>
-                <div className="text-xs text-slate-400 -mt-1">per day</div>
+                <div className="text-lg font-bold mt-2 bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent">
+                  £{Number(item.daily_rate || 0).toFixed(0)} <span className="text-xs text-slate-500 font-normal">/day incl. VAT</span>
+                </div>
               </div>
             </div>
-          </motion.div>
-        </AnimatePresence>
+          </div>
+        ))}
       </div>
-
-      <div className="flex justify-center mt-4 px-2 w-[85%] max-w-xs">
-        <div className="flex items-center gap-1">
-          {items.map((_, i) => (
-            <div
-              key={i}
-              className={`w-2 h-2 rounded-full ${
-                i === index ? "bg-sky-600" : "bg-slate-300"
-              }`}
-            />
-          ))}
-        </div>
+      
+      {/* Navigation dots */}
+      <div className="flex justify-center mt-4 gap-1.5">
+        {items.slice(0, Math.min(items.length, 8)).map((_, i) => (
+          <button
+            key={i}
+            onClick={() => setIndex(i)}
+            className={`w-2 h-2 rounded-full transition-all ${
+              i === index ? "bg-teal-600 w-6" : "bg-slate-300"
+            }`}
+            aria-label={`Go to item ${i + 1}`}
+          />
+        ))}
       </div>
     </div>
   );
@@ -608,7 +606,7 @@ function TestimonialsCarousel({ items }: TestimonialsCarouselProps): JSX.Element
 
   return (
     <div
-      className="relative w-full flex flex-col items-center"
+      className="relative w-full flex flex-col items-center overflow-hidden"
       onMouseEnter={() => (pausedRef.current = true)}
       onMouseLeave={() => (pausedRef.current = false)}
       onTouchStart={(e) => {
@@ -626,7 +624,7 @@ function TestimonialsCarousel({ items }: TestimonialsCarouselProps): JSX.Element
         touchStartX.current = null;
       }}
     >
-      <div className="relative w-[95%] max-w-md mx-auto">
+      <div className="relative w-[95%] max-w-md mx-auto overflow-hidden">
         <AnimatePresence initial={false} custom={dir} mode="wait">
           <motion.div
             key={item.id ?? index}
@@ -636,23 +634,23 @@ function TestimonialsCarousel({ items }: TestimonialsCarouselProps): JSX.Element
             animate="center"
             exit="exit"
             transition={{ duration: 0.35 }}
-            className="absolute inset-0"
+            className="w-full"
           >
             <div className="w-full p-4 bg-white rounded-lg shadow-sm">
               <div className="flex items-start gap-3">
-                <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center text-slate-600">
+                <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center text-slate-600 flex-shrink-0">
                   {item.avatar ? (
-                    <img src={item.avatar} className="w-12 h-12 rounded-full" alt={item.name} />
+                    <img src={item.avatar} className="w-12 h-12 rounded-full object-cover" alt={item.name} />
                   ) : (
                     <Star className="w-5 h-5" />
                   )}
                 </div>
-                <div>
-                  <div className="font-semibold">{item.name}</div>
-                  <div className="text-xs text-slate-500">{item.role}</div>
+                <div className="flex-1 min-w-0">
+                  <div className="font-semibold truncate">{item.name}</div>
+                  <div className="text-xs text-slate-500 truncate">{item.role}</div>
                 </div>
               </div>
-              <p className="mt-3 text-sm text-slate-700">"{item.message}"</p>
+              <p className="mt-3 text-sm text-slate-700 line-clamp-3">"{item.message}"</p>
             </div>
           </motion.div>
         </AnimatePresence>
@@ -1628,6 +1626,61 @@ export default function HomeWrapper(): JSX.Element {
 
 
       <div className="flex flex-col md:contents">
+      {/* ---------------------- CATEGORIES (moved below search on mobile) ---------------------- */}
+      <section className="py-8 md:py-12 mt-4 md:mt-0 order-2 md:order-none bg-gradient-to-b from-teal-50/50 via-white to-cyan-50/50 md:hidden">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h3 className="text-2xl font-bold mb-6 bg-gradient-to-r from-teal-600 via-purple-600 to-cyan-600 bg-clip-text text-transparent">
+            Popular categories
+          </h3>
+          {/* Mobile: Single row with horizontal scroll */}
+          <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100" style={{ scrollbarWidth: 'thin' }}>
+            {categories.length
+              ? categories.map((c: any) => {
+                  const Icon = CATEGORY_ICON_MAP[c.name] || null;
+                  return (
+                    <button
+                      key={c.id}
+                      onClick={() => navigate(`/search?category=${encodeURIComponent(c.name)}`)}
+                      className="min-w-[100px] flex-shrink-0 flex flex-col items-center p-3 bg-gradient-to-br from-white via-slate-50 to-white border-2 border-slate-200 rounded-xl shadow-md hover:shadow-lg active:scale-[0.95] transition-all transform hover:-translate-y-1"
+                    >
+                      {Icon ? (
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2 shadow-md">
+                          <Icon className="w-6 h-6 text-indigo-700" strokeWidth={2.5} />
+                        </div>
+                      ) : (
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2 shadow-lg">
+                          {c.name[0]}
+                        </div>
+                      )}
+                      <span className="text-xs font-semibold text-slate-700 text-center">{c.name}</span>
+                    </button>
+                  );
+                })
+              : ["Vans", "Excavators", "Scaffolding", "Generators", "Mini Diggers", "Trailers"].map((name) => {
+                  const Icon = CATEGORY_ICON_MAP[name];
+                  return (
+                    <button
+                      key={name}
+                      onClick={() => navigate(`/search?query=${encodeURIComponent(name)}`)}
+                      className="min-w-[100px] flex-shrink-0 flex flex-col items-center p-3 bg-white border-2 border-slate-200 rounded-xl shadow-md hover:shadow-lg active:scale-[0.97] transition-all"
+                    >
+                      {Icon ? (
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2 shadow-md">
+                          <Icon className="w-6 h-6 text-indigo-700" strokeWidth={2.5} />
+                        </div>
+                      ) : (
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2 shadow-lg">
+                          {name[0]}
+                        </div>
+                      )}
+                      <span className="text-xs font-semibold text-slate-700 text-center">{name}</span>
+                    </button>
+                  );
+                })}
+          </div>
+        </div>
+      </section>
+
       {/* ---------------------- HOW IT WORKS (premium, option B) ---------------------- */}
 
       <section className="pt-8 pb-4 md:pt-28 md:pb-24 relative overflow-hidden order-1 md:order-none bg-gradient-to-b from-white via-purple-50/30 to-teal-50/30">
@@ -1935,9 +1988,9 @@ export default function HomeWrapper(): JSX.Element {
 
 
 
-      {/* CATEGORIES */}
+      {/* CATEGORIES (Desktop only - mobile version is above) */}
 
-      <section className="py-12 mt-4 md:mt-0 order-2 md:order-none bg-gradient-to-b from-teal-50/50 via-white to-cyan-50/50">
+      <section className="py-12 mt-4 md:mt-0 hidden md:block bg-gradient-to-b from-teal-50/50 via-white to-cyan-50/50">
 
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
 
