@@ -28,6 +28,23 @@ CREATE TABLE IF NOT EXISTS social_media_accounts (
   UNIQUE(user_id, platform, account_id)
 );
 
+-- Social Media Templates Table (must be created before posts table due to foreign key)
+CREATE TABLE IF NOT EXISTS social_media_templates (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid REFERENCES profiles(id) ON DELETE CASCADE NOT NULL,
+  name text NOT NULL,
+  description text,
+  template_type text DEFAULT 'general' CHECK (template_type IN ('general', 'careers', 'product', 'announcement', 'promotion')),
+  content_template text NOT NULL, -- Template with variables like {{title}}, {{description}}
+  default_hashtags text[] DEFAULT '{}',
+  default_platforms text[] DEFAULT '{}',
+  media_template jsonb DEFAULT '{}'::jsonb, -- Template for media selection
+  variables jsonb DEFAULT '{}'::jsonb, -- Available variables and their descriptions
+  is_active boolean DEFAULT true,
+  created_at timestamptz DEFAULT now(),
+  updated_at timestamptz DEFAULT now()
+);
+
 -- Social Media Posts Table
 CREATE TABLE IF NOT EXISTS social_media_posts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -72,23 +89,6 @@ CREATE TABLE IF NOT EXISTS social_media_analytics (
   fetched_at timestamptz DEFAULT now(),
   created_at timestamptz DEFAULT now(),
   UNIQUE(platform_post_id, fetched_at)
-);
-
--- Social Media Templates Table
-CREATE TABLE IF NOT EXISTS social_media_templates (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid REFERENCES profiles(id) ON DELETE CASCADE NOT NULL,
-  name text NOT NULL,
-  description text,
-  template_type text DEFAULT 'general' CHECK (template_type IN ('general', 'careers', 'product', 'announcement', 'promotion')),
-  content_template text NOT NULL, -- Template with variables like {{title}}, {{description}}
-  default_hashtags text[] DEFAULT '{}',
-  default_platforms text[] DEFAULT '{}',
-  media_template jsonb DEFAULT '{}'::jsonb, -- Template for media selection
-  variables jsonb DEFAULT '{}'::jsonb, -- Available variables and their descriptions
-  is_active boolean DEFAULT true,
-  created_at timestamptz DEFAULT now(),
-  updated_at timestamptz DEFAULT now()
 );
 
 -- Indexes for better query performance
