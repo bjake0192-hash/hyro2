@@ -473,7 +473,6 @@ export default function StripePricingTable() {
                   );
               })}
             </div>
-            </div>
           </div>
 
           {/* Stripe Pricing Table - Hidden, using buttons in plan cards instead */}
