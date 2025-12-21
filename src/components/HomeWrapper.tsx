@@ -2211,7 +2211,7 @@ export default function HomeWrapper(): JSX.Element {
 
       {/* TESTIMONIALS */}
 
-      <section className="py-12 bg-gradient-to-br from-purple-100 via-teal-100 to-blue-100 mt-60 md:mt-0">
+      <section className="py-8 md:py-12 bg-gradient-to-br from-purple-100 via-teal-100 to-blue-100 md:mt-0">
 
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
 
