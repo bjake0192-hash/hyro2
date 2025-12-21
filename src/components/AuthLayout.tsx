@@ -6,9 +6,9 @@ type Props = {
 
 export default function AuthLayout({ children }: Props) {
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="flex flex-col bg-gradient-to-br from-slate-50 to-slate-100">
       {/* MAIN AUTH AREA */}
-      <main className="flex-grow flex items-start justify-center px-4 pt-4 pb-0">
+      <main className="flex items-start justify-center px-4 pt-4 pb-0">
         <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-10 items-start pt-4 md:pt-8 pb-0">
           
           {/* LEFT SIDE — Branding */}
