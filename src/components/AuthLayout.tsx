@@ -8,8 +8,8 @@ export default function AuthLayout({ children }: Props) {
   return (
     <div className="flex flex-col bg-gradient-to-br from-slate-50 to-slate-100">
       {/* MAIN AUTH AREA */}
-      <main className="flex items-start justify-center px-4 pt-4 pb-4">
-        <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-10 items-start pt-4 md:pt-8 pb-4 md:pb-8">
+      <main className="flex items-start justify-center px-3 sm:px-4 pt-3 sm:pt-4 pb-4">
+        <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 items-start pt-2 sm:pt-4 md:pt-8 pb-4 md:pb-8">
           
           {/* LEFT SIDE — Branding */}
           <div className="hidden md:flex flex-col items-start justify-center space-y-6 pl-8">
@@ -41,25 +41,25 @@ export default function AuthLayout({ children }: Props) {
           </div>
 
           {/* RIGHT SIDE — Auth Card */}
-          <div className="flex items-center justify-center">
+          <div className="flex items-center justify-center w-full">
             <div className="relative w-full max-w-md">
               <div
-                className="absolute -inset-1 rounded-2xl blur-xl opacity-30"
+                className="absolute -inset-1 rounded-xl md:rounded-2xl blur-xl opacity-30"
                 style={{
                   background:
                     "linear-gradient(90deg,#06b6d4,#3b82f6,#7c3aed)",
                 }}
                 aria-hidden
               />
-              <div className="relative bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-2xl px-6 pt-6 pb-4 md:px-8 md:pt-8 md:pb-6">
+              <div className="relative bg-white/95 backdrop-blur-md border border-slate-200 rounded-xl md:rounded-2xl shadow-2xl px-4 pt-5 pb-4 sm:px-6 sm:pt-6 md:px-8 md:pt-8 md:pb-6">
                 
                 {/* Form content injected here */}
                 {children}
 
-                <div className="mt-6 text-xs text-center text-slate-500 pb-0">
+                <div className="mt-5 sm:mt-6 text-xs text-center text-slate-500 pb-0 leading-relaxed">
                   By continuing you agree to Hyro's{" "}
-                  <a className="underline">Terms</a> and{" "}
-                  <a className="underline">Privacy</a>.
+                  <a className="underline active:text-slate-700">Terms</a> and{" "}
+                  <a className="underline active:text-slate-700">Privacy</a>.
                 </div>
 
               </div>
