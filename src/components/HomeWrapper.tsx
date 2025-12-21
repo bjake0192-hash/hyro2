@@ -176,7 +176,7 @@ function MobileHowItWorksCarousel(): JSX.Element {
 
     <div className="w-full flex flex-col items-center">
 
-      <div className="w-[95%] max-w-sm mx-auto">
+      <div className="w-full max-w-sm mx-auto px-2">
 
         <AnimatePresence initial={false} mode="wait">
 
@@ -192,17 +192,17 @@ function MobileHowItWorksCarousel(): JSX.Element {
 
             transition={{ duration: 0.35 }}
 
-            className="bg-white rounded-3xl shadow-xl p-5 text-center"
+            className="bg-white rounded-2xl shadow-xl p-6 text-center border-2 border-purple-100"
 
           >
 
-            <div className="w-12 h-12 mx-auto mb-4 relative">
+            <div className="w-16 h-16 mx-auto mb-4 relative">
 
-              <div className="absolute inset-0 bg-gradient-to-br from-sky-400 to-indigo-600 rounded-2xl blur-md opacity-50"></div>
+              <div className="absolute inset-0 bg-gradient-to-br from-purple-400 via-teal-400 to-blue-400 rounded-2xl blur-md opacity-40"></div>
 
-              <div className="relative bg-white rounded-2xl shadow flex items-center justify-center h-full">
+              <div className="relative bg-gradient-to-br from-purple-500 via-teal-500 to-blue-500 rounded-2xl shadow-lg flex items-center justify-center h-full">
 
-                <step.Icon size={24} className="text-sky-600" />
+                <step.Icon size={28} className="text-white" strokeWidth={2.5} />
 
               </div>
 
@@ -210,16 +210,27 @@ function MobileHowItWorksCarousel(): JSX.Element {
 
 
 
-            <div className="text-xl font-semibold">{step.title}</div>
+            <div className="text-xl font-bold text-slate-900 mb-2">{step.title}</div>
 
-            <div className="text-slate-600 text-xs mt-1">{step.text}</div>
+            <div className="text-slate-600 text-sm leading-relaxed font-medium">{step.text}</div>
 
           </motion.div>
 
         </AnimatePresence>
 
-
-
+        {/* Navigation dots */}
+        <div className="flex justify-center mt-5 gap-2">
+          {steps.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => setIndex(i)}
+              className={`h-2 rounded-full transition-all active:scale-110 ${
+                i === index ? "bg-purple-600 w-8" : "bg-slate-300 w-2"
+              }`}
+              aria-label={`Go to step ${i + 1}`}
+            />
+          ))}
+        </div>
 
       </div>
 
@@ -481,7 +492,7 @@ function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps
       {/* Scrollable container with visible edges */}
       <div
         ref={scrollContainerRef}
-        className="flex gap-4 overflow-x-auto snap-x snap-mandatory scrollbar-hide pb-4 px-4"
+        className="flex gap-4 overflow-x-auto snap-x snap-mandatory scrollbar-hide pb-4 -mx-4 px-4"
         style={{ 
           scrollbarWidth: 'none', 
           msOverflowStyle: 'none',
@@ -523,20 +534,25 @@ function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps
               }
             }}
           >
-            <div className="bg-white border-2 border-teal-100 rounded-xl shadow-lg overflow-hidden cursor-pointer select-none flex flex-col transform hover:scale-105 transition-transform">
-              <div className="w-full h-44 bg-gray-200">
+            <div className="bg-white border-2 border-teal-100 rounded-2xl shadow-xl overflow-hidden cursor-pointer select-none flex flex-col transform active:scale-[0.98] transition-transform">
+              <div className="w-full h-48 bg-gray-200 relative overflow-hidden">
                 <img
                   src={item.images?.[0] || "/placeholder.jpg"}
                   alt={item.title}
                   className="w-full h-full object-cover"
                 />
+                <div className="absolute top-2 right-2 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-lg shadow-md">
+                  <div className="text-xs font-bold text-teal-700">
+                    £{Number(item.daily_rate || 0).toFixed(0)}<span className="text-slate-500 font-normal">/day</span>
+                  </div>
+                </div>
               </div>
-              <div className="p-4 flex flex-col">
-                <div className="font-semibold text-base truncate">{item.title}</div>
-                <div className="text-xs text-slate-500 truncate mt-1">
+              <div className="p-4 flex flex-col flex-1">
+                <div className="font-bold text-base text-slate-900 line-clamp-2 mb-1 leading-tight">{item.title}</div>
+                <div className="text-xs text-slate-500 truncate mt-auto">
                   {item.location || "United Kingdom"}
                 </div>
-                <div className="text-lg font-bold mt-2 bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent">
+                <div className="text-base font-bold mt-2 bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent hidden">
                   £{Number(item.daily_rate || 0).toFixed(0)} <span className="text-xs text-slate-500 font-normal">/day incl. VAT</span>
                 </div>
               </div>
@@ -546,13 +562,13 @@ function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps
       </div>
       
       {/* Navigation dots */}
-      <div className="flex justify-center mt-4 gap-1.5">
+      <div className="flex justify-center mt-5 gap-2">
         {items.slice(0, Math.min(items.length, 8)).map((_, i) => (
           <button
             key={i}
             onClick={() => setIndex(i)}
-            className={`w-2 h-2 rounded-full transition-all ${
-              i === index ? "bg-teal-600 w-6" : "bg-slate-300"
+            className={`h-2 rounded-full transition-all active:scale-110 ${
+              i === index ? "bg-teal-600 w-8" : "bg-slate-300 w-2"
             }`}
             aria-label={`Go to item ${i + 1}`}
           />
@@ -624,7 +640,7 @@ function TestimonialsCarousel({ items }: TestimonialsCarouselProps): JSX.Element
         touchStartX.current = null;
       }}
     >
-      <div className="relative w-[95%] max-w-md mx-auto overflow-hidden">
+      <div className="relative w-full max-w-md mx-auto overflow-hidden px-2">
         <AnimatePresence initial={false} custom={dir} mode="wait">
           <motion.div
             key={item.id ?? index}
@@ -636,21 +652,26 @@ function TestimonialsCarousel({ items }: TestimonialsCarouselProps): JSX.Element
             transition={{ duration: 0.35 }}
             className="w-full"
           >
-            <div className="w-full p-4 bg-white rounded-lg shadow-sm">
-              <div className="flex items-start gap-3">
-                <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center text-slate-600 flex-shrink-0">
+            <div className="w-full p-5 bg-white rounded-2xl shadow-lg border-2 border-teal-100">
+              <div className="flex items-start gap-3 mb-3">
+                <div className="w-14 h-14 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-full flex items-center justify-center text-white flex-shrink-0 shadow-md">
                   {item.avatar ? (
-                    <img src={item.avatar} className="w-12 h-12 rounded-full object-cover" alt={item.name} />
+                    <img src={item.avatar} className="w-14 h-14 rounded-full object-cover border-2 border-white" alt={item.name} />
                   ) : (
-                    <Star className="w-5 h-5" />
+                    <Star className="w-6 h-6 fill-white" />
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold truncate">{item.name}</div>
-                  <div className="text-xs text-slate-500 truncate">{item.role}</div>
+                  <div className="font-bold text-base text-slate-800 truncate">{item.name}</div>
+                  <div className="text-xs text-teal-600 font-medium truncate mt-0.5">{item.role}</div>
                 </div>
               </div>
-              <p className="mt-3 text-sm text-slate-700 line-clamp-3">"{item.message}"</p>
+              <div className="flex gap-1 mb-2">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <Star key={i} className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                ))}
+              </div>
+              <p className="mt-2 text-sm text-slate-700 leading-relaxed font-medium">"{item.message}"</p>
             </div>
           </motion.div>
         </AnimatePresence>
@@ -1265,7 +1286,7 @@ export default function HomeWrapper(): JSX.Element {
       )}
 
       {/* HERO */}
-      <header className="relative pt-20 pb-16 overflow-hidden">
+      <header className="relative pt-16 md:pt-20 pb-12 md:pb-16 overflow-hidden">
         {/* Animated gradient background */}
         <div className="absolute inset-0 bg-gradient-to-br from-purple-500 via-teal-500 via-blue-500 to-cyan-500 opacity-90"></div>
         <div className="absolute inset-0 opacity-20" style={{
@@ -1274,21 +1295,21 @@ export default function HomeWrapper(): JSX.Element {
         
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
 
-          <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-8 md:p-12 shadow-2xl border-2 border-white/50">
+          <div className="bg-white/95 backdrop-blur-xl rounded-2xl md:rounded-3xl p-6 md:p-12 shadow-2xl border-2 border-white/50">
 
             <div className="flex flex-col md:flex-row gap-6 items-center">
 
-              <div className="flex-1">
+              <div className="flex-1 w-full md:w-auto">
 
-                <h1 className="text-5xl md:text-6xl font-extrabold tracking-tight bg-gradient-to-r from-purple-600 via-teal-600 to-blue-600 bg-clip-text text-transparent drop-shadow-sm">
+                <h1 className="text-3xl md:text-6xl font-extrabold tracking-tight bg-gradient-to-r from-purple-600 via-teal-600 to-blue-600 bg-clip-text text-transparent drop-shadow-sm leading-tight">
                   Hyro Anything
                 </h1>
 
-                <p className="text-lg md:text-xl text-slate-700 leading-relaxed mt-3 font-medium">Compare and book Anything, Anywhere, Anytime.</p>
+                <p className="text-sm md:text-xl text-slate-700 leading-relaxed mt-2 md:mt-3 font-medium">Compare and book Anything, Anywhere, Anytime.</p>
 
 
 
-                <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="mt-5 md:mt-8 grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-3">
 
                   <div className="col-span-1 relative">
                     <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-teal-500 rounded-xl blur opacity-20"></div>
@@ -1296,7 +1317,7 @@ export default function HomeWrapper(): JSX.Element {
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="What are you looking for?"
-                      className="relative w-full h-14 px-4 rounded-xl border-2 border-purple-200 bg-white focus:border-teal-400 focus:ring-2 focus:ring-teal-300 transition-all placeholder:text-slate-400"
+                      className="relative w-full h-14 md:h-14 px-4 text-base md:text-base rounded-xl border-2 border-purple-200 bg-white focus:border-teal-400 focus:ring-2 focus:ring-teal-300 transition-all placeholder:text-slate-400"
                   />
                   </div>
 
@@ -1315,7 +1336,7 @@ export default function HomeWrapper(): JSX.Element {
                         }
                       }}
                       placeholder="Location"
-                      className="relative h-14 rounded-xl border-2 border-blue-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-300"
+                      className="relative h-14 md:h-14 rounded-xl border-2 border-blue-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-300"
                       required={false}
                       isValid={location.length > 0 || coords !== null}
                       onCurrentLocationClick={async () => {
@@ -1406,14 +1427,15 @@ export default function HomeWrapper(): JSX.Element {
         setShowDatePicker((s) => !s);
       }
     }} 
-    className={`relative h-14 px-4 rounded-xl flex items-center justify-center gap-2 transition-all font-medium ${
+    className={`relative h-14 px-4 rounded-xl flex items-center justify-center gap-2 transition-all font-medium text-sm md:text-base active:scale-95 md:hover:scale-105 ${
       startDate && endDate
-        ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-200 hover:shadow-xl hover:shadow-emerald-300 transform hover:scale-105'
-        : 'bg-gradient-to-r from-teal-500 to-cyan-500 text-white hover:from-teal-600 hover:to-cyan-600 shadow-md hover:shadow-lg transform hover:scale-105'
+        ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-200 md:hover:shadow-xl md:hover:shadow-emerald-300'
+        : 'bg-gradient-to-r from-teal-500 to-cyan-500 text-white md:hover:from-teal-600 md:hover:to-cyan-600 shadow-md md:hover:shadow-lg'
     }`}
   >
     <Calendar className="w-4 h-4" /> 
-    <span>{getDateButtonText()}</span>
+    <span className="hidden sm:inline">{getDateButtonText()}</span>
+    <span className="sm:hidden">Dates</span>
   </button>
 
                 {typeof document !== 'undefined' ? createPortal(
@@ -1606,9 +1628,9 @@ export default function HomeWrapper(): JSX.Element {
                       <button 
     onClick={handleSearch} 
     disabled={!isSearchEnabled}
-    className={`px-6 py-3 rounded-xl font-bold text-white transition-all transform ${
+    className={`w-full sm:w-auto px-8 py-4 md:px-6 md:py-3 rounded-xl font-bold text-white text-base md:text-base transition-all transform active:scale-95 md:hover:scale-105 ${
       isSearchEnabled 
-        ? 'bg-gradient-to-r from-violet-600 via-purple-600 to-teal-600 hover:from-violet-700 hover:via-purple-700 hover:to-teal-700 cursor-pointer shadow-lg shadow-purple-300 hover:shadow-xl hover:shadow-teal-400 hover:scale-105' 
+        ? 'bg-gradient-to-r from-violet-600 via-purple-600 to-teal-600 active:from-violet-700 active:via-purple-700 active:to-teal-700 md:hover:from-violet-700 md:hover:via-purple-700 md:hover:to-teal-700 cursor-pointer shadow-lg shadow-purple-300 md:hover:shadow-xl md:hover:shadow-teal-400' 
         : 'bg-slate-300 text-slate-500 cursor-not-allowed'
     }`}
   >
@@ -1623,14 +1645,14 @@ export default function HomeWrapper(): JSX.Element {
 
                 {searchHints.length > 0 && (
 
-                  <div className="mt-4 flex flex-wrap gap-2">
+                  <div className="mt-4 md:mt-4 flex flex-wrap gap-2">
 
-                    <span className="text-sm font-medium text-slate-600">Suggestions:</span>
+                    <span className="text-xs md:text-sm font-medium text-slate-600 w-full md:w-auto mb-1 md:mb-0">Suggestions:</span>
                     {searchHints.map((hint, idx) => (
                       <button 
                         key={idx}
                         onClick={() => setQuery(hint)}
-                        className="text-sm px-3 py-1 bg-gradient-to-r from-purple-100 to-teal-100 text-purple-700 rounded-full hover:from-purple-200 hover:to-teal-200 transition-all font-medium"
+                        className="text-xs md:text-sm px-4 py-2 md:px-3 md:py-1 bg-gradient-to-r from-purple-100 to-teal-100 text-purple-700 rounded-full active:from-purple-200 active:to-teal-200 md:hover:from-purple-200 md:hover:to-teal-200 transition-all font-medium active:scale-95"
                       >
                         {hint}
                       </button>
@@ -1694,13 +1716,13 @@ export default function HomeWrapper(): JSX.Element {
 
       <div className="flex flex-col md:contents">
       {/* ---------------------- CATEGORIES (moved below search on mobile) ---------------------- */}
-      <section className="py-8 md:py-12 mt-4 md:mt-0 order-2 md:order-none bg-gradient-to-b from-teal-50/50 via-white to-cyan-50/50 md:hidden">
+      <section className="py-6 md:py-12 mt-4 md:mt-0 order-2 md:order-none bg-gradient-to-b from-teal-50/50 via-white to-cyan-50/50 md:hidden">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h3 className="text-2xl font-bold mb-6 bg-gradient-to-r from-teal-600 via-purple-600 to-cyan-600 bg-clip-text text-transparent">
+          <h3 className="text-xl md:text-2xl font-bold mb-4 md:mb-6 bg-gradient-to-r from-teal-600 via-purple-600 to-cyan-600 bg-clip-text text-transparent">
             Popular categories
           </h3>
           {/* Mobile: Single row with horizontal scroll */}
-          <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100" style={{ scrollbarWidth: 'thin' }}>
+          <div className="flex gap-3 overflow-x-auto pb-3 -mx-4 px-4 scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
             {categories.length
               ? categories.map((c: any) => {
                   const Icon = CATEGORY_ICON_MAP[c.name] || null;
@@ -1708,18 +1730,18 @@ export default function HomeWrapper(): JSX.Element {
                     <button
                       key={c.id}
                       onClick={() => navigate(`/search?category=${encodeURIComponent(c.name)}`)}
-                      className="min-w-[100px] flex-shrink-0 flex flex-col items-center p-3 bg-gradient-to-br from-white via-slate-50 to-white border-2 border-slate-200 rounded-xl shadow-md hover:shadow-lg active:scale-[0.95] transition-all transform hover:-translate-y-1"
+                      className="min-w-[110px] flex-shrink-0 flex flex-col items-center p-4 bg-gradient-to-br from-white via-slate-50 to-white border-2 border-slate-200 rounded-2xl shadow-lg active:shadow-md active:scale-[0.96] transition-all transform active:-translate-y-0.5"
                     >
                       {Icon ? (
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2 shadow-md">
-                          <Icon className="w-6 h-6 text-indigo-700" strokeWidth={2.5} />
+                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2.5 shadow-md">
+                          <Icon className="w-7 h-7 text-indigo-700" strokeWidth={2.5} />
                         </div>
                       ) : (
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2 shadow-lg">
+                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2.5 shadow-lg text-lg">
                           {c.name[0]}
                         </div>
                       )}
-                      <span className="text-xs font-semibold text-slate-700 text-center">{c.name}</span>
+                      <span className="text-xs font-semibold text-slate-700 text-center leading-tight">{c.name}</span>
                     </button>
                   );
                 })
@@ -1729,18 +1751,18 @@ export default function HomeWrapper(): JSX.Element {
                     <button
                       key={name}
                       onClick={() => navigate(`/search?query=${encodeURIComponent(name)}`)}
-                      className="min-w-[100px] flex-shrink-0 flex flex-col items-center p-3 bg-white border-2 border-slate-200 rounded-xl shadow-md hover:shadow-lg active:scale-[0.97] transition-all"
+                      className="min-w-[110px] flex-shrink-0 flex flex-col items-center p-4 bg-white border-2 border-slate-200 rounded-2xl shadow-lg active:shadow-md active:scale-[0.96] transition-all transform active:-translate-y-0.5"
                     >
                       {Icon ? (
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2 shadow-md">
-                          <Icon className="w-6 h-6 text-indigo-700" strokeWidth={2.5} />
+                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2.5 shadow-md">
+                          <Icon className="w-7 h-7 text-indigo-700" strokeWidth={2.5} />
                         </div>
                       ) : (
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2 shadow-lg">
+                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2.5 shadow-lg text-lg">
                           {name[0]}
                         </div>
                       )}
-                      <span className="text-xs font-semibold text-slate-700 text-center">{name}</span>
+                      <span className="text-xs font-semibold text-slate-700 text-center leading-tight">{name}</span>
                     </button>
                   );
                 })}
@@ -1750,7 +1772,7 @@ export default function HomeWrapper(): JSX.Element {
 
       {/* ---------------------- HOW IT WORKS (premium, option B) ---------------------- */}
 
-      <section className="pt-8 pb-4 md:pt-28 md:pb-24 relative overflow-hidden order-1 md:order-none bg-gradient-to-b from-white via-purple-50/30 to-teal-50/30">
+      <section className="pt-8 pb-8 md:pt-28 md:pb-24 relative overflow-hidden order-1 md:order-none bg-gradient-to-b from-white via-purple-50/30 to-teal-50/30">
 
         <div className="absolute inset-0 -z-10 pointer-events-none">
 
@@ -1786,7 +1808,7 @@ export default function HomeWrapper(): JSX.Element {
 
             viewport={{ once: true }}
 
-            className="text-4xl md:text-5xl font-bold text-center mb-6 md:mb-20 tracking-tight bg-gradient-to-r from-purple-600 via-teal-600 to-blue-600 bg-clip-text text-transparent"
+            className="text-3xl md:text-5xl font-bold text-center mb-6 md:mb-20 tracking-tight bg-gradient-to-r from-purple-600 via-teal-600 to-blue-600 bg-clip-text text-transparent"
 
           >
 
@@ -1936,13 +1958,13 @@ export default function HomeWrapper(): JSX.Element {
 
       {/* MOST VIEWED / TRENDING */}
 
-      <section className="py-12 bg-gradient-to-b from-blue-50 via-purple-50 to-teal-50 order-3 md:order-none">
+      <section className="py-8 md:py-12 bg-gradient-to-b from-blue-50 via-purple-50 to-teal-50 order-3 md:order-none">
 
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
 
-          <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center justify-between mb-6 md:mb-8">
 
-            <h3 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-blue-600 via-purple-600 to-teal-600 bg-clip-text text-transparent">
+            <h3 className="text-2xl md:text-3xl font-bold tracking-tight bg-gradient-to-r from-blue-600 via-purple-600 to-teal-600 bg-clip-text text-transparent">
               Recently Added Listings
             </h3>
 
@@ -2307,12 +2329,12 @@ export default function HomeWrapper(): JSX.Element {
                   return (
                     <details 
                       key={q.id} 
-                      className={`bg-gradient-to-r ${colorClass} border-2 rounded-xl p-4 shadow-md hover:shadow-lg transition-all`}
+                      className={`bg-gradient-to-r ${colorClass} border-2 rounded-xl p-4 md:p-4 shadow-md md:hover:shadow-lg transition-all active:scale-[0.98] md:hover:scale-[1.01]`}
                     >
-                      <summary className="font-bold cursor-pointer text-slate-800 hover:text-teal-600 transition-colors">
+                      <summary className="font-bold cursor-pointer text-sm md:text-base text-slate-800 md:hover:text-teal-600 transition-colors leading-tight">
                         {q.question}
                       </summary>
-                      <div className="mt-3 text-sm text-slate-700 font-medium leading-relaxed">{q.answer}</div>
+                      <div className="mt-3 text-xs md:text-sm text-slate-700 font-medium leading-relaxed">{q.answer}</div>
                   </details>
                   );
                 })}
@@ -2323,23 +2345,23 @@ export default function HomeWrapper(): JSX.Element {
 
 
 
-            <div className="p-8 bg-gradient-to-br from-purple-600 via-teal-600 to-cyan-500 text-white rounded-2xl shadow-2xl border-2 border-white/20 relative overflow-hidden">
+            <div className="p-6 md:p-8 bg-gradient-to-br from-purple-600 via-teal-600 to-cyan-500 text-white rounded-2xl shadow-2xl border-2 border-white/20 relative overflow-hidden">
               <div className="absolute inset-0 opacity-20" style={{
                 backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
               }}></div>
               <div className="relative">
-                <h4 className="text-2xl font-bold mb-3">Ready to get equipment on site?</h4>
-                <p className="mb-6 text-white/90 font-medium">Create an account and book in minutes — free demo available for businesses.</p>
-              <div className="flex gap-3">
+                <h4 className="text-xl md:text-2xl font-bold mb-2 md:mb-3 leading-tight">Ready to get equipment on site?</h4>
+                <p className="mb-5 md:mb-6 text-sm md:text-base text-white/90 font-medium leading-relaxed">Create an account and book in minutes — free demo available for businesses.</p>
+              <div className="flex flex-col sm:flex-row gap-3">
                   <a 
                     href="/signup" 
-                    className="px-6 py-3 bg-white text-teal-600 rounded-xl font-bold shadow-lg hover:shadow-xl transform hover:scale-105 transition-all"
+                    className="w-full sm:w-auto px-6 py-3.5 md:py-3 bg-white text-teal-600 rounded-xl font-bold shadow-lg active:shadow-md md:hover:shadow-xl transform active:scale-95 md:hover:scale-105 transition-all text-center"
                   >
                     Get started
                   </a>
                   <a 
                     href="/how-it-works" 
-                    className="px-6 py-3 border-2 border-white/80 rounded-xl text-white font-bold hover:bg-white/20 transition-all transform hover:scale-105"
+                    className="w-full sm:w-auto px-6 py-3.5 md:py-3 border-2 border-white/80 rounded-xl text-white font-bold active:bg-white/30 md:hover:bg-white/20 transition-all transform active:scale-95 md:hover:scale-105 text-center"
                   >
                     How It Works
                   </a>
@@ -2358,9 +2380,9 @@ export default function HomeWrapper(): JSX.Element {
 
       {/* FOOTER */}
 
-      <footer className="bg-slate-900 text-white mt-12">
+      <footer className="bg-slate-900 text-white mt-8 md:mt-12">
 
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 text-center text-sm text-slate-300">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10 text-center text-xs md:text-sm text-slate-300">
 
         </div>
 
