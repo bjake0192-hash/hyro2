@@ -218,20 +218,6 @@ function MobileHowItWorksCarousel(): JSX.Element {
 
         </AnimatePresence>
 
-        {/* Navigation dots */}
-        <div className="flex justify-center mt-5 gap-2">
-          {steps.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => setIndex(i)}
-              className={`h-2 rounded-full transition-all active:scale-110 ${
-                i === index ? "bg-purple-600 w-8" : "bg-slate-300 w-2"
-              }`}
-              aria-label={`Go to step ${i + 1}`}
-            />
-          ))}
-        </div>
-
       </div>
 
     </div>
@@ -558,20 +544,6 @@ function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps
               </div>
             </div>
           </div>
-        ))}
-      </div>
-      
-      {/* Navigation dots */}
-      <div className="flex justify-center mt-5 gap-2">
-        {items.slice(0, Math.min(items.length, 8)).map((_, i) => (
-          <button
-            key={i}
-            onClick={() => setIndex(i)}
-            className={`h-2 rounded-full transition-all active:scale-110 ${
-              i === index ? "bg-teal-600 w-8" : "bg-slate-300 w-2"
-            }`}
-            aria-label={`Go to item ${i + 1}`}
-          />
         ))}
       </div>
     </div>
@@ -1772,7 +1744,7 @@ export default function HomeWrapper(): JSX.Element {
 
       {/* ---------------------- HOW IT WORKS (premium, option B) ---------------------- */}
 
-      <section className="pt-8 pb-8 md:pt-28 md:pb-24 relative overflow-hidden order-1 md:order-none bg-gradient-to-b from-white via-purple-50/30 to-teal-50/30">
+      <section className="pt-8 pb-8 md:pt-28 md:pb-24 relative overflow-hidden order-4 md:order-none bg-gradient-to-b from-white via-purple-50/30 to-teal-50/30">
 
         <div className="absolute inset-0 -z-10 pointer-events-none">
 
