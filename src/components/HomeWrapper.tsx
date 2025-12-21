@@ -1302,23 +1302,100 @@ export default function HomeWrapper(): JSX.Element {
 
                   <div className="col-span-1 relative">
                     <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-xl blur opacity-20"></div>
-                    <LocationAutocomplete
-                      value={location}
-                      onChange={(address, lat, lng) => {
-                        setLocation(address);
-                        if (lat && lng) {
-                          setCoords({ lat, lng });
-                        } else {
-                          // Allow search with just text if coordinates aren't available
-                          // This is important for mobile when Google Maps API might not load
-                          setCoords(null);
-                        }
-                      }}
-                      placeholder="Location"
-                      className="relative h-14 rounded-xl border-2 border-blue-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-300"
-                      required={false}
-                      isValid={location.length > 0 || coords !== null}
-                    />
+                    <div className="relative flex items-center gap-2">
+                      <LocationAutocomplete
+                        value={location}
+                        onChange={(address, lat, lng) => {
+                          setLocation(address);
+                          if (lat && lng) {
+                            setCoords({ lat, lng });
+                          } else {
+                            // Allow search with just text if coordinates aren't available
+                            // This is important for mobile when Google Maps API might not load
+                            setCoords(null);
+                          }
+                        }}
+                        placeholder="Location"
+                        className="flex-1 h-14 rounded-xl border-2 border-blue-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-300"
+                        required={false}
+                        isValid={location.length > 0 || coords !== null}
+                      />
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!navigator.geolocation) {
+                            alert('Geolocation is not supported by your browser');
+                            return;
+                          }
+
+                          try {
+                            navigator.geolocation.getCurrentPosition(
+                              async (position) => {
+                                const lat = position.coords.latitude;
+                                const lng = position.coords.longitude;
+                                
+                                // Set coordinates immediately
+                                setCoords({ lat, lng });
+                                
+                                // Reverse geocode to get address
+                                try {
+                                  const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || 'AIzaSyCVjKQXQVHldkVSC5U5pTt7nzUlxGWgSDA';
+                                  
+                                  // Ensure Google Maps is loaded
+                                  if (!window.google?.maps) {
+                                    // Load Google Maps if not already loaded
+                                    await new Promise((resolve, reject) => {
+                                      if (window.google?.maps) {
+                                        resolve(true);
+                                        return;
+                                      }
+                                      
+                                      const script = document.createElement('script');
+                                      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places`;
+                                      script.async = true;
+                                      script.defer = true;
+                                      script.onload = () => resolve(true);
+                                      script.onerror = () => reject(new Error('Failed to load Google Maps'));
+                                      document.head.appendChild(script);
+                                    });
+                                  }
+                                  
+                                  const geocoder = new google.maps.Geocoder();
+                                  geocoder.geocode(
+                                    { location: { lat, lng } },
+                                    (results, status) => {
+                                      if (status === 'OK' && results && results[0]) {
+                                        setLocation(results[0].formatted_address);
+                                      } else {
+                                        // Fallback to coordinates if geocoding fails
+                                        setLocation(`${lat.toFixed(6)}, ${lng.toFixed(6)}`);
+                                      }
+                                    }
+                                  );
+                                } catch (error) {
+                                  console.error('Error reverse geocoding:', error);
+                                  // Fallback to coordinates
+                                  setLocation(`${lat.toFixed(6)}, ${lng.toFixed(6)}`);
+                                }
+                              },
+                              (error) => {
+                                console.error('Geolocation error:', error);
+                                alert('Unable to get your location. Please make sure location services are enabled.');
+                              },
+                              { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                            );
+                          } catch (error) {
+                            console.error('Error getting location:', error);
+                            alert('Error getting your location');
+                          }
+                        }}
+                        className="flex-shrink-0 h-14 px-4 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 text-white hover:from-blue-600 hover:to-cyan-600 transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 font-medium"
+                        title="Use current location"
+                      >
+                        <MapPin className="w-4 h-4" />
+                        <span className="hidden sm:inline">Current</span>
+                      </button>
+                    </div>
                   </div>
 
                   <div className="col-span-1 flex gap-2">
