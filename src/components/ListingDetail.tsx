@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase, Listing } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
-import { MapPin, Tag, DollarSign, Star, Building2, Calendar, ArrowRight, CheckCircle, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { MapPin, Tag, Star, Building2, Calendar, ArrowRight, CheckCircle, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import DateRangeCalendar from './DateRangeCalendar';
 import BrandedLoader from './BrandedLoader';
 
@@ -170,28 +170,29 @@ export default function ListingDetail() {
         {/* Title Section with Vendor Box */}
         <div className="mb-6 md:mb-8 grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
           <div className="lg:col-span-2 order-2 lg:order-1">
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4">
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-slate-900 tracking-tight flex-1">{listing.title}</h1>
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 md:gap-4 mb-2 md:mb-4">
+              <div className="flex-1 min-w-0">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-slate-900 tracking-tight">{listing.title}</h1>
+                <div className="flex flex-wrap items-center gap-2 text-slate-600 mt-1 md:mt-2">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-teal-600 flex-shrink-0" />
+                    <span className="font-medium text-sm sm:text-base">{listing.location}</span>
+                  </div>
+                </div>
+              </div>
               {/* Prominent Price Display */}
-              <div className="flex flex-col items-start sm:items-end bg-gradient-to-br from-teal-50 to-cyan-50 border-2 border-teal-200 rounded-xl px-4 sm:px-5 py-3 shadow-md w-full sm:w-auto">
+              <div className="flex flex-col items-start sm:items-end bg-gradient-to-br from-teal-50 to-cyan-50 border-2 border-teal-200 rounded-xl px-4 sm:px-5 py-3 shadow-md w-auto flex-shrink-0">
                 <div className="flex items-baseline gap-1">
                   <span className="text-2xl sm:text-3xl md:text-4xl font-bold text-teal-700">£{listing.daily_rate}</span>
                   <span className="text-sm sm:text-base md:text-lg text-teal-600 font-medium">/day <span className="text-xs text-teal-500">incl. VAT</span></span>
                 </div>
-                <span className="text-xs text-teal-600 mt-1">Daily Rate (incl. VAT)</span>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-4 text-slate-600 mt-2">
-              <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-teal-600 flex-shrink-0" />
-                <span className="font-medium text-sm sm:text-base">{listing.location}</span>
               </div>
             </div>
           </div>
           
-          {/* Vendor Details Box - Top Right */}
+          {/* Vendor Details Box - Top Right (Desktop only) */}
           {listing.owner ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-lg hover:shadow-xl transition-shadow h-fit order-1 lg:order-2">
+            <div className="hidden lg:block bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-lg hover:shadow-xl transition-shadow h-fit order-1 lg:order-2">
               <div className="flex items-center gap-3 mb-3">
                 {listing.owner.logo_url ? (
                   <img
@@ -230,7 +231,7 @@ export default function ListingDetail() {
               </button>
             </div>
           ) : listing.owner_id ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-lg hover:shadow-xl transition-shadow h-fit">
+            <div className="hidden lg:block bg-white border border-slate-200 rounded-2xl p-4 shadow-lg hover:shadow-xl transition-shadow h-fit">
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-14 h-14 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-full flex items-center justify-center flex-shrink-0">
                   <Building2 className="w-7 h-7 text-white" />
@@ -266,6 +267,78 @@ export default function ListingDetail() {
 
         {/* LEFT SIDE */}
         <div className="lg:col-span-2">
+
+          {/* Vendor Details Box - Mobile (below photos) */}
+          {listing.owner ? (
+            <div className="lg:hidden bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-lg mb-6">
+              <div className="flex items-center gap-3 mb-3">
+                {listing.owner.logo_url ? (
+                  <img
+                    src={listing.owner.logo_url}
+                    alt={listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
+                    className="w-14 h-14 rounded-full object-cover border-2 border-teal-100 flex-shrink-0"
+                  />
+                ) : (
+                  <div className="w-14 h-14 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-full flex items-center justify-center flex-shrink-0">
+                    <Building2 className="w-7 h-7 text-white" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-base font-bold text-slate-900 truncate">
+                    {listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
+                  </h3>
+                  {listing.owner.average_vendor_rating && listing.owner.total_vendor_ratings ? (
+                    <div className="flex items-center gap-1.5 mt-1">
+                      <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 flex-shrink-0" />
+                      <span className="font-semibold text-slate-900 text-xs">
+                        {listing.owner.average_vendor_rating.toFixed(1)}
+                      </span>
+                      <span className="text-xs text-slate-600">
+                        ({listing.owner.total_vendor_ratings} {listing.owner.total_vendor_ratings === 1 ? 'rating' : 'ratings'})
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+              <button
+                onClick={() => navigate(`/vendor/${listing.owner_id}`)}
+                className="w-full px-3 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-semibold hover:from-teal-700 hover:to-cyan-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center justify-center gap-2 text-sm"
+              >
+                View Profile
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : listing.owner_id ? (
+            <div className="lg:hidden bg-white border border-slate-200 rounded-2xl p-4 shadow-lg mb-6">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-14 h-14 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-full flex items-center justify-center flex-shrink-0">
+                  <Building2 className="w-7 h-7 text-white" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-base font-bold text-slate-900">
+                    {user ? 'Vendor' : 'Log In To View Vendor'}
+                  </h3>
+                </div>
+              </div>
+              {user ? (
+                <button
+                  onClick={() => navigate(`/vendor/${listing.owner_id}`)}
+                  className="w-full px-3 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-semibold hover:from-teal-700 hover:to-cyan-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center justify-center gap-2 text-sm"
+                >
+                  View Profile
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              ) : (
+                <button
+                  onClick={() => navigate('/signin')}
+                  className="w-full px-3 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-semibold hover:from-teal-700 hover:to-cyan-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center justify-center gap-2 text-sm"
+                >
+                  Log In
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          ) : null}
 
           {/* Image Carousel */}
           {listing.images && listing.images.length > 0 ? (
@@ -357,20 +430,6 @@ export default function ListingDetail() {
                   <div>
                     <p className="text-xs text-slate-500 uppercase tracking-wide">Category</p>
                     <p className="font-semibold text-slate-900 capitalize">{listing.category}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
-                  <MapPin className="w-5 h-5 text-teal-600 flex-shrink-0" />
-                  <div>
-                    <p className="text-xs text-slate-500 uppercase tracking-wide">Location</p>
-                    <p className="font-semibold text-slate-900">{listing.location}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
-                  <DollarSign className="w-5 h-5 text-teal-600 flex-shrink-0" />
-                  <div>
-                    <p className="text-xs text-slate-500 uppercase tracking-wide">Daily Rate</p>
-                    <p className="font-semibold text-slate-900">£{listing.daily_rate} (incl. VAT)</p>
                   </div>
                 </div>
               </div>
