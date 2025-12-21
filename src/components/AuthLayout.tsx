@@ -8,8 +8,8 @@ export default function AuthLayout({ children }: Props) {
   return (
     <div className="flex flex-col bg-gradient-to-br from-slate-50 to-slate-100">
       {/* MAIN AUTH AREA */}
-      <main className="flex items-start justify-center px-4 pt-4 pb-0">
-        <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-10 items-start pt-4 md:pt-8 pb-0">
+      <main className="flex items-start justify-center px-4 pt-4 pb-4">
+        <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-10 items-start pt-4 md:pt-8 pb-4 md:pb-8">
           
           {/* LEFT SIDE — Branding */}
           <div className="hidden md:flex flex-col items-start justify-center space-y-6 pl-8">
