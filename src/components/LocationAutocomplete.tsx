@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MapPin } from 'lucide-react';
+import { MapPin, Navigation } from 'lucide-react';
 import { useLocale } from '../contexts/LocaleContext';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -10,6 +10,7 @@ type LocationAutocompleteProps = {
   className?: string;
   required?: boolean;
   isValid?: boolean; // Indicates if the current value has valid coordinates
+  onCurrentLocationClick?: () => void; // Optional handler for current location button
 };
 
 export default function LocationAutocomplete({
@@ -19,6 +20,7 @@ export default function LocationAutocomplete({
   className = '',
   required = false,
   isValid: externalIsValid,
+  onCurrentLocationClick,
 }: LocationAutocompleteProps) {
   const { country } = useLocale();
   const { profile } = useAuth();
@@ -261,14 +263,29 @@ export default function LocationAutocomplete({
           onChange={handleManualChange}
           placeholder={placeholder}
           required={required}
-          className={`w-full pl-10 pr-4 h-14 border rounded-lg
+          className={`w-full pl-10 ${onCurrentLocationClick ? 'pr-12' : isValid && value ? 'pr-10' : 'pr-4'} h-14 border rounded-lg
             ${required && !isValid && value
               ? 'border-red-300 focus:ring-red-500'
               : 'border-slate-300 focus:ring-slate-900'}
             focus:ring-2 transition-colors ${className}`}
         />
 
-        {isValid && value && (
+        {onCurrentLocationClick && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onCurrentLocationClick();
+            }}
+            className="absolute right-2 top-1/2 -translate-y-1/2 p-2 hover:bg-slate-100 rounded-lg transition-colors z-10 flex items-center justify-center"
+            title="Use current location"
+          >
+            <Navigation className="w-4 h-4 text-slate-500 hover:text-blue-600" />
+          </button>
+        )}
+
+        {!onCurrentLocationClick && isValid && value && (
           <div className="absolute right-3 top-1/2 -translate-y-1/2">
             <div className="w-2 h-2 bg-green-500 rounded-full"></div>
           </div>
