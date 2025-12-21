@@ -1978,8 +1978,9 @@ export default function HomeWrapper(): JSX.Element {
         </div>
       </section>
 
-      {/* TESTIMONIALS */}
+      </div>
 
+      {/* TESTIMONIALS */}
 
       <section className="py-8 md:py-12 bg-gradient-to-br from-purple-100 via-teal-100 to-blue-100 md:mt-0">
 
