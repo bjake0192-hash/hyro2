@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 
 import { useNavigate } from "react-router-dom";
 
-import { Search, Calendar, Star, CheckCircle, Truck, CarTaxiFront, HardHat, Settings, Trees, Factory, Music, Droplets, Smartphone, Wheat, Ship, Rocket, Stethoscope } from "lucide-react";
+import { Search, Calendar, Star, CheckCircle, Truck, CarTaxiFront, HardHat, Settings, Trees, Factory, Music, Droplets, Smartphone, Wheat, Ship, Rocket, Stethoscope, MapPin } from "lucide-react";
 
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 
