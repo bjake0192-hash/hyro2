@@ -9,7 +9,7 @@ export default function AuthLayout({ children }: Props) {
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 to-slate-100">
       {/* MAIN AUTH AREA */}
       <main className="flex-grow flex items-start justify-center px-4 pt-4 pb-0">
-        <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-10 items-start pt-4 md:pt-8 pb-2">
+        <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-10 items-start pt-4 md:pt-8 pb-0">
           
           {/* LEFT SIDE — Branding */}
           <div className="hidden md:flex flex-col items-start justify-center space-y-6 pl-8">
@@ -51,13 +51,13 @@ export default function AuthLayout({ children }: Props) {
                 }}
                 aria-hidden
               />
-              <div className="relative bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-2xl p-6 md:p-8">
+              <div className="relative bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-2xl px-6 pt-6 pb-4 md:px-8 md:pt-8 md:pb-6">
                 
                 {/* Form content injected here */}
                 {children}
 
-                <div className="mt-6 text-xs text-center text-slate-500">
-                  By continuing you agree to Hyro’s{" "}
+                <div className="mt-6 text-xs text-center text-slate-500 pb-0">
+                  By continuing you agree to Hyro's{" "}
                   <a className="underline">Terms</a> and{" "}
                   <a className="underline">Privacy</a>.
                 </div>
