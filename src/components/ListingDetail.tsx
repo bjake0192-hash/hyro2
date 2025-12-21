@@ -170,7 +170,7 @@ export default function ListingDetail() {
         {/* Title Section with Vendor Box */}
         <div className="mb-6 md:mb-8 grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
           <div className="lg:col-span-2 order-2 lg:order-1">
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 md:gap-4 mb-2 md:mb-4">
+            <div className="flex flex-row items-start justify-between gap-3 md:gap-4 mb-2 md:mb-4">
               <div className="flex-1 min-w-0">
                 <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-slate-900 tracking-tight">{listing.title}</h1>
                 <div className="flex flex-wrap items-center gap-2 text-slate-600 mt-1 md:mt-2">
@@ -181,7 +181,7 @@ export default function ListingDetail() {
                 </div>
               </div>
               {/* Prominent Price Display */}
-              <div className="flex flex-col items-start sm:items-end bg-gradient-to-br from-teal-50 to-cyan-50 border-2 border-teal-200 rounded-xl px-4 sm:px-5 py-3 shadow-md w-auto flex-shrink-0">
+              <div className="flex flex-col items-end bg-gradient-to-br from-teal-50 to-cyan-50 border-2 border-teal-200 rounded-xl px-4 sm:px-5 py-3 shadow-md w-auto flex-shrink-0">
                 <div className="flex items-baseline gap-1">
                   <span className="text-2xl sm:text-3xl md:text-4xl font-bold text-teal-700">£{listing.daily_rate}</span>
                   <span className="text-sm sm:text-base md:text-lg text-teal-600 font-medium">/day <span className="text-xs text-teal-500">incl. VAT</span></span>
@@ -268,78 +268,6 @@ export default function ListingDetail() {
         {/* LEFT SIDE */}
         <div className="lg:col-span-2">
 
-          {/* Vendor Details Box - Mobile (below photos) */}
-          {listing.owner ? (
-            <div className="lg:hidden bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-lg mb-6">
-              <div className="flex items-center gap-3 mb-3">
-                {listing.owner.logo_url ? (
-                  <img
-                    src={listing.owner.logo_url}
-                    alt={listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
-                    className="w-14 h-14 rounded-full object-cover border-2 border-teal-100 flex-shrink-0"
-                  />
-                ) : (
-                  <div className="w-14 h-14 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-full flex items-center justify-center flex-shrink-0">
-                    <Building2 className="w-7 h-7 text-white" />
-                  </div>
-                )}
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-base font-bold text-slate-900 truncate">
-                    {listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
-                  </h3>
-                  {listing.owner.average_vendor_rating && listing.owner.total_vendor_ratings ? (
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 flex-shrink-0" />
-                      <span className="font-semibold text-slate-900 text-xs">
-                        {listing.owner.average_vendor_rating.toFixed(1)}
-                      </span>
-                      <span className="text-xs text-slate-600">
-                        ({listing.owner.total_vendor_ratings} {listing.owner.total_vendor_ratings === 1 ? 'rating' : 'ratings'})
-                      </span>
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-              <button
-                onClick={() => navigate(`/vendor/${listing.owner_id}`)}
-                className="w-full px-3 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-semibold hover:from-teal-700 hover:to-cyan-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center justify-center gap-2 text-sm"
-              >
-                View Profile
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ) : listing.owner_id ? (
-            <div className="lg:hidden bg-white border border-slate-200 rounded-2xl p-4 shadow-lg mb-6">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="w-14 h-14 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-full flex items-center justify-center flex-shrink-0">
-                  <Building2 className="w-7 h-7 text-white" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-base font-bold text-slate-900">
-                    {user ? 'Vendor' : 'Log In To View Vendor'}
-                  </h3>
-                </div>
-              </div>
-              {user ? (
-                <button
-                  onClick={() => navigate(`/vendor/${listing.owner_id}`)}
-                  className="w-full px-3 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-semibold hover:from-teal-700 hover:to-cyan-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center justify-center gap-2 text-sm"
-                >
-                  View Profile
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              ) : (
-                <button
-                  onClick={() => navigate('/signin')}
-                  className="w-full px-3 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-semibold hover:from-teal-700 hover:to-cyan-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center justify-center gap-2 text-sm"
-                >
-                  Log In
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          ) : null}
-
           {/* Image Carousel */}
           {listing.images && listing.images.length > 0 ? (
             <div className="rounded-xl md:rounded-2xl overflow-hidden shadow-xl border-2 md:border-4 border-white relative group">
@@ -412,6 +340,78 @@ export default function ListingDetail() {
             </div>
           )}
 
+          {/* Vendor Details Box - Mobile (below photos) */}
+          {listing.owner ? (
+            <div className="lg:hidden bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-lg mb-6 mt-6">
+              <div className="flex items-center gap-3 mb-3">
+                {listing.owner.logo_url ? (
+                  <img
+                    src={listing.owner.logo_url}
+                    alt={listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
+                    className="w-14 h-14 rounded-full object-cover border-2 border-teal-100 flex-shrink-0"
+                  />
+                ) : (
+                  <div className="w-14 h-14 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-full flex items-center justify-center flex-shrink-0">
+                    <Building2 className="w-7 h-7 text-white" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-base font-bold text-slate-900 truncate">
+                    {listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
+                  </h3>
+                  {listing.owner.average_vendor_rating && listing.owner.total_vendor_ratings ? (
+                    <div className="flex items-center gap-1.5 mt-1">
+                      <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 flex-shrink-0" />
+                      <span className="font-semibold text-slate-900 text-xs">
+                        {listing.owner.average_vendor_rating.toFixed(1)}
+                      </span>
+                      <span className="text-xs text-slate-600">
+                        ({listing.owner.total_vendor_ratings} {listing.owner.total_vendor_ratings === 1 ? 'rating' : 'ratings'})
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+              <button
+                onClick={() => navigate(`/vendor/${listing.owner_id}`)}
+                className="w-full px-3 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-semibold hover:from-teal-700 hover:to-cyan-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center justify-center gap-2 text-sm"
+              >
+                View Profile
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : listing.owner_id ? (
+            <div className="lg:hidden bg-white border border-slate-200 rounded-2xl p-4 shadow-lg mb-6 mt-6">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-14 h-14 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-full flex items-center justify-center flex-shrink-0">
+                  <Building2 className="w-7 h-7 text-white" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-base font-bold text-slate-900">
+                    {user ? 'Vendor' : 'Log In To View Vendor'}
+                  </h3>
+                </div>
+              </div>
+              {user ? (
+                <button
+                  onClick={() => navigate(`/vendor/${listing.owner_id}`)}
+                  className="w-full px-3 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-semibold hover:from-teal-700 hover:to-cyan-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center justify-center gap-2 text-sm"
+                >
+                  View Profile
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              ) : (
+                <button
+                  onClick={() => navigate('/signin')}
+                  className="w-full px-3 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-semibold hover:from-teal-700 hover:to-cyan-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center justify-center gap-2 text-sm"
+                >
+                  Log In
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          ) : null}
+
           {/* DESCRIPTION CARD */}
           <div className="mt-6 md:mt-8 bg-white border border-slate-200 rounded-xl md:rounded-2xl p-4 sm:p-6 md:p-8 shadow-lg">
             <div className="flex items-center gap-3 mb-4 md:mb-6">
@@ -445,7 +445,7 @@ export default function ListingDetail() {
                 </div>
                 <h2 className="text-2xl font-bold text-slate-900">Vehicle Details</h2>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {listing.specifications.dvla.make && (
                   <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
                     <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Make</p>
