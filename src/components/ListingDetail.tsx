@@ -135,6 +135,17 @@ export default function ListingDetail() {
     return totalDays > 0 ? totalDays * listing.daily_rate : 0;
   };
 
+  const formatPrice = (price: number | string | null | undefined, decimals: number = 0): string => {
+    if (price === null || price === undefined) return '0';
+    const numPrice = typeof price === 'string' ? parseFloat(price.replace(/,/g, '')) : price;
+    if (isNaN(numPrice)) return '0';
+    // Format with specified decimal places
+    const formatted = numPrice.toFixed(decimals);
+    const parts = formatted.split('.');
+    const integerPart = parseInt(parts[0], 10).toLocaleString('en-GB');
+    return parts.length > 1 && decimals > 0 ? `${integerPart}.${parts[1]}` : integerPart;
+  };
+
   if (loading) {
     return (
       <>
@@ -173,17 +184,23 @@ export default function ListingDetail() {
             <div className="flex flex-row items-start justify-between gap-3 md:gap-4 mb-2 md:mb-4">
               <div className="flex-1 min-w-0">
                 <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-slate-900 tracking-tight">{listing.title}</h1>
-                <div className="flex flex-wrap items-center gap-2 text-slate-600 mt-1 md:mt-2">
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-col gap-1.5 mt-1 md:mt-2">
+                  <div className="flex items-center gap-2 text-slate-600">
                     <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-teal-600 flex-shrink-0" />
                     <span className="font-medium text-sm sm:text-base">{listing.location}</span>
                   </div>
+                  {listing.category && (
+                    <div className="flex items-center gap-2 text-slate-500" style={{ opacity: 0.8 }}>
+                      <Tag className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 flex-shrink-0" />
+                      <span className="text-xs sm:text-sm font-medium capitalize">{listing.category}</span>
+                    </div>
+                  )}
                 </div>
               </div>
               {/* Prominent Price Display */}
               <div className="flex flex-col items-end bg-gradient-to-br from-teal-50 to-cyan-50 border-2 border-teal-200 rounded-xl px-4 sm:px-5 py-3 shadow-md w-auto flex-shrink-0">
                 <div className="flex items-baseline gap-1">
-                  <span className="text-2xl sm:text-3xl md:text-4xl font-bold text-teal-700">£{listing.daily_rate}</span>
+                  <span className="text-2xl sm:text-3xl md:text-4xl font-bold text-teal-700">£{formatPrice(listing.daily_rate)}</span>
                   <span className="text-sm sm:text-base md:text-lg text-teal-600 font-medium">/day <span className="text-xs text-teal-500">incl. VAT</span></span>
                 </div>
               </div>
@@ -422,18 +439,6 @@ export default function ListingDetail() {
             </div>
             <p className="text-slate-700 leading-relaxed text-base sm:text-lg mb-6 md:mb-8">{listing.description}</p>
 
-            <div className="mt-6 pt-6 border-t border-slate-200">
-              <h3 className="text-lg font-semibold text-slate-900 mb-4">Details</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
-                  <Tag className="w-5 h-5 text-teal-600 flex-shrink-0" />
-                  <div>
-                    <p className="text-xs text-slate-500 uppercase tracking-wide">Category</p>
-                    <p className="font-semibold text-slate-900 capitalize">{listing.category}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* DVLA Vehicle Details Box */}
@@ -528,10 +533,10 @@ export default function ListingDetail() {
                 </div>
               </div>
               <div className="text-3xl font-bold text-slate-900">
-                £{calculateTotal().toFixed(2)} (incl. VAT)
+                £{formatPrice(calculateTotal(), 2)} (incl. VAT)
               </div>
               <p className="text-xs text-slate-600 mt-1">
-                {Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1} {Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1 === 1 ? 'day' : 'days'} × £{listing.daily_rate}/day (incl. VAT)
+                {Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1} {Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1 === 1 ? 'day' : 'days'} × £{formatPrice(listing.daily_rate)}/day (incl. VAT)
               </p>
             </div>
           )}
