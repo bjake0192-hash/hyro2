@@ -8,8 +8,8 @@ export default function AuthLayout({ children }: Props) {
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 to-slate-100">
       {/* MAIN AUTH AREA */}
-      <main className="flex-grow flex items-center justify-center px-4 pt-0 pb-2">
-        <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+      <main className="flex-grow flex items-start justify-center px-4 pt-4 pb-2">
+        <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-10 items-start pt-4 md:pt-8">
           
           {/* LEFT SIDE — Branding */}
           <div className="hidden md:flex flex-col items-start justify-center space-y-6 pl-8">
@@ -51,7 +51,7 @@ export default function AuthLayout({ children }: Props) {
                 }}
                 aria-hidden
               />
-              <div className="relative bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-2xl p-8">
+              <div className="relative bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-2xl p-6 md:p-8">
                 
                 {/* Form content injected here */}
                 {children}
