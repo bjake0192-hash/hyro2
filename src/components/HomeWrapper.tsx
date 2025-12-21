@@ -1684,7 +1684,243 @@ export default function HomeWrapper(): JSX.Element {
 
       </header>
 
+      {/* CATEGORIES (Desktop only - mobile version is below) */}
+      <section className="py-12 mt-4 md:mt-0 hidden md:block bg-gradient-to-b from-teal-50/50 via-white to-cyan-50/50">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h3 className="text-3xl font-bold mb-8 bg-gradient-to-r from-teal-600 via-purple-600 to-cyan-600 bg-clip-text text-transparent">
+            Popular categories
+          </h3>
+          {/* Desktop: Single row with horizontal scroll */}
+          <div className="hidden md:flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100 hover:scrollbar-thumb-slate-400" style={{ scrollbarWidth: 'thin' }}>
+            {categories.length
+              ? categories.map((c: any) => {
+                  const Icon = CATEGORY_ICON_MAP[c.name] || null;
+                  return (
+                    <button
+                      key={c.id}
+                      onClick={() => navigate(`/search?category=${encodeURIComponent(c.name)}`)}
+                      className="min-w-[140px] flex-shrink-0 p-5 bg-gradient-to-br from-white via-slate-50 to-white border-2 border-slate-200 rounded-2xl shadow-md hover:shadow-xl hover:shadow-blue-200/50 hover:-translate-y-1 transition-all flex flex-col items-center group transform"
+                    >
+                      {Icon ? (
+                        <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-3 shadow-md group-hover:shadow-lg transition-shadow">
+                          <Icon className="w-8 h-8 text-indigo-700" strokeWidth={2.5} />
+                        </div>
+                      ) : (
+                        <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-3 shadow-lg text-xl">
+                          {c.name[0]}
+                        </div>
+                      )}
+                      <span className="text-sm font-semibold text-slate-700 text-center">{c.name}</span>
+                    </button>
+                  );
+                })
+              : ["Vans", "Excavators", "Scaffolding", "Generators", "Mini Diggers", "Trailers"].map((name) => {
+                  const Icon = CATEGORY_ICON_MAP[name];
+                  return (
+                    <button
+                      key={name}
+                      onClick={() => navigate(`/search?query=${encodeURIComponent(name)}`)}
+                      className="min-w-[140px] flex-shrink-0 p-5 bg-white border-2 border-slate-200 rounded-2xl shadow-md hover:shadow-lg hover:-translate-y-1 transition-all flex flex-col items-center group"
+                    >
+                      {Icon ? (
+                        <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-3 shadow-md">
+                          <Icon className="w-8 h-8 text-indigo-700" strokeWidth={2.5} />
+                        </div>
+                      ) : (
+                        <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-3 shadow-lg text-xl">
+                          {name[0]}
+                        </div>
+                      )}
+                      <span className="text-sm font-semibold text-slate-700 text-center">{name}</span>
+                    </button>
+                  );
+                })}
+          </div>
+        </div>
+      </section>
 
+      {/* MOST VIEWED / TRENDING */}
+      <section className="py-8 md:py-12 bg-gradient-to-b from-blue-50 via-purple-50 to-teal-50">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between mb-6 md:mb-8">
+            <h3 className="text-2xl md:text-3xl font-bold tracking-tight bg-gradient-to-r from-blue-600 via-purple-600 to-teal-600 bg-clip-text text-transparent">
+              Recently Added Listings
+            </h3>
+            <p className="text-sm text-slate-600 hidden md:block font-medium">Updated dynamically based on platform activity</p>
+          </div>
+          {/* Mobile Carousel */}
+          <div className="md:hidden">
+            {recentlyAdded && recentlyAdded.length ? (
+              <RecentlyAddedCarousel
+                items={recentlyAdded}
+                navigateTo={(id) => navigate(`/listings/${id}`)}
+              />
+            ) : (
+              <div className="bg-white rounded-xl border p-4 shadow-sm space-y-3">
+                <div className="w-full h-44 bg-slate-200 rounded animate-pulse" />
+                <div className="h-4 w-2/3 bg-slate-200 rounded animate-pulse" />
+                <div className="h-4 w-1/3 bg-slate-200 rounded animate-pulse" />
+              </div>
+            )}
+          </div>
+          {/* Desktop Grid */}
+          <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 gap-6">
+            {recentlyAdded && recentlyAdded.length ? (
+              recentlyAdded.map((item: any, idx: number) => (
+                <motion.div
+                  key={item.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: idx * 0.06 }}
+                  onClick={() => {
+                    if (item.id) {
+                      navigate(`/listings/${String(item.id)}`);
+                    } else {
+                      console.error('Listing item missing id:', item);
+                    }
+                  }}
+                  className="group bg-white rounded-xl border-2 border-teal-100 shadow-lg hover:shadow-2xl hover:shadow-teal-200 cursor-pointer overflow-hidden transition-all transform hover:-translate-y-2"
+                >
+                  <div className="relative h-48 overflow-hidden bg-slate-100">
+                    {item.images && item.images.length > 0 ? (
+                      <img
+                        src={item.images[0]}
+                        alt={item.title}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-200 to-slate-300">
+                        <Truck className="w-16 h-16 text-slate-400" />
+                      </div>
+                    )}
+                    <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full shadow-lg">
+                      <span className="text-sm font-bold text-teal-700">
+                        £{Number(item.daily_rate || 0).toFixed(0)}<span className="text-xs text-slate-600 font-normal">/day</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div className="p-4">
+                    <h4 className="font-bold text-lg text-slate-900 mb-1 line-clamp-1 group-hover:text-teal-600 transition-colors">
+                      {item.title}
+                    </h4>
+                    <div className="flex items-center gap-2 text-slate-600 mb-2">
+                      <MapPin className="w-4 h-4 text-teal-600 flex-shrink-0" />
+                      <span className="text-sm line-clamp-1">{item.location}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="inline-block px-2.5 py-1 bg-slate-100 text-slate-700 text-xs font-medium rounded-full capitalize">
+                        {item.category || 'Equipment'}
+                      </span>
+                      {item.average_item_rating > 0 && (
+                        <div className="flex items-center gap-1">
+                          <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                          <span className="text-sm font-semibold text-slate-700">
+                            {item.average_item_rating.toFixed(1)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </motion.div>
+              ))
+            ) : (
+              <div className="col-span-full bg-white rounded-xl border p-6 shadow-sm text-center">
+                <p className="text-slate-600 font-medium">No listings available yet</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------------------- HOW IT WORKS (premium, option B) ---------------------- */}
+      <section className="pt-8 pb-8 md:pt-12 md:pb-12 relative overflow-hidden order-4 md:order-none bg-gradient-to-b from-white via-purple-50/30 to-teal-50/30">
+        <div className="absolute inset-0 -z-10 pointer-events-none">
+          <div
+            className="absolute bottom-0 right-1/3 w-[600px] h-[600px] bg-gradient-to-br from-purple-300 via-teal-300 to-blue-300 rounded-full blur-3xl opacity-30"
+            style={{ transform: "translateY(12px)" }}
+          />
+          <div
+            className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-gradient-to-br from-cyan-300 via-blue-300 to-indigo-300 rounded-full blur-3xl opacity-25"
+            style={{ transform: "translateY(-12px)" }}
+          />
+        </div>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.h2
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: "easeOut" }}
+            viewport={{ once: true }}
+            className="text-3xl md:text-3xl font-bold text-center mb-6 md:mb-8 tracking-tight bg-gradient-to-r from-purple-600 via-teal-600 to-blue-600 bg-clip-text text-transparent"
+          >
+            How It Works
+          </motion.h2>
+          {/* mobile fallback */}
+          <div className="md:hidden">
+            <MobileHowItWorksCarousel />
+          </div>
+          {/* desktop animated layout */}
+          <div className="hidden md:block mt-0 translate-y-0">
+            <div ref={sectionContainerRef as any}>
+              <div ref={containerRef as any} className="relative flex items-start justify-between">
+                <motion.div
+                  className="flex w-full justify-between"
+                  initial="hidden"
+                  whileInView="show"
+                  viewport={{ once: true, amount: 0.3 }}
+                  variants={{
+                    hidden: {},
+                    show: { transition: { staggerChildren: 0.22 } },
+                  }}
+                >
+                  {[
+                    {
+                      Icon: Search,
+                      title: "Search",
+                      text: "Find the best equipment instantly in your area.",
+                    },
+                    {
+                      Icon: CheckCircle,
+                      title: "Choose",
+                      text: "Compare price, availability and reviews in one place.",
+                    },
+                    {
+                      Icon: Truck,
+                      title: "Receive",
+                      text: "Pickup or get hassle-free delivery to your site.",
+                    },
+                  ].map((s) => (
+                    <motion.div
+                      key={s.title}
+                      className="flex flex-col items-center w-1/3 px-4 text-center"
+                      variants={{
+                        hidden: { opacity: 0, y: 18 },
+                        show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } },
+                      }}
+                    >
+                      <motion.div
+                        className={`w-16 h-16 md:w-16 md:h-16 rounded-full shadow-xl flex items-center justify-center mb-3 ${
+                          s.title === "Search" 
+                            ? "bg-gradient-to-br from-purple-500 to-teal-500" 
+                            : s.title === "Choose"
+                            ? "bg-gradient-to-br from-blue-500 to-cyan-500"
+                            : "bg-gradient-to-br from-teal-500 to-cyan-500"
+                        }`}
+                        animate={{ y: [0, -6, 0] }}
+                        transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+                        whileHover={{ scale: 1.1, rotate: 5 }}
+                      >
+                        <s.Icon className="w-6 h-6 md:w-6 md:h-6 text-white" />
+                      </motion.div>
+                      <h3 className="font-bold text-base md:text-base mb-1 text-slate-800">{s.title}</h3>
+                      <p className="text-slate-600 text-sm max-w-[18rem] font-medium">{s.text}</p>
+                    </motion.div>
+                  ))}
+                </motion.div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <div className="flex flex-col md:contents">
       {/* ---------------------- CATEGORIES (moved below search on mobile) ---------------------- */}
@@ -1742,474 +1978,8 @@ export default function HomeWrapper(): JSX.Element {
         </div>
       </section>
 
-      {/* ---------------------- HOW IT WORKS (premium, option B) ---------------------- */}
-
-      <section className="pt-8 pb-8 md:pt-28 md:pb-24 relative overflow-hidden order-4 md:order-none bg-gradient-to-b from-white via-purple-50/30 to-teal-50/30">
-
-        <div className="absolute inset-0 -z-10 pointer-events-none">
-
-          <div
-
-            className="absolute bottom-0 right-1/3 w-[600px] h-[600px] bg-gradient-to-br from-purple-300 via-teal-300 to-blue-300 rounded-full blur-3xl opacity-30"
-
-            style={{ transform: "translateY(12px)" }}
-
-          />
-
-          <div
-
-            className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-gradient-to-br from-cyan-300 via-blue-300 to-indigo-300 rounded-full blur-3xl opacity-25"
-
-            style={{ transform: "translateY(-12px)" }}
-
-          />
-
-        </div>
-
-
-
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-
-          <motion.h2
-
-            initial={{ opacity: 0, y: 18 }}
-
-            whileInView={{ opacity: 1, y: 0 }}
-
-            transition={{ duration: 0.7, ease: "easeOut" }}
-
-            viewport={{ once: true }}
-
-            className="text-3xl md:text-5xl font-bold text-center mb-6 md:mb-20 tracking-tight bg-gradient-to-r from-purple-600 via-teal-600 to-blue-600 bg-clip-text text-transparent"
-
-          >
-
-            How It Works
-
-          </motion.h2>
-
-
-
-          {/* mobile fallback */}
-
-<div className="md:hidden">
-
-  <MobileHowItWorksCarousel />
-
-</div>
-
-
-
-{/* desktop animated layout */}
-
-          <div className="hidden md:block mt-0 translate-y-0">
-
-            <div ref={sectionContainerRef as any}>
-
-              <div ref={containerRef as any} className="relative flex items-start justify-between">
-
-                
-
-
-
-                <motion.div
-
-                  className="flex w-full justify-between"
-
-                  initial="hidden"
-
-                  whileInView="show"
-
-                  viewport={{ once: true, amount: 0.3 }}
-
-                  variants={{
-
-                    hidden: {},
-
-                    show: { transition: { staggerChildren: 0.22 } },
-
-                  }}
-
-                >
-
-                  {[
-
-                    {
-
-                      Icon: Search,
-
-                      title: "Search",
-
-                      text: "Find the best equipment instantly in your area.",
-
-                    },
-
-                    {
-
-                      Icon: CheckCircle,
-
-                      title: "Choose",
-
-                      text: "Compare price, availability and reviews in one place.",
-
-                    },
-
-                    {
-
-                      Icon: Truck,
-
-                      title: "Receive",
-
-                      text: "Pickup or get hassle-free delivery to your site.",
-
-                    },
-
-                  ].map((s) => (
-
-                    <motion.div
-
-                      key={s.title}
-
-                      className="flex flex-col items-center w-1/3 px-4 text-center"
-
-                      variants={{
-
-                        hidden: { opacity: 0, y: 18 },
-
-                        show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } },
-
-                      }}
-
-                    >
-
-                      <motion.div
-
-                        className={`w-20 h-20 rounded-full shadow-2xl flex items-center justify-center mb-4 ${
-                          s.title === "Search" 
-                            ? "bg-gradient-to-br from-purple-500 to-teal-500" 
-                            : s.title === "Choose"
-                            ? "bg-gradient-to-br from-blue-500 to-cyan-500"
-                            : "bg-gradient-to-br from-teal-500 to-cyan-500"
-                        }`}
-
-                        animate={{ y: [0, -6, 0] }}
-
-                        transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
-
-                        whileHover={{ scale: 1.1, rotate: 5 }}
-
-                      >
-
-                        <s.Icon className="w-8 h-8 text-white" />
-
-                      </motion.div>
-
-
-
-                      <h3 className="font-bold text-lg mb-1 text-slate-800">{s.title}</h3>
-
-                      <p className="text-slate-600 text-sm max-w-[18rem] font-medium">{s.text}</p>
-
-                    </motion.div>
-
-                  ))}
-
-                </motion.div>
-
-              </div>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      </section>
-
-
-
-      {/* MOST VIEWED / TRENDING */}
-
-      <section className="py-8 md:py-12 bg-gradient-to-b from-blue-50 via-purple-50 to-teal-50 order-3 md:order-none">
-
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-
-          <div className="flex items-center justify-between mb-6 md:mb-8">
-
-            <h3 className="text-2xl md:text-3xl font-bold tracking-tight bg-gradient-to-r from-blue-600 via-purple-600 to-teal-600 bg-clip-text text-transparent">
-              Recently Added Listings
-            </h3>
-
-            <p className="text-sm text-slate-600 hidden md:block font-medium">Updated dynamically based on platform activity</p>
-
-          </div>
-
-
-
-          {/* Mobile Carousel */}
-          <div className="md:hidden">
-            {recentlyAdded && recentlyAdded.length ? (
-              <RecentlyAddedCarousel
-                items={recentlyAdded}
-                navigateTo={(id) => navigate(`/listings/${id}`)}
-              />
-            ) : (
-              <div className="bg-white rounded-xl border p-4 shadow-sm space-y-3">
-                <div className="w-full h-44 bg-slate-200 rounded animate-pulse" />
-                <div className="h-4 w-2/3 bg-slate-200 rounded animate-pulse" />
-                <div className="h-4 w-1/3 bg-slate-200 rounded animate-pulse" />
-              </div>
-            )}
-          </div>
-
-
-
-          {/* Desktop Grid */}
-          <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 gap-6">
-
-            {recentlyAdded && recentlyAdded.length ? (
-
-              recentlyAdded.map((item: any, idx: number) => (
-
-                <motion.div
-
-                  key={item.id}
-
-                  initial={{ opacity: 0, y: 10 }}
-
-                  animate={{ opacity: 1, y: 0 }}
-
-                  transition={{ duration: 0.35, delay: idx * 0.06 }}
-
-                  onClick={() => {
-                    if (item.id) {
-                      navigate(`/listings/${String(item.id)}`);
-                    } else {
-                      console.error('Listing item missing id:', item);
-                    }
-                  }}
-
-                  className="group bg-white rounded-xl border-2 border-teal-100 shadow-lg hover:shadow-2xl hover:shadow-teal-200 cursor-pointer overflow-hidden transition-all transform hover:-translate-y-2"
-
-                >
-
-                  <div className="w-full h-44 overflow-hidden">
-
-                    <img src={item.images?.[0] || "/placeholder.jpg"} alt={item.title} className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500" />
-
-                  </div>
-
-
-
-                  <div className="p-4 space-y-1">
-
-                    <div className="flex items-center justify-between">
-
-                      <h4 className="font-semibold text-base truncate">{item.title}</h4>
-
-                    </div>
-
-
-
-                    <div className="text-sm font-bold bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent">
-                      £{Number(item.daily_rate).toFixed(0)} / day <span className="text-xs text-slate-500">incl. VAT</span>
-                    </div>
-
-                    <div className="text-xs text-slate-500 font-medium">{item.location || "United Kingdom"}</div>
-
-                  </div>
-
-                </motion.div>
-
-              ))
-
-            ) : (
-
-              [1, 2, 3].map((i) => (
-
-                <div key={i} className="bg-white rounded-xl border p-4 shadow-sm space-y-3">
-
-                  <div className="w-full h-44 bg-slate-200 rounded animate-pulse" />
-
-                  <div className="h-4 w-2/3 bg-slate-200 rounded animate-pulse" />
-
-                  <div className="h-4 w-1/3 bg-slate-200 rounded animate-pulse" />
-
-                </div>
-
-              ))
-
-            )}
-
-          </div>
-
-        </div>
-
-      </section>
-
-
-
-      {/* CATEGORIES (Desktop only - mobile version is above) */}
-
-      <section className="py-12 mt-4 md:mt-0 hidden md:block bg-gradient-to-b from-teal-50/50 via-white to-cyan-50/50">
-
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-
-          <h3 className="text-3xl font-bold mb-8 bg-gradient-to-r from-teal-600 via-purple-600 to-cyan-600 bg-clip-text text-transparent">
-            Popular categories
-          </h3>
-
-
-
-          {/* Mobile: Single row with horizontal scroll */}
-          <div className="md:hidden flex gap-3 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100" style={{ scrollbarWidth: 'thin' }}>
-
-            {categories.length
-
-              ? categories.map((c: any) => {
-
-                  const Icon = CATEGORY_ICON_MAP[c.name] || null;
-
-                  return (
-
-                    <button
-
-                      key={c.id}
-
-                      onClick={() => navigate(`/search?category=${encodeURIComponent(c.name)}`)}
-
-                      className="min-w-[100px] flex-shrink-0 flex flex-col items-center p-3 bg-gradient-to-br from-white via-slate-50 to-white border-2 border-slate-200 rounded-xl shadow-md hover:shadow-lg active:scale-[0.95] transition-all transform hover:-translate-y-1"
-
-                    >
-
-                      {Icon ? (
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2 shadow-md">
-                          <Icon className="w-6 h-6 text-indigo-700" strokeWidth={2.5} />
-                        </div>
-                      ) : (
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2 shadow-lg">
-                          {c.name[0]}
-                        </div>
-                      )}
-
-                      <span className="text-xs font-semibold text-slate-700 text-center">{c.name}</span>
-
-                    </button>
-
-                  );
-
-                })
-
-              : ["Vans", "Excavators", "Scaffolding", "Generators", "Mini Diggers", "Trailers"].map((name) => {
-
-                  const Icon = CATEGORY_ICON_MAP[name];
-
-                  return (
-
-                    <button
-
-                      key={name}
-
-                      onClick={() => navigate(`/search?query=${encodeURIComponent(name)}`)}
-
-                      className="min-w-[100px] flex-shrink-0 flex flex-col items-center p-3 bg-white border-2 border-slate-200 rounded-xl shadow-md hover:shadow-lg active:scale-[0.97] transition-all"
-
-                    >
-
-                      {Icon ? (
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2 shadow-md">
-                          <Icon className="w-6 h-6 text-indigo-700" strokeWidth={2.5} />
-                        </div>
-                      ) : (
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2 shadow-lg">
-                          {name[0]}
-                        </div>
-                      )}
-
-                      <span className="text-xs font-semibold text-slate-700 text-center">{name}</span>
-
-                    </button>
-
-                  );
-
-                })}
-
-          </div>
-
-
-
-          {/* Desktop: Single row with horizontal scroll */}
-          <div className="hidden md:flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100 hover:scrollbar-thumb-slate-400" style={{ scrollbarWidth: 'thin' }}>
-
-            {categories.length
-
-              ? categories.map((c: any) => {
-
-                  const Icon = CATEGORY_ICON_MAP[c.name] || null;
-
-                  return (
-
-                    <button 
-                      key={c.id} 
-                      onClick={() => navigate(`/search?category=${encodeURIComponent(c.name)}`)} 
-                      className="min-w-[140px] flex-shrink-0 p-5 bg-gradient-to-br from-white via-slate-50 to-white border-2 border-slate-200 rounded-2xl shadow-md hover:shadow-xl hover:shadow-blue-200/50 hover:-translate-y-1 transition-all flex flex-col items-center group transform"
-                    >
-                      <div className="mb-3 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
-                        {Icon ? (
-                          <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center shadow-md group-hover:shadow-lg group-hover:shadow-purple-200/30 transition-all">
-                            <Icon className="w-7 h-7 text-indigo-700" strokeWidth={2.5} />
-                          </div>
-                        ) : (
-                          <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold shadow-lg text-lg">
-                            {c.name[0]}
-                          </div>
-                        )}
-                      </div>
-                      <div className="text-sm font-semibold text-center text-slate-700 group-hover:text-slate-900 transition-colors">{c.name}</div>
-                    </button>
-
-                  );
-
-                })
-
-              : ["Vans", "Excavators", "Scaffolding", "Generators", "Mini Diggers", "Trailers"].map((name) => {
-
-                  const Icon = CATEGORY_ICON_MAP[name];
-
-                  return (
-
-                    <button 
-                      key={name} 
-                      onClick={() => navigate(`/search?query=${encodeURIComponent(name)}`)} 
-                      className="min-w-[140px] flex-shrink-0 p-5 bg-white border-2 border-slate-200 rounded-2xl shadow-md hover:shadow-lg hover:-translate-y-1 transition-all flex flex-col items-center group"
-                    >
-                      <div className="mb-3 group-hover:scale-110 transition-transform">
-                        {Icon ? (
-                          <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center shadow-md">
-                            <Icon className="w-7 h-7 text-indigo-700" strokeWidth={2.5} />
-                          </div>
-                        ) : (
-                          <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold shadow-lg text-lg">
-                            {name[0]}
-                          </div>
-                        )}
-                      </div>
-                      <div className="text-sm font-semibold text-center text-slate-700">{name}</div>
-                    </button>
-
-                  );
-
-                })}
-
-          </div>
-
-        </div>
-
-      </section>
-
-      </div>
-
       {/* TESTIMONIALS */}
+
 
       <section className="py-8 md:py-12 bg-gradient-to-br from-purple-100 via-teal-100 to-blue-100 md:mt-0">
 
