@@ -80,14 +80,14 @@ export default function LocationIndicator({ onLocationDetected }: LocationIndica
   }
 
   return (
-    <div className="flex items-center gap-1.5 px-2 py-1 bg-blue-50 rounded-md border border-blue-200">
-      <MapPin className="w-3.5 h-3.5 text-blue-600" />
-      <span className="text-xs font-medium text-blue-900">
+    <div className="flex items-center gap-1.5 px-2 py-1 bg-blue-50 rounded-md border border-blue-200 flex-shrink-0">
+      <MapPin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+      <span className="text-xs font-medium text-blue-900 whitespace-nowrap">
         {location?.city || location?.country || 'Location'}
       </span>
       <button
         onClick={detectLocation}
-        className="ml-1 text-blue-600 hover:text-blue-800"
+        className="ml-1 text-blue-600 hover:text-blue-800 flex-shrink-0"
         title="Refresh location"
       >
         <RefreshCcw className="w-3 h-3" />
