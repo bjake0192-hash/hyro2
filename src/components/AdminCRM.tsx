@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Users, DollarSign, ShoppingCart, UserPlus, Search, Edit, Trash2, Save, X, TrendingUp, Calendar, Tag, Activity, Shield, Flag, MessageSquare, BarChart3, Settings, Building2, Wrench, Briefcase, FileText, Mail, Phone, Award, CheckCircle, XCircle, Eye, Package, Share2 } from 'lucide-react';
+import { Users, DollarSign, ShoppingCart, UserPlus, Search, Edit, Trash2, Save, X, TrendingUp, Calendar, Tag, Activity, Shield, Flag, MessageSquare, BarChart3, Settings, Building2, Wrench, Briefcase, FileText, Mail, Phone, Award, CheckCircle, XCircle, Eye, Package, Share2, LayoutTemplate } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import DiscountCodeManager from './DiscountCodeManager';
@@ -156,6 +156,18 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
   const [newsImageFile, setNewsImageFile] = useState<File | null>(null);
   const [uploadingNewsImage, setUploadingNewsImage] = useState(false);
 
+  // Listing Templates state
+  const [templates, setTemplates] = useState<any[]>([]);
+  const [loadingTemplates, setLoadingTemplates] = useState(false);
+  const [showTemplatesModal, setShowTemplatesModal] = useState(false);
+  const [editingTemplate, setEditingTemplate] = useState<any>(null);
+  const [newTemplate, setNewTemplate] = useState({
+    name: '',
+    content: '',
+    display_order: 0,
+    is_active: true,
+  });
+
   // Pending approvals state
   const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
   const [viewingApproval, setViewingApproval] = useState<any>(null);
@@ -196,6 +208,9 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
       // Fetch tab-specific data
       if (activeTab === 'users' || activeTab === 'bookings' || activeTab === 'finances' || activeTab === 'vacancies' || activeTab === 'accreditations' || activeTab === 'pending-approvals' || activeTab === 'certifications' || activeTab === 'listings' || activeTab === 'social-media' || activeTab === 'investor-news') {
         fetchData();
+      }
+      if (activeTab === 'vacancies') {
+        fetchTemplates();
       }
     }
   }, [user, profile, activeTab]);
@@ -430,6 +445,86 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
       alert('Failed to fetch investor news');
     } finally {
       setLoadingInvestorNews(false);
+    }
+  };
+
+  const fetchTemplates = async () => {
+    setLoadingTemplates(true);
+    try {
+      const { data, error } = await supabase
+        .from('listing_templates')
+        .select('*')
+        .order('display_order', { ascending: true });
+
+      if (error) throw error;
+      setTemplates(data || []);
+    } catch (err: any) {
+      console.error('Error fetching templates:', err);
+      alert('Failed to fetch templates');
+    } finally {
+      setLoadingTemplates(false);
+    }
+  };
+
+  const handleCreateTemplate = async () => {
+    try {
+      const { error } = await supabase
+        .from('listing_templates')
+        .insert({
+          name: newTemplate.name,
+          content: newTemplate.content,
+          display_order: newTemplate.display_order,
+          is_active: newTemplate.is_active,
+          created_by: user?.id,
+        });
+
+      if (error) throw error;
+      await fetchTemplates();
+      setNewTemplate({ name: '', content: '', display_order: 0, is_active: true });
+      setShowTemplatesModal(false);
+      alert('Template created successfully!');
+    } catch (err: any) {
+      console.error('Error creating template:', err);
+      alert(`Failed to create template: ${err.message}`);
+    }
+  };
+
+  const handleUpdateTemplate = async (templateId: string) => {
+    try {
+      const { error } = await supabase
+        .from('listing_templates')
+        .update({
+          name: editingTemplate.name,
+          content: editingTemplate.content,
+          display_order: editingTemplate.display_order,
+          is_active: editingTemplate.is_active,
+        })
+        .eq('id', templateId);
+
+      if (error) throw error;
+      await fetchTemplates();
+      setEditingTemplate(null);
+      alert('Template updated successfully!');
+    } catch (err: any) {
+      console.error('Error updating template:', err);
+      alert(`Failed to update template: ${err.message}`);
+    }
+  };
+
+  const handleDeleteTemplate = async (templateId: string) => {
+    if (!confirm('Are you sure you want to delete this template?')) return;
+    try {
+      const { error } = await supabase
+        .from('listing_templates')
+        .delete()
+        .eq('id', templateId);
+
+      if (error) throw error;
+      await fetchTemplates();
+      alert('Template deleted successfully!');
+    } catch (err: any) {
+      console.error('Error deleting template:', err);
+      alert(`Failed to delete template: ${err.message}`);
     }
   };
 
@@ -1577,14 +1672,24 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                     className="w-full pl-9 sm:pl-10 pr-4 py-2 text-sm sm:text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
-                <button
-                  onClick={() => setShowCreateVacancy(true)}
-                  className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm sm:text-base whitespace-nowrap"
-                >
-                  <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
-                  <span className="hidden sm:inline">Create Vacancy</span>
-                  <span className="sm:hidden">Create</span>
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setShowTemplatesModal(true)}
+                    className="flex items-center justify-center gap-2 px-4 py-2 bg-slate-600 text-white rounded-lg hover:bg-slate-700 transition-colors text-sm sm:text-base whitespace-nowrap"
+                  >
+                    <LayoutTemplate className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <span className="hidden sm:inline">Templates</span>
+                    <span className="sm:hidden">Templates</span>
+                  </button>
+                  <button
+                    onClick={() => setShowCreateVacancy(true)}
+                    className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm sm:text-base whitespace-nowrap"
+                  >
+                    <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <span className="hidden sm:inline">Create Vacancy</span>
+                    <span className="sm:hidden">Create</span>
+                  </button>
+                </div>
               </div>
               <p className="text-xs sm:text-sm text-slate-600">
                 Total Vacancies: {vacancies.length} | Active: {vacancies.filter(v => v.status === 'active').length}
@@ -2578,6 +2683,195 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
             }}
             onCancel={() => setEditingVacancy(null)}
           />
+        )}
+
+        {/* Templates Modal */}
+        {showTemplatesModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+            <div className="bg-white rounded-xl shadow-xl max-w-4xl w-full p-4 sm:p-6 my-auto max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-xl sm:text-2xl font-bold text-slate-900">Listing Templates</h3>
+                <button onClick={() => {
+                  setShowTemplatesModal(false);
+                  setEditingTemplate(null);
+                  setNewTemplate({ name: '', content: '', display_order: 0, is_active: true });
+                }} className="text-slate-400 hover:text-slate-600 p-1">
+                  <X className="w-5 h-5 sm:w-6 sm:h-6" />
+                </button>
+              </div>
+
+              {loadingTemplates ? (
+                <div className="text-center py-8">
+                  <p className="text-slate-600">Loading templates...</p>
+                </div>
+              ) : (
+                <>
+                  {/* Templates List */}
+                  <div className="space-y-4 mb-6">
+                    {templates.length === 0 ? (
+                      <p className="text-slate-600 text-center py-8">No templates yet. Create your first template below.</p>
+                    ) : (
+                      templates.map((template) => (
+                        <div key={template.id} className="border border-slate-200 rounded-lg p-4">
+                          <div className="flex items-start justify-between mb-2">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-1">
+                                <h4 className="font-semibold text-slate-900">{template.name}</h4>
+                                {template.is_active ? (
+                                  <span className="px-2 py-0.5 bg-green-100 text-green-700 text-xs rounded-full">Active</span>
+                                ) : (
+                                  <span className="px-2 py-0.5 bg-slate-100 text-slate-600 text-xs rounded-full">Inactive</span>
+                                )}
+                                <span className="text-xs text-slate-500">Order: {template.display_order}</span>
+                              </div>
+                              <p className="text-sm text-slate-600 whitespace-pre-wrap line-clamp-3">{template.content}</p>
+                            </div>
+                            <div className="flex gap-2 ml-4">
+                              <button
+                                onClick={() => setEditingTemplate({ ...template })}
+                                className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Edit"
+                              >
+                                <Edit className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteTemplate(template.id)}
+                                className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                title="Delete"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {/* Create/Edit Form */}
+                  <div className="border-t border-slate-200 pt-6">
+                    <h4 className="text-lg font-semibold text-slate-900 mb-4">
+                      {editingTemplate ? 'Edit Template' : 'Create New Template'}
+                    </h4>
+                    <div className="space-y-4">
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">
+                          Template Name <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={editingTemplate ? editingTemplate.name : newTemplate.name}
+                          onChange={(e) => {
+                            if (editingTemplate) {
+                              setEditingTemplate({ ...editingTemplate, name: e.target.value });
+                            } else {
+                              setNewTemplate({ ...newTemplate, name: e.target.value });
+                            }
+                          }}
+                          placeholder="e.g., Why Hyro, Benefits"
+                          className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">
+                          Content <span className="text-red-500">*</span>
+                        </label>
+                        <textarea
+                          value={editingTemplate ? editingTemplate.content : newTemplate.content}
+                          onChange={(e) => {
+                            if (editingTemplate) {
+                              setEditingTemplate({ ...editingTemplate, content: e.target.value });
+                            } else {
+                              setNewTemplate({ ...newTemplate, content: e.target.value });
+                            }
+                          }}
+                          rows={6}
+                          placeholder="Enter the template content that will be added to every listing..."
+                          className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-1">
+                            Display Order
+                          </label>
+                          <input
+                            type="number"
+                            value={editingTemplate ? editingTemplate.display_order : newTemplate.display_order}
+                            onChange={(e) => {
+                              const val = parseInt(e.target.value) || 0;
+                              if (editingTemplate) {
+                                setEditingTemplate({ ...editingTemplate, display_order: val });
+                              } else {
+                                setNewTemplate({ ...newTemplate, display_order: val });
+                              }
+                            }}
+                            className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                          />
+                        </div>
+                        <div className="flex items-center pt-6">
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={editingTemplate ? editingTemplate.is_active : newTemplate.is_active}
+                              onChange={(e) => {
+                                if (editingTemplate) {
+                                  setEditingTemplate({ ...editingTemplate, is_active: e.target.checked });
+                                } else {
+                                  setNewTemplate({ ...newTemplate, is_active: e.target.checked });
+                                }
+                              }}
+                              className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                            />
+                            <span className="text-sm text-slate-700">Active</span>
+                          </label>
+                        </div>
+                      </div>
+                      <div className="flex gap-3 pt-4">
+                        {editingTemplate ? (
+                          <>
+                            <button
+                              onClick={() => handleUpdateTemplate(editingTemplate.id)}
+                              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                            >
+                              Update Template
+                            </button>
+                            <button
+                              onClick={() => {
+                                setEditingTemplate(null);
+                                setNewTemplate({ name: '', content: '', display_order: 0, is_active: true });
+                              }}
+                              className="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              onClick={handleCreateTemplate}
+                              disabled={!newTemplate.name || !newTemplate.content}
+                              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              Create Template
+                            </button>
+                            <button
+                              onClick={() => {
+                                setNewTemplate({ name: '', content: '', display_order: 0, is_active: true });
+                              }}
+                              className="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+                            >
+                              Clear
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
         )}
 
         {/* Create Accreditation Modal */}
