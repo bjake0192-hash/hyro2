@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { supabase, Listing } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
 import { useLocale } from "../contexts/LocaleContext";
+import { useVat } from "../contexts/VatContext";
 import { Check, MapPin } from "lucide-react";
 import LocationAutocomplete from "./LocationAutocomplete";
 import MapView from "./MapView";
@@ -21,6 +22,7 @@ export default function Checkout() {
 
   const { user, profile } = useAuth();
   const { currencySymbol } = useLocale();
+  const { vatPreference, calculatePrice, getVatLabel, getVatAmount } = useVat();
 
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
@@ -183,22 +185,37 @@ export default function Checkout() {
     return Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
   };
 
-  // --- Subtotal (VAT-inclusive) ---
+  // --- Subtotal calculation based on VAT preference ---
   const calculateSubtotal = () => {
     if (!listing) return 0;
-    return listing.daily_rate * calculateDays();
+    // Use VAT-adjusted daily rate
+    const dailyRateDisplay = calculatePrice(listing.daily_rate);
+    return dailyRateDisplay * calculateDays();
   };
 
-  // --- Extract VAT from VAT-inclusive price after discount ---
+  // --- Calculate VAT amount ---
   const calculateTax = () => {
-    const totalAfterDiscount = calculateSubtotal() - discountAmount;
-    // Extract VAT: VAT = inclusive_price * (tax_rate / (1 + tax_rate))
-    return totalAfterDiscount * (TAX_RATE / (1 + TAX_RATE));
+    if (!listing) return 0;
+    if (vatPreference === 'excl') {
+      // If showing excl VAT, calculate VAT to add
+      const subtotalExclVat = calculateSubtotal();
+      return subtotalExclVat * TAX_RATE;
+    } else {
+      // If showing incl VAT, extract VAT from inclusive price
+      const totalAfterDiscount = listing.daily_rate * calculateDays() - discountAmount;
+      return totalAfterDiscount * (TAX_RATE / (1 + TAX_RATE));
+    }
   };
 
-  // --- Total (VAT-inclusive, discount already applied) ---
+  // --- Total calculation based on VAT preference ---
   const calculateTotal = () => {
-    return calculateSubtotal() - discountAmount;
+    if (vatPreference === 'excl') {
+      // Excl VAT: subtotal + VAT - discount
+      return calculateSubtotal() + calculateTax() - discountAmount;
+    } else {
+      // Incl VAT: subtotal - discount (VAT already included)
+      return calculateSubtotal() - discountAmount;
+    }
   };
 
   // --- Apply discount code ---
@@ -972,7 +989,7 @@ export default function Checkout() {
                     </div>
                   )}
                   <div className="border-t border-slate-200 pt-2 mt-2 flex justify-between text-lg font-bold">
-                    <span className="text-slate-900">Total (incl. VAT)</span>
+                    <span className="text-slate-900">Total ({getVatLabel()})</span>
                     <span className="text-slate-900">{currencySymbol}{(bookingData.total_amount || 0).toFixed(2)}</span>
                   </div>
                 </div>
@@ -1119,26 +1136,28 @@ export default function Checkout() {
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span>Daily Rate</span>
-              <span>{currencySymbol}{listing.daily_rate.toFixed(2)} <span className="text-xs text-slate-500">incl. VAT</span></span>
+              <span>{currencySymbol}{calculatePrice(listing.daily_rate).toFixed(2)} <span className="text-xs text-slate-500">{getVatLabel()}</span></span>
             </div>
             <div className="flex justify-between text-sm">
               <span>Number of Days</span>
               <span>{calculateDays()}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span>Subtotal (incl. VAT)</span>
+              <span>Subtotal ({getVatLabel()})</span>
               <span>{currencySymbol}{calculateSubtotal().toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span>Discount</span>
               <span>-{currencySymbol}{discountAmount.toFixed(2)}</span>
             </div>
-            <div className="flex justify-between text-sm">
-              <span>VAT (20%)</span>
-              <span>{currencySymbol}{calculateTax().toFixed(2)}</span>
-            </div>
+            {vatPreference === 'excl' && (
+              <div className="flex justify-between text-sm">
+                <span>VAT (20%)</span>
+                <span>{currencySymbol}{calculateTax().toFixed(2)}</span>
+              </div>
+            )}
             <div className="border-t pt-3 flex justify-between font-bold text-lg">
-              <span>Total (incl. VAT)</span>
+              <span>Total ({getVatLabel()})</span>
               <span>{currencySymbol}{calculateTotal().toFixed(2)}</span>
             </div>
           </div>
