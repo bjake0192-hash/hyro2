@@ -1,0 +1,255 @@
+import { useState, useEffect } from 'react';
+import { supabase } from '../lib/supabase';
+import { TrendingUp, Users, Globe, Award, Calendar, ArrowRight, Building2, BarChart3, Target, Mail } from 'lucide-react';
+
+interface InvestorNews {
+  id: string;
+  title: string;
+  content: string;
+  image_url?: string;
+  published_at: string;
+  created_at: string;
+}
+
+export default function InvestorsPage() {
+  const [news, setNews] = useState<InvestorNews[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchNews();
+  }, []);
+
+  const fetchNews = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('investor_news')
+        .select('*')
+        .eq('is_published', true)
+        .order('published_at', { ascending: false })
+        .limit(6);
+
+      if (error) throw error;
+      setNews(data || []);
+    } catch (err) {
+      console.error('Error fetching investor news:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-GB', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
+      {/* Hero Section */}
+      <section className="relative bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900 text-white py-20 md:py-32 overflow-hidden">
+        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1920&h=1080&fit=crop')] opacity-20 bg-cover bg-center"></div>
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-900/90 via-indigo-900/90 to-purple-900/90"></div>
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl">
+            <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
+              Invest in the Future of Equipment Sharing
+            </h1>
+            <p className="text-xl md:text-2xl text-blue-100 mb-8">
+              Join us in revolutionizing how businesses access and share equipment across industries
+            </p>
+            <div className="flex flex-wrap gap-4">
+              <a
+                href="#contact"
+                className="px-8 py-4 bg-white text-blue-900 rounded-lg font-semibold hover:bg-blue-50 transition-colors flex items-center gap-2"
+              >
+                Get in Touch
+                <ArrowRight className="w-5 h-5" />
+              </a>
+              <a
+                href="#overview"
+                className="px-8 py-4 border-2 border-white text-white rounded-lg font-semibold hover:bg-white/10 transition-colors"
+              >
+                Learn More
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Stats Section */}
+      <section className="py-16 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+            <div className="text-center">
+              <div className="text-4xl md:text-5xl font-bold text-blue-600 mb-2">£2M+</div>
+              <div className="text-slate-600 font-medium">Equipment Value</div>
+            </div>
+            <div className="text-center">
+              <div className="text-4xl md:text-5xl font-bold text-blue-600 mb-2">500+</div>
+              <div className="text-slate-600 font-medium">Active Users</div>
+            </div>
+            <div className="text-center">
+              <div className="text-4xl md:text-5xl font-bold text-blue-600 mb-2">50+</div>
+              <div className="text-slate-600 font-medium">Vendors</div>
+            </div>
+            <div className="text-center">
+              <div className="text-4xl md:text-5xl font-bold text-blue-600 mb-2">95%</div>
+              <div className="text-slate-600 font-medium">Satisfaction Rate</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Overview Section */}
+      <section id="overview" className="py-20 bg-slate-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">Why Invest in Hyro</h2>
+            <p className="text-xl text-slate-600 max-w-3xl mx-auto">
+              We're building the leading platform for equipment sharing, connecting businesses and creating value across industries
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            <div className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow">
+              <div className="w-16 h-16 bg-blue-100 rounded-xl flex items-center justify-center mb-6">
+                <TrendingUp className="w-8 h-8 text-blue-600" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">Rapid Growth</h3>
+              <p className="text-slate-600">
+                Experiencing consistent month-over-month growth with expanding user base and increasing transaction volume
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow">
+              <div className="w-16 h-16 bg-indigo-100 rounded-xl flex items-center justify-center mb-6">
+                <Globe className="w-8 h-8 text-indigo-600" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">Market Opportunity</h3>
+              <p className="text-slate-600">
+                Tapping into a multi-billion pound equipment rental market with significant potential for digital transformation
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow">
+              <div className="w-16 h-16 bg-purple-100 rounded-xl flex items-center justify-center mb-6">
+                <Users className="w-8 h-8 text-purple-600" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">Strong Team</h3>
+              <p className="text-slate-600">
+                Led by experienced entrepreneurs and industry experts with deep knowledge of both technology and equipment markets
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow">
+              <div className="w-16 h-16 bg-teal-100 rounded-xl flex items-center justify-center mb-6">
+                <BarChart3 className="w-8 h-8 text-teal-600" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">Proven Model</h3>
+              <p className="text-slate-600">
+                Revenue-generating platform with clear monetization strategy and scalable business model
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow">
+              <div className="w-16 h-16 bg-cyan-100 rounded-xl flex items-center justify-center mb-6">
+                <Target className="w-8 h-8 text-cyan-600" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">Clear Vision</h3>
+              <p className="text-slate-600">
+                Ambitious roadmap for expansion into new markets and verticals with strong competitive positioning
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow">
+              <div className="w-16 h-16 bg-pink-100 rounded-xl flex items-center justify-center mb-6">
+                <Award className="w-8 h-8 text-pink-600" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">Innovation</h3>
+              <p className="text-slate-600">
+                Cutting-edge technology platform with AI-powered features and seamless user experience
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Latest News Section */}
+      <section className="py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">Latest News</h2>
+            <p className="text-xl text-slate-600 max-w-3xl mx-auto">
+              Stay updated with our latest developments, milestones, and company news
+            </p>
+          </div>
+
+          {loading ? (
+            <div className="text-center py-12">
+              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            </div>
+          ) : news.length > 0 ? (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {news.map((item) => (
+                <article
+                  key={item.id}
+                  className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow border border-slate-200"
+                >
+                  {item.image_url && (
+                    <div className="h-48 overflow-hidden">
+                      <img
+                        src={item.image_url}
+                        alt={item.title}
+                        className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
+                  )}
+                  <div className="p-6">
+                    <div className="flex items-center gap-2 text-sm text-slate-500 mb-3">
+                      <Calendar className="w-4 h-4" />
+                      <span>{formatDate(item.published_at || item.created_at)}</span>
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-900 mb-3 line-clamp-2">{item.title}</h3>
+                    <p className="text-slate-600 line-clamp-3 mb-4">{item.content}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-12 bg-slate-50 rounded-2xl">
+              <Building2 className="w-16 h-16 text-slate-400 mx-auto mb-4" />
+              <p className="text-slate-600 text-lg">No news available at this time</p>
+              <p className="text-slate-500 text-sm mt-2">Check back soon for updates</p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Contact Section */}
+      <section id="contact" className="py-20 bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900 text-white">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h2 className="text-3xl md:text-4xl font-bold mb-6">Interested in Investing?</h2>
+          <p className="text-xl text-blue-100 mb-8">
+            We'd love to discuss how you can be part of Hyro's growth story
+          </p>
+          <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-8 border border-white/20">
+            <div className="space-y-4 text-left">
+              <div className="flex items-start gap-4">
+                <Mail className="w-6 h-6 text-blue-300 flex-shrink-0 mt-1" />
+                <div>
+                  <h3 className="font-semibold mb-1">Email</h3>
+                  <a href="mailto:investors@usehyro.com" className="text-blue-200 hover:text-white transition-colors">
+                    investors@usehyro.com
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
