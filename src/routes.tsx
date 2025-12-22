@@ -1,6 +1,6 @@
 // src/router.tsx
 import React from "react";
-import { createBrowserRouter, useNavigate, useParams } from "react-router-dom";
+import { createBrowserRouter, useNavigate, useParams, Navigate } from "react-router-dom";
 
 // Layouts
 import AppLayout from "./layouts/AppLayout";
@@ -151,6 +151,13 @@ function CreateListingModalWrapper() {
 }
 
 /* ------------------------------
+   COUNTRY CODE REDIRECT COMPONENT
+------------------------------- */
+function CountryCodeRedirect() {
+  return <Navigate to="/" replace />;
+}
+
+/* ------------------------------
    FINAL ROUTER
 ------------------------------- */
 export const router = createBrowserRouter([
@@ -186,6 +193,10 @@ export const router = createBrowserRouter([
       // Investors & Team
       { path: "investors", element: <InvestorsPage /> },
       { path: "hyro-team", element: <HyroTeamLoginPage /> },
+
+      // Country code redirects - catch any 2-letter paths that look like country codes
+      // This must come before the catch-all "*" route
+      { path: ":countryCode", element: <CountryCodeRedirect /> },
 
       { path: "*", element: <NotFound /> },
     ],
