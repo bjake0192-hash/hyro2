@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Users, DollarSign, ShoppingCart, UserPlus, Search, Edit, Trash2, Save, X, TrendingUp, Calendar, Tag, Activity, Shield, Flag, MessageSquare, BarChart3, Settings, Building2, Wrench, Briefcase, FileText, Mail, Phone, Award, CheckCircle, XCircle, Eye, Package, Share2, LayoutTemplate } from 'lucide-react';
+import { Users, DollarSign, ShoppingCart, UserPlus, Search, Edit, Trash2, Save, X, TrendingUp, Calendar, Tag, Activity, Shield, Flag, MessageSquare, BarChart3, Settings, Building2, Wrench, Briefcase, FileText, Mail, Phone, Award, CheckCircle, XCircle, Eye, Package, Share2, LayoutTemplate, Star, HelpCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import DiscountCodeManager from './DiscountCodeManager';
@@ -96,7 +96,7 @@ type Vacancy = {
 
 export default function AdminCRM({ onNavigate }: AdminCRMProps) {
   const { user, profile } = useAuth();
-  const [activeTab, setActiveTab] = useState<'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings' | 'social-media' | 'investor-news'>('monitoring');
+  const [activeTab, setActiveTab] = useState<'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings' | 'social-media' | 'investor-news' | 'testimonials' | 'faqs'>('monitoring');
   const [users, setUsers] = useState<User[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [financialStats, setFinancialStats] = useState<FinancialStats | null>(null);
@@ -168,6 +168,30 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
     is_active: true,
   });
 
+  // Testimonials state
+  const [testimonials, setTestimonials] = useState<any[]>([]);
+  const [loadingTestimonials, setLoadingTestimonials] = useState(false);
+  const [editingTestimonial, setEditingTestimonial] = useState<any>(null);
+  const [newTestimonial, setNewTestimonial] = useState({
+    name: '',
+    role: '',
+    message: '',
+    avatar: '',
+    display_order: 0,
+    is_active: true,
+  });
+
+  // FAQs state
+  const [faqs, setFaqs] = useState<any[]>([]);
+  const [loadingFaqs, setLoadingFaqs] = useState(false);
+  const [editingFaq, setEditingFaq] = useState<any>(null);
+  const [newFaq, setNewFaq] = useState({
+    question: '',
+    answer: '',
+    display_order: 0,
+    is_active: true,
+  });
+
   // Pending approvals state
   const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
   const [viewingApproval, setViewingApproval] = useState<any>(null);
@@ -211,6 +235,12 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
       }
       if (activeTab === 'vacancies') {
         fetchTemplates();
+      }
+      if (activeTab === 'testimonials') {
+        fetchTestimonials();
+      }
+      if (activeTab === 'faqs') {
+        fetchFaqs();
       }
     }
   }, [user, profile, activeTab]);
@@ -525,6 +555,168 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
     } catch (err: any) {
       console.error('Error deleting template:', err);
       alert(`Failed to delete template: ${err.message}`);
+    }
+  };
+
+  const fetchTestimonials = async () => {
+    setLoadingTestimonials(true);
+    try {
+      const { data, error } = await supabase
+        .from('testimonials')
+        .select('*')
+        .order('display_order', { ascending: true });
+
+      if (error) throw error;
+      setTestimonials(data || []);
+    } catch (err: any) {
+      console.error('Error fetching testimonials:', err);
+      alert('Failed to fetch testimonials');
+    } finally {
+      setLoadingTestimonials(false);
+    }
+  };
+
+  const handleCreateTestimonial = async () => {
+    try {
+      const { error } = await supabase
+        .from('testimonials')
+        .insert({
+          name: newTestimonial.name,
+          role: newTestimonial.role,
+          message: newTestimonial.message,
+          avatar: newTestimonial.avatar || null,
+          display_order: newTestimonial.display_order,
+          is_active: newTestimonial.is_active,
+          created_by: user?.id,
+        });
+
+      if (error) throw error;
+      await fetchTestimonials();
+      setNewTestimonial({ name: '', role: '', message: '', avatar: '', display_order: 0, is_active: true });
+      alert('Testimonial created successfully!');
+    } catch (err: any) {
+      console.error('Error creating testimonial:', err);
+      alert(`Failed to create testimonial: ${err.message}`);
+    }
+  };
+
+  const handleUpdateTestimonial = async (testimonialId: string) => {
+    try {
+      const { error } = await supabase
+        .from('testimonials')
+        .update({
+          name: editingTestimonial.name,
+          role: editingTestimonial.role,
+          message: editingTestimonial.message,
+          avatar: editingTestimonial.avatar || null,
+          display_order: editingTestimonial.display_order,
+          is_active: editingTestimonial.is_active,
+        })
+        .eq('id', testimonialId);
+
+      if (error) throw error;
+      await fetchTestimonials();
+      setEditingTestimonial(null);
+      alert('Testimonial updated successfully!');
+    } catch (err: any) {
+      console.error('Error updating testimonial:', err);
+      alert(`Failed to update testimonial: ${err.message}`);
+    }
+  };
+
+  const handleDeleteTestimonial = async (testimonialId: string) => {
+    if (!confirm('Are you sure you want to delete this testimonial?')) return;
+    try {
+      const { error } = await supabase
+        .from('testimonials')
+        .delete()
+        .eq('id', testimonialId);
+
+      if (error) throw error;
+      await fetchTestimonials();
+      alert('Testimonial deleted successfully!');
+    } catch (err: any) {
+      console.error('Error deleting testimonial:', err);
+      alert(`Failed to delete testimonial: ${err.message}`);
+    }
+  };
+
+  const fetchFaqs = async () => {
+    setLoadingFaqs(true);
+    try {
+      const { data, error } = await supabase
+        .from('faq')
+        .select('*')
+        .order('display_order', { ascending: true });
+
+      if (error) throw error;
+      setFaqs(data || []);
+    } catch (err: any) {
+      console.error('Error fetching FAQs:', err);
+      alert('Failed to fetch FAQs');
+    } finally {
+      setLoadingFaqs(false);
+    }
+  };
+
+  const handleCreateFaq = async () => {
+    try {
+      const { error } = await supabase
+        .from('faq')
+        .insert({
+          question: newFaq.question,
+          answer: newFaq.answer,
+          display_order: newFaq.display_order,
+          is_active: newFaq.is_active,
+          created_by: user?.id,
+        });
+
+      if (error) throw error;
+      await fetchFaqs();
+      setNewFaq({ question: '', answer: '', display_order: 0, is_active: true });
+      alert('FAQ created successfully!');
+    } catch (err: any) {
+      console.error('Error creating FAQ:', err);
+      alert(`Failed to create FAQ: ${err.message}`);
+    }
+  };
+
+  const handleUpdateFaq = async (faqId: string) => {
+    try {
+      const { error } = await supabase
+        .from('faq')
+        .update({
+          question: editingFaq.question,
+          answer: editingFaq.answer,
+          display_order: editingFaq.display_order,
+          is_active: editingFaq.is_active,
+        })
+        .eq('id', faqId);
+
+      if (error) throw error;
+      await fetchFaqs();
+      setEditingFaq(null);
+      alert('FAQ updated successfully!');
+    } catch (err: any) {
+      console.error('Error updating FAQ:', err);
+      alert(`Failed to update FAQ: ${err.message}`);
+    }
+  };
+
+  const handleDeleteFaq = async (faqId: string) => {
+    if (!confirm('Are you sure you want to delete this FAQ?')) return;
+    try {
+      const { error } = await supabase
+        .from('faq')
+        .delete()
+        .eq('id', faqId);
+
+      if (error) throw error;
+      await fetchFaqs();
+      alert('FAQ deleted successfully!');
+    } catch (err: any) {
+      console.error('Error deleting FAQ:', err);
+      alert(`Failed to delete FAQ: ${err.message}`);
     }
   };
 
@@ -1294,6 +1486,8 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
             <TabButton icon={<Package className="w-4 h-4" />} label="Listings" tab="listings" activeTab={activeTab} onClick={setActiveTab} />
             <TabButton icon={<Share2 className="w-4 h-4" />} label="Social Media" tab="social-media" activeTab={activeTab} onClick={setActiveTab} />
             <TabButton icon={<TrendingUp className="w-4 h-4" />} label="Investor News" tab="investor-news" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<Star className="w-4 h-4" />} label="Testimonials" tab="testimonials" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<HelpCircle className="w-4 h-4" />} label="FAQs" tab="faqs" activeTab={activeTab} onClick={setActiveTab} />
           </div>
         </div>
 
@@ -2513,6 +2707,427 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                     </div>
                   )}
                 </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'testimonials' && (
+          <div>
+            <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900">Testimonials Management</h2>
+                <button
+                  onClick={() => {
+                    setEditingTestimonial(null);
+                    setNewTestimonial({ name: '', role: '', message: '', avatar: '', display_order: 0, is_active: true });
+                  }}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center gap-2"
+                >
+                  <Star className="w-4 h-4" />
+                  <span>Create Testimonial</span>
+                </button>
+              </div>
+            </div>
+
+            {loadingTestimonials ? (
+              <div className="text-center py-8">
+                <p className="text-slate-600">Loading testimonials...</p>
+              </div>
+            ) : (
+              <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+                {editingTestimonial ? (
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-bold text-slate-900">Edit Testimonial</h3>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Name <span className="text-red-500">*</span></label>
+                      <input
+                        type="text"
+                        value={editingTestimonial.name}
+                        onChange={(e) => setEditingTestimonial({ ...editingTestimonial, name: e.target.value })}
+                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Role <span className="text-red-500">*</span></label>
+                      <input
+                        type="text"
+                        value={editingTestimonial.role}
+                        onChange={(e) => setEditingTestimonial({ ...editingTestimonial, role: e.target.value })}
+                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Message <span className="text-red-500">*</span></label>
+                      <textarea
+                        value={editingTestimonial.message}
+                        onChange={(e) => setEditingTestimonial({ ...editingTestimonial, message: e.target.value })}
+                        rows={4}
+                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Avatar URL</label>
+                      <input
+                        type="url"
+                        value={editingTestimonial.avatar || ''}
+                        onChange={(e) => setEditingTestimonial({ ...editingTestimonial, avatar: e.target.value })}
+                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                        placeholder="https://example.com/avatar.jpg"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Display Order</label>
+                        <input
+                          type="number"
+                          value={editingTestimonial.display_order}
+                          onChange={(e) => setEditingTestimonial({ ...editingTestimonial, display_order: parseInt(e.target.value) || 0 })}
+                          className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                        />
+                      </div>
+                      <div className="flex items-center pt-6">
+                        <label className="flex items-center">
+                          <input
+                            type="checkbox"
+                            checked={editingTestimonial.is_active}
+                            onChange={(e) => setEditingTestimonial({ ...editingTestimonial, is_active: e.target.checked })}
+                            className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                          />
+                          <span className="ml-2 text-sm text-slate-700">Active</span>
+                        </label>
+                      </div>
+                    </div>
+                    <div className="flex gap-3">
+                      <button
+                        onClick={() => handleUpdateTestimonial(editingTestimonial.id)}
+                        className="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+                      >
+                        Update Testimonial
+                      </button>
+                      <button
+                        onClick={() => setEditingTestimonial(null)}
+                        className="px-6 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="space-y-4 mb-6">
+                      <h3 className="text-lg font-bold text-slate-900">Create New Testimonial</h3>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Name <span className="text-red-500">*</span></label>
+                        <input
+                          type="text"
+                          value={newTestimonial.name}
+                          onChange={(e) => setNewTestimonial({ ...newTestimonial, name: e.target.value })}
+                          className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Role <span className="text-red-500">*</span></label>
+                        <input
+                          type="text"
+                          value={newTestimonial.role}
+                          onChange={(e) => setNewTestimonial({ ...newTestimonial, role: e.target.value })}
+                          className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Message <span className="text-red-500">*</span></label>
+                        <textarea
+                          value={newTestimonial.message}
+                          onChange={(e) => setNewTestimonial({ ...newTestimonial, message: e.target.value })}
+                          rows={4}
+                          className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Avatar URL</label>
+                        <input
+                          type="url"
+                          value={newTestimonial.avatar}
+                          onChange={(e) => setNewTestimonial({ ...newTestimonial, avatar: e.target.value })}
+                          className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                          placeholder="https://example.com/avatar.jpg"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-1">Display Order</label>
+                          <input
+                            type="number"
+                            value={newTestimonial.display_order}
+                            onChange={(e) => setNewTestimonial({ ...newTestimonial, display_order: parseInt(e.target.value) || 0 })}
+                            className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                          />
+                        </div>
+                        <div className="flex items-center pt-6">
+                          <label className="flex items-center">
+                            <input
+                              type="checkbox"
+                              checked={newTestimonial.is_active}
+                              onChange={(e) => setNewTestimonial({ ...newTestimonial, is_active: e.target.checked })}
+                              className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                            />
+                            <span className="ml-2 text-sm text-slate-700">Active</span>
+                          </label>
+                        </div>
+                      </div>
+                      <div className="flex gap-3">
+                        <button
+                          onClick={handleCreateTestimonial}
+                          disabled={!newTestimonial.name || !newTestimonial.role || !newTestimonial.message}
+                          className="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50"
+                        >
+                          Create Testimonial
+                        </button>
+                        <button
+                          onClick={() => setNewTestimonial({ name: '', role: '', message: '', avatar: '', display_order: 0, is_active: true })}
+                          className="px-6 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-slate-200 pt-6">
+                      <h3 className="text-lg font-bold text-slate-900 mb-4">Existing Testimonials</h3>
+                      {testimonials.length === 0 ? (
+                        <p className="text-slate-600 text-center py-8">No testimonials yet. Create your first one above!</p>
+                      ) : (
+                        <div className="space-y-4">
+                          {testimonials.map((testimonial) => (
+                            <div key={testimonial.id} className="border border-slate-200 rounded-lg p-4">
+                              <div className="flex items-start justify-between mb-2">
+                                <div className="flex-1">
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <h4 className="font-semibold text-slate-900">{testimonial.name}</h4>
+                                    <span className="text-sm text-slate-600">({testimonial.role})</span>
+                                    {testimonial.is_active ? (
+                                      <span className="px-2 py-0.5 bg-green-100 text-green-700 text-xs rounded-full">Active</span>
+                                    ) : (
+                                      <span className="px-2 py-0.5 bg-slate-100 text-slate-600 text-xs rounded-full">Inactive</span>
+                                    )}
+                                    <span className="text-xs text-slate-500">Order: {testimonial.display_order}</span>
+                                  </div>
+                                  <p className="text-sm text-slate-700 line-clamp-2">"{testimonial.message}"</p>
+                                </div>
+                                <div className="flex gap-2 ml-4">
+                                  <button
+                                    onClick={() => setEditingTestimonial({ ...testimonial })}
+                                    className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                  >
+                                    <Edit className="w-4 h-4" />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteTestimonial(testimonial.id)}
+                                    className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'faqs' && (
+          <div>
+            <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900">FAQs Management</h2>
+                <button
+                  onClick={() => {
+                    setEditingFaq(null);
+                    setNewFaq({ question: '', answer: '', display_order: 0, is_active: true });
+                  }}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center gap-2"
+                >
+                  <HelpCircle className="w-4 h-4" />
+                  <span>Create FAQ</span>
+                </button>
+              </div>
+            </div>
+
+            {loadingFaqs ? (
+              <div className="text-center py-8">
+                <p className="text-slate-600">Loading FAQs...</p>
+              </div>
+            ) : (
+              <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+                {editingFaq ? (
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-bold text-slate-900">Edit FAQ</h3>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Question <span className="text-red-500">*</span></label>
+                      <input
+                        type="text"
+                        value={editingFaq.question}
+                        onChange={(e) => setEditingFaq({ ...editingFaq, question: e.target.value })}
+                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Answer <span className="text-red-500">*</span></label>
+                      <textarea
+                        value={editingFaq.answer}
+                        onChange={(e) => setEditingFaq({ ...editingFaq, answer: e.target.value })}
+                        rows={6}
+                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Display Order</label>
+                        <input
+                          type="number"
+                          value={editingFaq.display_order}
+                          onChange={(e) => setEditingFaq({ ...editingFaq, display_order: parseInt(e.target.value) || 0 })}
+                          className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                        />
+                      </div>
+                      <div className="flex items-center pt-6">
+                        <label className="flex items-center">
+                          <input
+                            type="checkbox"
+                            checked={editingFaq.is_active}
+                            onChange={(e) => setEditingFaq({ ...editingFaq, is_active: e.target.checked })}
+                            className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                          />
+                          <span className="ml-2 text-sm text-slate-700">Active</span>
+                        </label>
+                      </div>
+                    </div>
+                    <div className="flex gap-3">
+                      <button
+                        onClick={() => handleUpdateFaq(editingFaq.id)}
+                        className="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+                      >
+                        Update FAQ
+                      </button>
+                      <button
+                        onClick={() => setEditingFaq(null)}
+                        className="px-6 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="space-y-4 mb-6">
+                      <h3 className="text-lg font-bold text-slate-900">Create New FAQ</h3>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Question <span className="text-red-500">*</span></label>
+                        <input
+                          type="text"
+                          value={newFaq.question}
+                          onChange={(e) => setNewFaq({ ...newFaq, question: e.target.value })}
+                          className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Answer <span className="text-red-500">*</span></label>
+                        <textarea
+                          value={newFaq.answer}
+                          onChange={(e) => setNewFaq({ ...newFaq, answer: e.target.value })}
+                          rows={6}
+                          className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-1">Display Order</label>
+                          <input
+                            type="number"
+                            value={newFaq.display_order}
+                            onChange={(e) => setNewFaq({ ...newFaq, display_order: parseInt(e.target.value) || 0 })}
+                            className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                          />
+                        </div>
+                        <div className="flex items-center pt-6">
+                          <label className="flex items-center">
+                            <input
+                              type="checkbox"
+                              checked={newFaq.is_active}
+                              onChange={(e) => setNewFaq({ ...newFaq, is_active: e.target.checked })}
+                              className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                            />
+                            <span className="ml-2 text-sm text-slate-700">Active</span>
+                          </label>
+                        </div>
+                      </div>
+                      <div className="flex gap-3">
+                        <button
+                          onClick={handleCreateFaq}
+                          disabled={!newFaq.question || !newFaq.answer}
+                          className="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50"
+                        >
+                          Create FAQ
+                        </button>
+                        <button
+                          onClick={() => setNewFaq({ question: '', answer: '', display_order: 0, is_active: true })}
+                          className="px-6 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-slate-200 pt-6">
+                      <h3 className="text-lg font-bold text-slate-900 mb-4">Existing FAQs</h3>
+                      {faqs.length === 0 ? (
+                        <p className="text-slate-600 text-center py-8">No FAQs yet. Create your first one above!</p>
+                      ) : (
+                        <div className="space-y-4">
+                          {faqs.map((faq) => (
+                            <div key={faq.id} className="border border-slate-200 rounded-lg p-4">
+                              <div className="flex items-start justify-between mb-2">
+                                <div className="flex-1">
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <h4 className="font-semibold text-slate-900">{faq.question}</h4>
+                                    {faq.is_active ? (
+                                      <span className="px-2 py-0.5 bg-green-100 text-green-700 text-xs rounded-full">Active</span>
+                                    ) : (
+                                      <span className="px-2 py-0.5 bg-slate-100 text-slate-600 text-xs rounded-full">Inactive</span>
+                                    )}
+                                    <span className="text-xs text-slate-500">Order: {faq.display_order}</span>
+                                  </div>
+                                  <p className="text-sm text-slate-700 line-clamp-2">{faq.answer}</p>
+                                </div>
+                                <div className="flex gap-2 ml-4">
+                                  <button
+                                    onClick={() => setEditingFaq({ ...faq })}
+                                    className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                  >
+                                    <Edit className="w-4 h-4" />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteFaq(faq.id)}
+                                    className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>
