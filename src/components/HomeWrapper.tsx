@@ -461,12 +461,13 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
   const scrollPositionRef = useRef(0);
   const isUserScrollingRef = useRef(false);
   const [isPaused, setIsPaused] = useState(false);
+  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!scrollContainerRef.current || !items.length) return;
 
     const container = scrollContainerRef.current;
-    const scrollSpeed = 2.0; // Pixels per frame (reduced for smoother scrolling)
+    const scrollSpeed = 0.5; // Pixels per second (slower = smoother)
     let rafId: number | null = null;
     let lastTime = performance.now();
     
@@ -478,7 +479,7 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
         // Reset flag after a delay
         setTimeout(() => {
           isUserScrollingRef.current = false;
-        }, 200);
+        }, 300);
       }
     };
     
@@ -511,8 +512,8 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
       }
       
       // Use delta time for consistent speed regardless of frame rate
-      const deltaTime = currentTime - lastTime;
-      const deltaScroll = (scrollSpeed * deltaTime) / 16.67; // Normalize to 60fps
+      const deltaTime = Math.min(currentTime - lastTime, 100); // Cap delta time to prevent jumps
+      const deltaScroll = (scrollSpeed * deltaTime) / 1000; // Convert to pixels per millisecond
       
       scrollPositionRef.current += deltaScroll;
       
@@ -528,11 +529,8 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
         scrollPositionRef.current = maxScroll;
       }
       
-      // Use smooth scrolling for better performance
-      container.scrollTo({
-        left: scrollPositionRef.current,
-        behavior: 'auto' // Use 'auto' for smooth but not janky scrolling
-      });
+      // Direct assignment for smoother scrolling (no CSS transitions interfering)
+      container.scrollLeft = scrollPositionRef.current;
       
       lastTime = currentTime;
       rafId = requestAnimationFrame(scroll);
@@ -596,6 +594,9 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
       resizeObserver.disconnect();
       container.removeEventListener('scroll', handleScroll);
       clearTimeout(timeoutId);
+      if (hoverTimeoutRef.current) {
+        clearTimeout(hoverTimeoutRef.current);
+      }
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
       }
@@ -610,6 +611,21 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
   // Duplicate items multiple times for seamless infinite scroll
   const duplicatedItems = [...items, ...items, ...items];
 
+  const handleCardMouseEnter = () => {
+    setIsPaused(true);
+    // Clear any existing timeout
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current);
+    }
+  };
+
+  const handleCardMouseLeave = () => {
+    // Resume scrolling after a short delay when mouse leaves card
+    hoverTimeoutRef.current = setTimeout(() => {
+      setIsPaused(false);
+    }, 100);
+  };
+
   return (
     <div className="relative w-full px-4 sm:px-6 lg:px-8">
       <div
@@ -620,8 +636,6 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
           msOverflowStyle: 'none',
           WebkitOverflowScrolling: 'touch',
         }}
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
       >
         {duplicatedItems.map((item, idx) => (
           <div
@@ -632,6 +646,8 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
                 navigateTo(String(item.id));
               }
             }}
+            onMouseEnter={handleCardMouseEnter}
+            onMouseLeave={handleCardMouseLeave}
           >
             <div className="group bg-white rounded-xl border-2 border-teal-100 shadow-lg hover:shadow-2xl hover:shadow-teal-200 cursor-pointer overflow-hidden transition-all transform hover:-translate-y-2">
               <div className="relative h-48 overflow-hidden bg-slate-100">
