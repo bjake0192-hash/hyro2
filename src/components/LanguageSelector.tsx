@@ -31,14 +31,14 @@ export default function LanguageSelector() {
   const currentLanguageName = availableLanguages.find(l => l.code === language)?.name || 'English';
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative flex-shrink-0" ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center space-x-2 px-3 py-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+        className="flex items-center space-x-1.5 sm:space-x-2 px-2 sm:px-3 py-1.5 sm:py-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
         title="Change Language"
       >
-        <Languages className="w-5 h-5" />
-        <span className="text-sm font-medium hidden lg:inline">{currentLanguageName}</span>
+        <Languages className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+        <span className="text-xs sm:text-sm font-medium hidden lg:inline whitespace-nowrap">{currentLanguageName}</span>
       </button>
 
       {isOpen && (
