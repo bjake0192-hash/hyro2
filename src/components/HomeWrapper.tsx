@@ -462,22 +462,29 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
     if (!scrollContainerRef.current || !items.length) return;
 
     const scrollSpeed = 0.5; // Pixels per frame (slower = smoother)
+    let rafId: number | null = null;
     
     const scroll = () => {
       const container = scrollContainerRef.current;
-      if (!container) return;
+      if (!container) {
+        rafId = null;
+        animationFrameRef.current = null;
+        return;
+      }
       
       if (isPaused) {
-        animationFrameRef.current = requestAnimationFrame(scroll);
+        rafId = requestAnimationFrame(scroll);
+        animationFrameRef.current = rafId;
         return;
       }
 
       scrollPositionRef.current += scrollSpeed;
       const maxScroll = container.scrollWidth - container.clientWidth;
       
-      // Wait for container to be ready
-      if (maxScroll <= 0 || container.scrollWidth === 0) {
-        animationFrameRef.current = requestAnimationFrame(scroll);
+      // Wait for container to be ready - check both dimensions
+      if (maxScroll <= 0 || container.scrollWidth === 0 || container.clientWidth === 0) {
+        rafId = requestAnimationFrame(scroll);
+        animationFrameRef.current = rafId;
         return;
       }
       
@@ -488,25 +495,48 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
       
       // Apply scroll
       container.scrollLeft = scrollPositionRef.current;
-      animationFrameRef.current = requestAnimationFrame(scroll);
+      rafId = requestAnimationFrame(scroll);
+      animationFrameRef.current = rafId;
     };
 
     // Start scrolling after DOM is ready - use a longer delay to ensure layout is complete
     const timeoutId = setTimeout(() => {
       const container = scrollContainerRef.current;
       if (container) {
-        // Force a layout recalculation
-        container.offsetHeight;
+        // Force a layout recalculation by accessing offset properties
+        void container.offsetHeight;
+        void container.scrollWidth;
+        void container.clientWidth;
+        
+        // Debug: Log container dimensions to help troubleshoot
+        const maxScroll = container.scrollWidth - container.clientWidth;
+        console.log('Desktop Carousel Debug:', {
+          scrollWidth: container.scrollWidth,
+          clientWidth: container.clientWidth,
+          maxScroll: maxScroll,
+          itemsCount: items.length,
+          canScroll: maxScroll > 0
+        });
+        
         // Initialize scroll position
         scrollPositionRef.current = 0;
         container.scrollLeft = 0;
-        // Start animation
-        animationFrameRef.current = requestAnimationFrame(scroll);
+        
+        // Only start animation if container is actually scrollable
+        if (maxScroll > 0) {
+          rafId = requestAnimationFrame(scroll);
+          animationFrameRef.current = rafId;
+        } else {
+          console.warn('Carousel container is not scrollable - check container dimensions');
+        }
       }
-    }, 800);
+    }, 1000);
 
     return () => {
       clearTimeout(timeoutId);
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+      }
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);
       }
@@ -520,15 +550,18 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
   return (
     <div 
-      className="relative w-full"
+      className="relative w-full overflow-hidden"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
       <div
         ref={scrollContainerRef}
-        className="flex gap-6 overflow-x-auto"
+        className="flex gap-6 scrollbar-hide"
         style={{ 
           width: 'max-content',
+          minWidth: '100%',
+          overflowX: 'auto',
+          overflowY: 'hidden',
           scrollbarWidth: 'none',
           msOverflowStyle: 'none',
           WebkitOverflowScrolling: 'touch',
@@ -1962,19 +1995,21 @@ export default function HomeWrapper(): JSX.Element {
           </div>
         </div>
         {/* Desktop Auto-scroll Carousel - Full width to allow overflow */}
-        <div className="hidden md:block w-screen relative left-1/2 -translate-x-1/2 overflow-x-hidden px-4">
-          {recentlyAdded && recentlyAdded.length ? (
-            <DesktopRecentlyAddedCarousel
-              items={recentlyAdded}
-              navigateTo={(id) => navigate(`/listings/${id}`)}
-            />
-          ) : (
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="bg-white rounded-xl border p-6 shadow-sm text-center">
-                <p className="text-slate-600 font-medium">No listings available yet</p>
+        <div className="hidden md:block w-screen relative left-1/2 -translate-x-1/2 overflow-x-hidden">
+          <div className="px-4">
+            {recentlyAdded && recentlyAdded.length ? (
+              <DesktopRecentlyAddedCarousel
+                items={recentlyAdded}
+                navigateTo={(id) => navigate(`/listings/${id}`)}
+              />
+            ) : (
+              <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="bg-white rounded-xl border p-6 shadow-sm text-center">
+                  <p className="text-slate-600 font-medium">No listings available yet</p>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </section>
 
