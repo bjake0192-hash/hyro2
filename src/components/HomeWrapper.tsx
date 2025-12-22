@@ -461,12 +461,12 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
   useEffect(() => {
     if (!scrollContainerRef.current || !items.length) return;
 
-    const container = scrollContainerRef.current;
-    const cardWidth = 320; // Fixed width for each card
-    const gap = 24; // Gap between cards
     const scrollSpeed = 0.5; // Pixels per frame (slower = smoother)
     
     const scroll = () => {
+      if (!scrollContainerRef.current) return;
+      const container = scrollContainerRef.current;
+      
       if (isPaused) {
         animationFrameRef.current = requestAnimationFrame(scroll);
         return;
@@ -474,6 +474,12 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
       scrollPositionRef.current += scrollSpeed;
       const maxScroll = container.scrollWidth - container.clientWidth;
+      
+      if (maxScroll <= 0) {
+        // Container not ready yet, try again
+        animationFrameRef.current = requestAnimationFrame(scroll);
+        return;
+      }
       
       if (scrollPositionRef.current >= maxScroll) {
         // Reset to start for infinite scroll
@@ -484,9 +490,15 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
       animationFrameRef.current = requestAnimationFrame(scroll);
     };
 
-    animationFrameRef.current = requestAnimationFrame(scroll);
+    // Start scrolling after a brief delay to ensure DOM is ready
+    const timeoutId = setTimeout(() => {
+      if (scrollContainerRef.current) {
+        animationFrameRef.current = requestAnimationFrame(scroll);
+      }
+    }, 300);
 
     return () => {
+      clearTimeout(timeoutId);
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);
       }
@@ -500,7 +512,7 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
   return (
     <div 
-      className="relative w-full"
+      className="relative w-full overflow-hidden"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -508,8 +520,11 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
         ref={scrollContainerRef}
         className="flex gap-6"
         style={{ 
-          scrollBehavior: 'auto',
           width: 'max-content',
+          overflowX: 'auto',
+          scrollbarWidth: 'none',
+          msOverflowStyle: 'none',
+          WebkitOverflowScrolling: 'touch',
         }}
       >
         {duplicatedItems.slice(0, 20).map((item, idx) => (
@@ -1888,7 +1903,7 @@ export default function HomeWrapper(): JSX.Element {
           </div>
         </div>
         {/* Desktop Auto-scroll Carousel - Full width to allow overflow */}
-        <div className="hidden md:block w-full overflow-x-hidden">
+        <div className="hidden md:block w-screen relative left-1/2 -translate-x-1/2 overflow-x-hidden px-4">
           {recentlyAdded && recentlyAdded.length ? (
             <DesktopRecentlyAddedCarousel
               items={recentlyAdded}
