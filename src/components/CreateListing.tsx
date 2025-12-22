@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import LocationAutocomplete from './LocationAutocomplete';
 import AvailabilityCalendar from './AvailabilityCalendar';
 import Lightbox from './Lightbox';
-import { X, Sparkles, Tag, Upload, Search, CheckCircle, AlertCircle, MapPin } from 'lucide-react';
+import { X, Sparkles, Tag, Upload, Search, CheckCircle, AlertCircle, MapPin, ChevronLeft, ChevronRight } from 'lucide-react';
 import BrandedLoader from './BrandedLoader';
 
 type CreateListingProps = {
@@ -33,6 +33,8 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
     minimumLeadTimeDays: 0,
     tags: [] as string[],
     registrationNumber: '',
+    pickupAvailable: false,
+    pickupAddress: '',
   });
   const [dvlaData, setDvlaData] = useState<any>(null);
   const [uploadedImages, setUploadedImages] = useState<File[]>([]);
@@ -52,12 +54,93 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   const [showCertificationSuggestions, setShowCertificationSuggestions] = useState(false);
   const [filteredCertifications, setFilteredCertifications] = useState<{ id: string; name: string; description?: string }[]>([]);
   const [selectedCertificationId, setSelectedCertificationId] = useState<string | null>(null);
+  const [currentStep, setCurrentStep] = useState(1);
+  const [isMobile, setIsMobile] = useState(false);
+  const [similarListings, setSimilarListings] = useState<any[]>([]);
+  const [loadingSimilarListings, setLoadingSimilarListings] = useState(false);
   const COMMISSION_RATE = 0.10;
 
   // Check if user is a vendor account (not corporate/pro/master)
   const isVendorAccount = profile && 
     (profile.account_type === 'vendor' || 
      (profile.is_business && profile.account_type !== 'corporate' && profile.account_type !== 'pro' && profile.account_type !== 'master'));
+
+  // Detect mobile device
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  // Fetch similar listings for price comparison (Step 4)
+  useEffect(() => {
+    if (currentStep === 4 && formData.category && locationCoords && formData.dailyRate) {
+      fetchSimilarListings();
+    }
+  }, [currentStep, formData.category, locationCoords, formData.dailyRate]);
+
+  const fetchSimilarListings = async () => {
+    if (!locationCoords || !formData.category) return;
+    
+    try {
+      setLoadingSimilarListings(true);
+      const userCountry = profile?.country_code || 'GB';
+      const { data, error } = await supabase
+        .from('listings')
+        .select('id, title, daily_rate, location, latitude, longitude, category')
+        .eq('status', 'active')
+        .eq('country_code', userCountry)
+        .eq('is_deleted', false)
+        .eq('category', formData.category)
+        .neq('owner_id', user!.id) // Exclude user's own listings
+        .limit(10);
+
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        // Calculate distance and filter within reasonable range (50km)
+        const listingsWithDistance = data
+          .filter((listing) => listing.latitude && listing.longitude)
+          .map((listing) => {
+            const distance = calculateDistance(
+              locationCoords.lat,
+              locationCoords.lng,
+              Number(listing.latitude),
+              Number(listing.longitude)
+            );
+            return { ...listing, distance };
+          })
+          .filter((listing) => listing.distance <= 50)
+          .sort((a, b) => a.distance - b.distance)
+          .slice(0, 5);
+
+        setSimilarListings(listingsWithDistance);
+      } else {
+        setSimilarListings([]);
+      }
+    } catch (err) {
+      console.error('Error fetching similar listings:', err);
+      setSimilarListings([]);
+    } finally {
+      setLoadingSimilarListings(false);
+    }
+  };
+
+  // Calculate distance between two coordinates (Haversine formula)
+  const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+    const R = 6371; // Earth's radius in km
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = 
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  };
 
   const deliveryAreas = [
     { value: 'local_30', label: 'Local (within 30 miles)' },
@@ -279,6 +362,8 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       minimumLeadTimeDays: 0,
       tags: [] as string[],
       registrationNumber: '',
+      pickupAvailable: false,
+      pickupAddress: '',
     });
     setDvlaData(null);
     setLocationCoords(null);
@@ -287,6 +372,8 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
     setUploadedImages([]);
     setVehicleData(null);
     setVehicleLookupError('');
+    setCurrentStep(1);
+    setSimilarListings([]);
   };
 
   // Clear draft when component unmounts (e.g., when modal closes)
@@ -387,6 +474,96 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
     }
     
     return null;
+  };
+
+  const handleSaveAndClose = async () => {
+    setError('');
+    setLoading(true);
+
+    try {
+      // Validate minimum required fields for draft
+      if (!formData.title.trim()) {
+        setError('Please enter a title to save as draft');
+        setLoading(false);
+        return;
+      }
+
+      let imageUrls: string[] = [];
+
+      // Upload new images if any
+      if (uploadedImages.length > 0) {
+        setUploadingImages(true);
+        const uploadPromises = uploadedImages.map(async (file) => {
+          const fileExt = file.name.split('.').pop();
+          const fileName = `${user!.id}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+
+          const { data, error } = await supabase.storage
+            .from('listing-images')
+            .upload(fileName, file, {
+              cacheControl: '3600',
+              upsert: false
+            });
+
+          if (error) throw error;
+
+          const { data: { publicUrl } } = supabase.storage
+            .from('listing-images')
+            .getPublicUrl(fileName);
+
+          return publicUrl;
+        });
+
+        imageUrls = await Promise.all(uploadPromises);
+        setUploadingImages(false);
+      }
+
+      // Add existing URL-based images
+      const existingUrls = formData.imageUrls.filter((url) => url.trim() !== '');
+      imageUrls = [...imageUrls, ...existingUrls];
+
+      if (imageUrls.length === 0) {
+        imageUrls.push('https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800&h=600&fit=crop');
+      }
+
+      const listingData: any = {
+        owner_id: user!.id,
+        title: formData.title,
+        description: formData.description || 'Draft listing - description pending',
+        category: formData.category,
+        daily_rate: formData.dailyRate ? parseFloat(formData.dailyRate) : 0,
+        location: formData.location || 'Location pending',
+        latitude: locationCoords?.lat || null,
+        longitude: locationCoords?.lng || null,
+        images: imageUrls,
+        status: 'inactive', // Save as inactive/draft
+        country_code: profile?.country_code || 'GB',
+        delivery_area: formData.deliveryArea,
+        requires_special_circumstances: formData.requiresSpecialCircumstances,
+        special_circumstances_type: formData.requiresSpecialCircumstances ? formData.specialCircumstancesType : null,
+        required_certification_id: formData.specialCircumstancesType === 'certification' ? selectedCertificationId : null,
+        allow_same_day_booking: formData.allowSameDayBooking,
+        minimum_lead_time_days: formData.allowSameDayBooking ? 0 : formData.minimumLeadTimeDays,
+        commission_rate: COMMISSION_RATE,
+        tags: formData.tags,
+        specifications_text: formData.tags.join(' '),
+        registration_number: formData.registrationNumber || null,
+        specifications: dvlaData ? { dvla: dvlaData } : {},
+        pickup_available: formData.pickupAvailable,
+        pickup_address: formData.pickupAvailable ? formData.pickupAddress : null,
+      };
+
+      const { error } = await supabase.from('listings').insert(listingData);
+
+      if (error) throw error;
+
+      // Clear saved draft on successful save
+      clearDraft();
+      onNavigate('listings');
+    } catch (err: any) {
+      setError(err.message || 'Failed to save draft');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -498,6 +675,8 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
         specifications_text: formData.tags.join(' '),
         registration_number: formData.registrationNumber || null,
         specifications: dvlaData ? { dvla: dvlaData } : {},
+        pickup_available: formData.pickupAvailable,
+        pickup_address: formData.pickupAvailable ? formData.pickupAddress : null,
       };
 
       let error;
@@ -827,6 +1006,638 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
     }
   };
 
+  // Step validation functions
+  const canProceedToStep = (step: number): boolean => {
+    switch (step) {
+      case 1:
+        return !!(formData.title.trim() && formData.category);
+      case 2:
+        return true; // DVLA is optional
+      case 3:
+        return !!(formData.description.trim() && formData.tags.length > 0);
+      case 4:
+        return !!(formData.dailyRate && parseFloat(formData.dailyRate) > 0);
+      case 5:
+        return !!(locationCoords && formData.location.trim() && (!formData.pickupAvailable || formData.pickupAddress.trim()));
+      case 6:
+        return !!(uploadedImages.length > 0 || formData.imageUrls.some(url => url.trim() !== ''));
+      case 7:
+        return true; // Booking options are optional
+      default:
+        return false;
+    }
+  };
+
+  const goToNextStep = () => {
+    if (currentStep < 7 && canProceedToStep(currentStep)) {
+      setCurrentStep(currentStep + 1);
+    }
+  };
+
+  const goToPreviousStep = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  // Render step-by-step wizard for mobile
+  if (isMobile && inModal && !editingId) {
+    return (
+      <div className="w-full h-full flex flex-col">
+        {/* Header */}
+        <div className="flex-shrink-0 border-b border-slate-200 pb-4 mb-4">
+          <h2 className="text-lg font-semibold text-slate-900">
+            {formData.title.trim() ? `New Listing: ${formData.title}` : 'New Listing'}
+          </h2>
+          <div className="flex items-center gap-2 mt-2">
+            {[1, 2, 3, 4, 5, 6, 7].map((step) => (
+              <div
+                key={step}
+                className={`flex-1 h-1.5 rounded-full ${
+                  step <= currentStep ? 'bg-teal-600' : 'bg-slate-200'
+                }`}
+              />
+            ))}
+          </div>
+          <p className="text-xs text-slate-500 mt-2">Step {currentStep} of 7</p>
+        </div>
+
+        {/* Step Content */}
+        <div className="flex-1 overflow-y-auto pb-4">
+          {currentStep === 1 && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  Category <span className="text-red-500">*</span>
+                </label>
+                <select
+                  required
+                  value={formData.category}
+                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                  className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-slate-900"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  Title <span className="text-red-500">*</span>
+                </label>
+                <div className="flex flex-col gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    className="flex-1 px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-slate-900"
+                    placeholder="e.g., Valtra T180"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAIEnrich}
+                    disabled={aiEnriching || !formData.title.trim() || isVendorAccount}
+                    className={`px-4 py-3 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 ${
+                      isVendorAccount
+                        ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                        : 'bg-gradient-to-r from-blue-500 to-cyan-500 text-white hover:from-blue-600 hover:to-cyan-600 disabled:opacity-50'
+                    }`}
+                  >
+                    {aiEnriching ? (
+                      <>
+                        <BrandedLoader show={true} message="Enhancing..." />
+                        <span>Enhancing...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-5 h-5" />
+                        <span>AI Enhance</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {currentStep === 2 && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  Registration Plate / Serial Number
+                </label>
+                <div className="flex flex-col gap-2">
+                  <input
+                    type="text"
+                    value={formData.registrationNumber}
+                    onChange={(e) => {
+                      setFormData({ ...formData, registrationNumber: e.target.value });
+                      setVehicleLookupError('');
+                      setVehicleData(null);
+                      setDvlaData(null);
+                    }}
+                    className="flex-1 px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 text-slate-900 uppercase"
+                    placeholder="e.g., AB12 CDE"
+                    maxLength={8}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleVehicleLookup}
+                    disabled={lookingUpVehicle || !formData.registrationNumber.trim() || isVendorAccount}
+                    className={`px-4 py-3 rounded-lg font-semibold flex items-center justify-center gap-2 ${
+                      isVendorAccount
+                        ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                        : 'bg-gradient-to-r from-teal-600 to-cyan-600 text-white hover:from-teal-700 hover:to-cyan-700 disabled:opacity-50'
+                    }`}
+                  >
+                    {lookingUpVehicle ? (
+                      <>
+                        <BrandedLoader show={true} message="Looking up..." />
+                        <span>Looking up...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Search className="w-4 h-4" />
+                        <span>DVLA Autofill</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                {vehicleData && (
+                  <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+                    <div className="flex items-start gap-2">
+                      <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-sm font-semibold text-green-900 mb-1">Vehicle Found!</p>
+                        <p className="text-xs text-green-700">Vehicle details have been autofilled.</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {vehicleLookupError && (
+                  <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-sm font-semibold text-red-900">Lookup Failed</p>
+                        <p className="text-xs text-red-800 mt-1">{vehicleLookupError}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+              {dvlaData && (
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                  <h3 className="text-base font-semibold text-slate-900 mb-3">Vehicle Details (DVLA)</h3>
+                  <div className="grid grid-cols-2 gap-3">
+                    {dvlaData.make && (
+                      <div>
+                        <label className="block text-xs font-medium text-slate-500 uppercase mb-1">Make</label>
+                        <input type="text" value={dvlaData.make} readOnly className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-slate-900 text-sm" />
+                      </div>
+                    )}
+                    {dvlaData.model && (
+                      <div>
+                        <label className="block text-xs font-medium text-slate-500 uppercase mb-1">Model</label>
+                        <input type="text" value={dvlaData.model} readOnly className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-slate-900 text-sm" />
+                      </div>
+                    )}
+                    {dvlaData.colour && (
+                      <div>
+                        <label className="block text-xs font-medium text-slate-500 uppercase mb-1">Color</label>
+                        <input type="text" value={dvlaData.colour} readOnly className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-slate-900 text-sm" />
+                      </div>
+                    )}
+                    {dvlaData.fuelType && (
+                      <div>
+                        <label className="block text-xs font-medium text-slate-500 uppercase mb-1">Fuel Type</label>
+                        <input type="text" value={dvlaData.fuelType} readOnly className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-slate-900 text-sm" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {currentStep === 3 && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  Description <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  required
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  rows={6}
+                  className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-slate-900"
+                  placeholder="Describe your equipment, its condition, specifications, etc."
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  Search Tags <span className="text-red-500">*</span>
+                </label>
+                <div className="flex flex-col gap-2 mb-3">
+                  <input
+                    type="text"
+                    value={newTag}
+                    onChange={(e) => setNewTag(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
+                    className="flex-1 px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 text-slate-900"
+                    placeholder="e.g., 180hp, tractor, agriculture"
+                  />
+                  <button
+                    type="button"
+                    onClick={addTag}
+                    className="px-4 py-2 bg-slate-900 text-white rounded-lg font-medium hover:bg-slate-800 flex items-center justify-center gap-2"
+                  >
+                    <Tag className="w-4 h-4" />
+                    <span>Add Tag</span>
+                  </button>
+                </div>
+                {formData.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {formData.tags.map((tag, index) => (
+                      <span
+                        key={index}
+                        className="inline-flex items-center px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium"
+                      >
+                        {tag}
+                        <button
+                          type="button"
+                          onClick={() => removeTag(tag)}
+                          className="ml-2 hover:text-blue-900"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {currentStep === 4 && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  Daily Rate (£) <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  required
+                  min="0"
+                  step="0.01"
+                  value={formData.dailyRate}
+                  onChange={(e) => setFormData({ ...formData, dailyRate: e.target.value })}
+                  className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-slate-900"
+                  placeholder="50.00"
+                />
+              </div>
+              {similarListings.length > 0 && (
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <p className="text-sm font-semibold text-blue-900 mb-2">
+                    Similar listings in your area are advertised around:
+                  </p>
+                  <div className="space-y-1">
+                    {similarListings.map((listing, idx) => (
+                      <div key={listing.id} className="flex justify-between text-sm">
+                        <span className="text-blue-700">{listing.title}</span>
+                        <span className="font-semibold text-blue-900">£{Number(listing.daily_rate).toFixed(0)}/day</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {loadingSimilarListings && (
+                <div className="text-sm text-slate-500">Loading similar listings...</div>
+              )}
+            </div>
+          )}
+
+          {currentStep === 5 && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  Location <span className="text-red-500">*</span>
+                </label>
+                {profile && (profile.address_line1 || profile.address) && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const businessAddress = profile.address || `${profile.address_line1 || ''} ${profile.address_line2 || ''}`.trim();
+                      if (businessAddress) {
+                        const coords = await geocodeAddress(businessAddress);
+                        if (coords) {
+                          handleLocationChange(businessAddress, coords.lat, coords.lng);
+                          setLocationIsValid(true);
+                        }
+                      }
+                    }}
+                    className="mb-2 px-4 py-2 text-sm bg-blue-50 text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-100 flex items-center gap-2"
+                  >
+                    <MapPin className="w-4 h-4" />
+                    Use Business Location
+                  </button>
+                )}
+                <LocationAutocomplete
+                  value={formData.location}
+                  onChange={(address, lat, lng) => {
+                    handleLocationChange(address, lat, lng);
+                    setLocationIsValid(!!lat && !!lng);
+                  }}
+                  isValid={locationIsValid}
+                  required={true}
+                  placeholder="e.g., London, Manchester, Birmingham"
+                  className="w-full pl-10 px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-slate-900"
+                />
+                {!locationIsValid && formData.location && (
+                  <p className="text-xs text-red-500 mt-1">Please select a location from the dropdown suggestions</p>
+                )}
+              </div>
+              <div className="bg-slate-50 p-4 rounded-lg">
+                <div className="flex items-start space-x-3">
+                  <input
+                    type="checkbox"
+                    id="pickupAvailable"
+                    checked={formData.pickupAvailable}
+                    onChange={(e) => setFormData({ ...formData, pickupAvailable: e.target.checked })}
+                    className="mt-1 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-2 focus:ring-slate-900"
+                  />
+                  <div className="flex-1">
+                    <label htmlFor="pickupAvailable" className="block text-sm font-medium text-slate-900 cursor-pointer">
+                      Pickup Available
+                    </label>
+                    <p className="text-sm text-slate-600 mt-1">
+                      Allow clients to pick up the equipment from your location
+                    </p>
+                  </div>
+                </div>
+                {formData.pickupAvailable && (
+                  <div className="mt-3 ml-8">
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                      Pickup Address <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                      required={formData.pickupAvailable}
+                      value={formData.pickupAddress}
+                      onChange={(e) => setFormData({ ...formData, pickupAddress: e.target.value })}
+                      rows={3}
+                      className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-slate-900"
+                      placeholder="Enter full pickup address (will only be shown to clients after booking confirmation)"
+                    />
+                    <p className="text-xs text-slate-500 mt-1">
+                      This address will only be visible to clients after they complete a booking
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {currentStep === 6 && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  Images <span className="text-red-500">*</span>
+                </label>
+                {uploadedImages.length + formData.imageUrls.filter(u => u).length < 5 && (
+                  <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-slate-300 border-dashed rounded-lg cursor-pointer hover:bg-slate-50">
+                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                      <Upload className="w-10 h-10 text-slate-400 mb-2" />
+                      <p className="text-sm text-slate-600 font-medium">Click to upload photos</p>
+                      <p className="text-xs text-slate-500 mt-1">JPEG, PNG, WebP, or GIF (max 5MB)</p>
+                    </div>
+                    <input
+                      type="file"
+                      className="hidden"
+                      accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
+                      multiple
+                      onChange={handleImageUpload}
+                    />
+                  </label>
+                )}
+                {uploadedImages.length > 0 && (
+                  <div className="grid grid-cols-2 gap-3 mt-4">
+                    {uploadedImages.map((file, index) => (
+                      <div key={index} className="relative group">
+                        <img
+                          src={URL.createObjectURL(file)}
+                          alt={`Upload ${index + 1}`}
+                          className="w-full h-32 object-cover rounded-lg border border-slate-200"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeUploadedImage(index)}
+                          className="absolute top-2 right-2 p-1.5 bg-red-600 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {currentStep === 7 && (
+            <div className="space-y-4">
+              <div className="bg-slate-50 p-4 rounded-lg space-y-4">
+                <div className="flex items-start space-x-3">
+                  <input
+                    type="checkbox"
+                    id="sameDayBooking"
+                    checked={formData.allowSameDayBooking}
+                    onChange={(e) => setFormData({ ...formData, allowSameDayBooking: e.target.checked, minimumLeadTimeDays: e.target.checked ? 0 : 1 })}
+                    className="mt-1 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-2 focus:ring-slate-900"
+                  />
+                  <div className="flex-1">
+                    <label htmlFor="sameDayBooking" className="block text-sm font-medium text-slate-900 cursor-pointer">
+                      Allow Same-Day Bookings
+                    </label>
+                    <p className="text-sm text-slate-600 mt-1">
+                      If enabled, clients can book this item on the same day before 10 AM.
+                    </p>
+                  </div>
+                </div>
+                {!formData.allowSameDayBooking && (
+                  <div className="ml-8">
+                    <label className="block text-sm font-medium text-slate-900 mb-2">
+                      Minimum Lead Time
+                    </label>
+                    <select
+                      value={formData.minimumLeadTimeDays}
+                      onChange={(e) => setFormData({ ...formData, minimumLeadTimeDays: parseInt(e.target.value) })}
+                      className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900"
+                    >
+                      {leadTimeOptions.map(option => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+              <div className="bg-slate-50 p-4 rounded-lg space-y-4">
+                <div className="flex items-start space-x-3">
+                  <input
+                    type="checkbox"
+                    id="specialCircumstances"
+                    checked={formData.requiresSpecialCircumstances}
+                    onChange={(e) => setFormData({ ...formData, requiresSpecialCircumstances: e.target.checked })}
+                    className="mt-1 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-2 focus:ring-slate-900"
+                  />
+                  <div className="flex-1">
+                    <label htmlFor="specialCircumstances" className="block text-sm font-medium text-slate-900 cursor-pointer">
+                      Special Circumstances Required
+                    </label>
+                    <p className="text-sm text-slate-600 mt-1">
+                      Choose this if the item must have an operator/driver/certification
+                    </p>
+                  </div>
+                </div>
+                {formData.requiresSpecialCircumstances && (
+                  <div className="ml-8 space-y-3">
+                    <div className="flex items-center space-x-3">
+                      <input
+                        type="radio"
+                        id="driver"
+                        name="specialCircumstances"
+                        value="driver"
+                        checked={formData.specialCircumstancesType === 'driver'}
+                        onChange={(e) => setFormData({ ...formData, specialCircumstancesType: e.target.value as 'driver' })}
+                        className="w-4 h-4 text-slate-900 border-slate-300 focus:ring-2 focus:ring-slate-900"
+                      />
+                      <label htmlFor="driver" className="text-sm font-medium text-slate-900 cursor-pointer">Driver Required</label>
+                    </div>
+                    <div className="flex items-center space-x-3">
+                      <input
+                        type="radio"
+                        id="operator"
+                        name="specialCircumstances"
+                        value="operator"
+                        checked={formData.specialCircumstancesType === 'operator'}
+                        onChange={(e) => setFormData({ ...formData, specialCircumstancesType: e.target.value as 'operator' })}
+                        className="w-4 h-4 text-slate-900 border-slate-300 focus:ring-2 focus:ring-slate-900"
+                      />
+                      <label htmlFor="operator" className="text-sm font-medium text-slate-900 cursor-pointer">Operator Required</label>
+                    </div>
+                    <div className="flex items-center space-x-3">
+                      <input
+                        type="radio"
+                        id="certification"
+                        name="specialCircumstances"
+                        value="certification"
+                        checked={formData.specialCircumstancesType === 'certification'}
+                        onChange={(e) => setFormData({ ...formData, specialCircumstancesType: e.target.value as 'certification' })}
+                        className="w-4 h-4 text-slate-900 border-slate-300 focus:ring-2 focus:ring-slate-900"
+                      />
+                      <label htmlFor="certification" className="text-sm font-medium text-slate-900 cursor-pointer">Client Certification Required</label>
+                    </div>
+                    {formData.specialCircumstancesType === 'certification' && (
+                      <div className="mt-3">
+                        <input
+                          type="text"
+                          value={certificationSearch}
+                          onChange={(e) => {
+                            setCertificationSearch(e.target.value);
+                            if (!e.target.value.trim()) {
+                              setSelectedCertificationId(null);
+                            }
+                          }}
+                          placeholder="Search for certification..."
+                          className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 text-slate-900"
+                        />
+                        {showCertificationSuggestions && filteredCertifications.length > 0 && (
+                          <div className="mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                            {filteredCertifications.map((cert) => (
+                              <button
+                                key={cert.id}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedCertificationId(cert.id);
+                                  setCertificationSearch(cert.name);
+                                  setShowCertificationSuggestions(false);
+                                }}
+                                className="w-full text-left px-4 py-3 hover:bg-slate-50 border-b border-slate-100 last:border-b-0"
+                              >
+                                <div className="font-medium text-slate-900">{cert.name}</div>
+                                {cert.description && (
+                                  <div className="text-xs text-slate-600 mt-1">{cert.description}</div>
+                                )}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Navigation Footer */}
+        <div className="flex-shrink-0 border-t border-slate-200 pt-4 mt-4 flex gap-3">
+          {currentStep > 1 && (
+            <button
+              type="button"
+              onClick={goToPreviousStep}
+              className="px-4 py-3 border border-slate-300 text-slate-700 rounded-lg font-semibold hover:bg-slate-50 flex items-center justify-center gap-2"
+            >
+              <ChevronLeft className="w-5 h-5" />
+              <span className="hidden sm:inline">Previous</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleSaveAndClose}
+            disabled={loading}
+            className="flex-1 px-4 py-3 border border-slate-300 text-slate-700 rounded-lg font-semibold hover:bg-slate-50 transition-colors disabled:opacity-50"
+          >
+            {loading ? 'Saving...' : 'Save and Close'}
+          </button>
+          {currentStep < 7 ? (
+            <button
+              type="button"
+              onClick={goToNextStep}
+              disabled={!canProceedToStep(currentStep)}
+              className="flex-1 px-4 py-3 bg-slate-900 text-white rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              <span>Next</span>
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                handleSubmit(e);
+              }}
+              disabled={loading || !canProceedToStep(7)}
+              className="flex-1 px-4 py-3 bg-slate-900 text-white rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? (
+                <>
+                  <BrandedLoader show={true} message="Creating..." />
+                  <span>Creating...</span>
+                </>
+              ) : (
+                'Create Listing'
+              )}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Desktop version (existing form)
   return (
     <div className={inModal ? "w-full" : "min-h-screen bg-slate-50"}>
       <div className={inModal ? "w-full" : "max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8"}>
@@ -1266,6 +2077,43 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                 Select from suggestions to enable map location
               </p>
             )}
+            <div className="mt-4 bg-slate-50 p-4 rounded-lg">
+              <div className="flex items-start space-x-3">
+                <input
+                  type="checkbox"
+                  id="pickupAvailableDesktop"
+                  checked={formData.pickupAvailable}
+                  onChange={(e) => setFormData({ ...formData, pickupAvailable: e.target.checked })}
+                  className="mt-1 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-2 focus:ring-slate-900"
+                />
+                <div className="flex-1">
+                  <label htmlFor="pickupAvailableDesktop" className="block text-sm font-medium text-slate-900 cursor-pointer">
+                    Pickup Available
+                  </label>
+                  <p className="text-sm text-slate-600 mt-1">
+                    Allow clients to pick up the equipment from your location. The pickup address will only be shown to clients after booking confirmation.
+                  </p>
+                </div>
+              </div>
+              {formData.pickupAvailable && (
+                <div className="mt-3 ml-8">
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
+                    Pickup Address <span className="text-red-500">*</span>
+                  </label>
+                  <textarea
+                    required={formData.pickupAvailable}
+                    value={formData.pickupAddress}
+                    onChange={(e) => setFormData({ ...formData, pickupAddress: e.target.value })}
+                    rows={3}
+                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-slate-900"
+                    placeholder="Enter full pickup address (will only be shown to clients after booking confirmation)"
+                  />
+                  <p className="text-xs text-slate-500 mt-1">
+                    This address will only be visible to clients after they complete a booking
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
 
           <div>
