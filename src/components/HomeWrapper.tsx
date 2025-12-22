@@ -510,7 +510,7 @@ function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps
           }
         }}
       >
-        {items.slice(0, Math.min(items.length, 8)).map((item, idx) => (
+        {items.slice(0, Math.min(items.length, 10)).map((item, idx) => (
           <div
             key={item.id || idx}
             className="flex-shrink-0 w-[75%] snap-center"
@@ -945,7 +945,7 @@ export default function HomeWrapper(): JSX.Element {
 
           .order("created_at", { ascending: false })
 
-          .limit(3);
+          .limit(10);
 
         if (recentError) {
 
