@@ -14,14 +14,14 @@ export default function RegionSelector() {
   if (!country) return null;
 
   return (
-    <div className="relative">
+    <div className="relative flex-shrink-0">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-slate-100 transition-colors"
+        className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg hover:bg-slate-100 transition-colors"
         aria-label="Select region"
       >
-        <Globe className="w-5 h-5 text-slate-600" />
-        <span className="text-sm font-medium text-slate-700">{country.code}</span>
+        <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-slate-600 flex-shrink-0" />
+        <span className="text-xs sm:text-sm font-medium text-slate-700 whitespace-nowrap">{country.code}</span>
       </button>
 
       {isOpen && (
