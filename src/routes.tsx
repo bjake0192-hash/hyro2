@@ -57,6 +57,10 @@ import {
   AcceptableUsePage,
 } from "./components/LegalPages";
 
+// Investors & Team
+import InvestorsPage from "./components/InvestorsPage";
+import HyroTeamLoginPage from "./components/HyroTeamLoginPage";
+
 /* ------------------------------
    404 Not Found
 ------------------------------- */
@@ -178,6 +182,10 @@ export const router = createBrowserRouter([
       { path: "privacy", element: <PrivacyPage /> },
       { path: "cookies", element: <CookiePolicyPage /> },
       { path: "acceptable-use", element: <AcceptableUsePage /> },
+
+      // Investors & Team
+      { path: "investors", element: <InvestorsPage /> },
+      { path: "hyro-team", element: <HyroTeamLoginPage /> },
 
       { path: "*", element: <NotFound /> },
     ],
