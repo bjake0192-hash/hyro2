@@ -611,7 +611,15 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
   const scrollLeft = () => {
     const container = scrollContainerRef.current;
-    if (!container) return;
+    if (!container) {
+      console.warn('Scroll left: container not found');
+      return;
+    }
+    console.log('Scroll left clicked', {
+      scrollLeft: container.scrollLeft,
+      scrollWidth: container.scrollWidth,
+      clientWidth: container.clientWidth,
+    });
     const cardWidth = 320 + 24; // w-80 (320px) + gap-6 (24px)
     container.scrollBy({ left: -cardWidth * 3, behavior: 'smooth' });
     isUserScrollingRef.current = true;
@@ -622,7 +630,16 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
   const scrollRight = () => {
     const container = scrollContainerRef.current;
-    if (!container) return;
+    if (!container) {
+      console.warn('Scroll right: container not found');
+      return;
+    }
+    console.log('Scroll right clicked', {
+      scrollLeft: container.scrollLeft,
+      scrollWidth: container.scrollWidth,
+      clientWidth: container.clientWidth,
+      maxScroll: container.scrollWidth - container.clientWidth,
+    });
     const cardWidth = 320 + 24; // w-80 (320px) + gap-6 (24px)
     container.scrollBy({ left: cardWidth * 3, behavior: 'smooth' });
     isUserScrollingRef.current = true;
@@ -633,25 +650,37 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
   return (
     <div 
-      className="relative overflow-x-hidden"
-      style={{ width: '100vw', maxWidth: '100vw' }}
+      className="relative"
+      style={{ width: '100vw', maxWidth: '100vw', overflowX: 'hidden' }}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
       {/* Left Arrow */}
       <button
-        onClick={scrollLeft}
-        className="absolute left-4 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 transition-all hover:scale-110 active:scale-95"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          console.log('Left arrow clicked');
+          scrollLeft();
+        }}
+        className="absolute left-4 top-1/2 -translate-y-1/2 z-20 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 transition-all hover:scale-110 active:scale-95"
         aria-label="Scroll left"
+        type="button"
       >
         <ChevronLeft className="w-6 h-6 text-slate-700" />
       </button>
 
       {/* Right Arrow */}
       <button
-        onClick={scrollRight}
-        className="absolute right-4 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 transition-all hover:scale-110 active:scale-95"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          console.log('Right arrow clicked');
+          scrollRight();
+        }}
+        className="absolute right-4 top-1/2 -translate-y-1/2 z-20 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 transition-all hover:scale-110 active:scale-95"
         aria-label="Scroll right"
+        type="button"
       >
         <ChevronRight className="w-6 h-6 text-slate-700" />
       </button>
@@ -662,7 +691,8 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
         style={{ 
           display: 'flex',
           width: 'max-content',
-          overflowX: 'auto',
+          minWidth: '100%',
+          overflowX: 'scroll',
           overflowY: 'hidden',
           scrollbarWidth: 'thin',
           scrollbarColor: '#cbd5e1 #f1f5f9',
