@@ -8,7 +8,7 @@ export default function Footer() {
     <footer className="bg-slate-900 text-white mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Mobile Layout: Company on left, Legal on right */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-6 md:gap-8 mb-8">
           {/* Company Info - Full width on mobile, first column on desktop */}
           <div className="col-span-2 md:col-span-1">
             <h3 className="text-lg font-bold mb-4 text-cyan-400">A Creation by Dreamers</h3>
@@ -66,6 +66,23 @@ export default function Footer() {
               <li>
                 <Link to="/acceptable-use" className="text-slate-400 hover:text-cyan-400 transition-colors text-sm block">
                   Acceptable Use Policy
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Investors & Team Links - New column */}
+          <div className="col-span-1 md:col-span-1">
+            <h4 className="text-sm font-semibold mb-4 text-slate-300">More</h4>
+            <ul className="space-y-2">
+              <li>
+                <Link to="/investors" className="text-slate-400 hover:text-cyan-400 transition-colors text-sm block">
+                  Investors
+                </Link>
+              </li>
+              <li>
+                <Link to="/hyro-team" className="text-slate-400 hover:text-cyan-400 transition-colors text-sm block">
+                  Hyro Team
                 </Link>
               </li>
             </ul>
