@@ -525,86 +525,74 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
       animationFrameRef.current = rafId;
     };
 
-    // Start scrolling after DOM is ready
+    // Use ResizeObserver to detect when container becomes visible and has dimensions
     let retryCount = 0;
+    const resizeObserver = new ResizeObserver((entries) => {
+      const container = scrollContainerRef.current;
+      if (!container) return;
+      
+      for (const entry of entries) {
+        const { width, height } = entry.contentRect;
+        
+        if (width > 0 && height > 0) {
+          // Container has dimensions, check if scrollable
+          const scrollWidth = container.scrollWidth;
+          const clientWidth = container.clientWidth;
+          const maxScroll = scrollWidth - clientWidth;
+          
+          console.log('Desktop Carousel ResizeObserver:', {
+            width,
+            height,
+            scrollWidth,
+            clientWidth,
+            maxScroll,
+            canScroll: maxScroll > 0,
+          });
+          
+          if (maxScroll > 0 && !animationFrameRef.current) {
+            scrollPositionRef.current = 0;
+            container.scrollLeft = 0;
+            rafId = requestAnimationFrame(scroll);
+            animationFrameRef.current = rafId;
+            console.log('Desktop Carousel: Animation started via ResizeObserver');
+          }
+        }
+      }
+    });
+    
+    resizeObserver.observe(container);
+    
+    // Fallback: also try after a delay in case ResizeObserver doesn't fire
     const startAnimation = () => {
       const container = scrollContainerRef.current;
-      if (!container) {
-        console.warn('Desktop Carousel: Container ref is null');
-        return;
-      }
+      if (!container) return;
       
-      // Force layout recalculation multiple times
       const checkAndStart = () => {
-        // Force reflow by accessing multiple properties
         const offsetHeight = container.offsetHeight;
         const offsetWidth = container.offsetWidth;
         const scrollWidth = container.scrollWidth;
         const clientWidth = container.clientWidth;
-        
         const maxScroll = scrollWidth - clientWidth;
-        const computedStyle = window.getComputedStyle(container);
-        const parentComputedStyle = container.parentElement ? window.getComputedStyle(container.parentElement) : null;
         
-        console.log('Desktop Carousel Debug:', {
-          scrollWidth: scrollWidth,
-          clientWidth: clientWidth,
-          offsetWidth: offsetWidth,
-          offsetHeight: offsetHeight,
-          maxScroll: maxScroll,
-          itemsCount: items.length,
-          duplicatedCount: items.length * 3,
-          canScroll: maxScroll > 0,
-          containerDisplay: computedStyle.display,
-          containerVisibility: computedStyle.visibility,
-          containerWidth: computedStyle.width,
-          containerMaxWidth: computedStyle.maxWidth,
-          containerOverflowX: computedStyle.overflowX,
-          parentDisplay: parentComputedStyle?.display,
-          parentVisibility: parentComputedStyle?.visibility,
-          parentWidth: parentComputedStyle?.width,
-          parentOverflowX: parentComputedStyle?.overflowX,
-          firstChild: container.firstElementChild?.clientWidth,
-          childrenCount: container.children.length,
-        });
-        
-        // Check if container is actually visible and has dimensions
-        if (offsetWidth === 0 || offsetHeight === 0) {
-          retryCount++;
-          console.warn(`Desktop Carousel: Container has no dimensions (attempt ${retryCount}/10)`);
-          if (retryCount < 10) {
-            setTimeout(checkAndStart, 300);
-          } else {
-            console.error('Desktop Carousel: Container never got dimensions after 10 attempts');
-          }
-          return;
-        }
-        
-        if (maxScroll > 0) {
+        if (offsetWidth > 0 && offsetHeight > 0 && maxScroll > 0 && !animationFrameRef.current) {
           scrollPositionRef.current = 0;
           container.scrollLeft = 0;
           rafId = requestAnimationFrame(scroll);
           animationFrameRef.current = rafId;
-          console.log('Desktop Carousel: Animation started');
-        } else {
-          // Retry if not ready yet (max 10 retries)
+          console.log('Desktop Carousel: Animation started via fallback');
+        } else if (retryCount < 5) {
           retryCount++;
-          console.warn(`Desktop Carousel: Not scrollable yet (attempt ${retryCount}/10)`);
-          if (retryCount < 10) {
-            setTimeout(checkAndStart, 300);
-          } else {
-            console.error('Desktop Carousel: Failed to become scrollable after 10 attempts');
-          }
+          setTimeout(checkAndStart, 500);
         }
       };
       
-      // Initial delay then check - wait longer for DOM to be ready
-      setTimeout(checkAndStart, 500);
+      setTimeout(checkAndStart, 1000);
     };
     
-    const timeoutId = setTimeout(startAnimation, 500);
+    const timeoutId = setTimeout(startAnimation, 1000);
 
     return () => {
+      resizeObserver.disconnect();
       container.removeEventListener('scroll', handleScroll);
       clearTimeout(timeoutId);
       if (rafId !== null) {
@@ -633,7 +621,6 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
         style={{ 
           display: 'flex',
           width: 'max-content',
-          minWidth: '100%',
           overflowX: 'auto',
           overflowY: 'hidden',
           scrollbarWidth: 'thin',
