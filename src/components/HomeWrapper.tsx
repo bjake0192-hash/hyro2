@@ -445,6 +445,132 @@ interface RecentlyAddedCarouselProps {
   navigateTo: (id: string | number) => void;
 }
 
+/* ---------------------- Recently Added Carousel (desktop auto-scroll) ---------------------- */
+
+interface DesktopRecentlyAddedCarouselProps {
+  items: any[];
+  navigateTo: (id: string | number) => void;
+}
+
+function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAddedCarouselProps): JSX.Element | null {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const animationFrameRef = useRef<number | null>(null);
+  const scrollPositionRef = useRef(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  useEffect(() => {
+    if (!scrollContainerRef.current || !items.length) return;
+
+    const container = scrollContainerRef.current;
+    const cardWidth = 320; // Fixed width for each card
+    const gap = 24; // Gap between cards
+    const scrollSpeed = 0.5; // Pixels per frame (slower = smoother)
+    
+    const scroll = () => {
+      if (isPaused) {
+        animationFrameRef.current = requestAnimationFrame(scroll);
+        return;
+      }
+
+      scrollPositionRef.current += scrollSpeed;
+      const maxScroll = container.scrollWidth - container.clientWidth;
+      
+      if (scrollPositionRef.current >= maxScroll) {
+        // Reset to start for infinite scroll
+        scrollPositionRef.current = 0;
+      }
+      
+      container.scrollLeft = scrollPositionRef.current;
+      animationFrameRef.current = requestAnimationFrame(scroll);
+    };
+
+    animationFrameRef.current = requestAnimationFrame(scroll);
+
+    return () => {
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+    };
+  }, [items.length, isPaused]);
+
+  if (!items?.length) return null;
+
+  // Duplicate items for seamless infinite scroll
+  const duplicatedItems = [...items, ...items];
+
+  return (
+    <div 
+      className="relative w-full"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+    >
+      <div
+        ref={scrollContainerRef}
+        className="flex gap-6"
+        style={{ 
+          scrollBehavior: 'auto',
+          width: 'max-content',
+        }}
+      >
+        {duplicatedItems.slice(0, 20).map((item, idx) => (
+          <div
+            key={`${item.id}-${idx}`}
+            className="flex-shrink-0 w-80"
+            onClick={() => {
+              if (item.id) {
+                navigateTo(String(item.id));
+              }
+            }}
+          >
+            <div className="group bg-white rounded-xl border-2 border-teal-100 shadow-lg hover:shadow-2xl hover:shadow-teal-200 cursor-pointer overflow-hidden transition-all transform hover:-translate-y-2">
+              <div className="relative h-48 overflow-hidden bg-slate-100">
+                {item.images && item.images.length > 0 ? (
+                  <img
+                    src={item.images[0]}
+                    alt={item.title}
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-200 to-slate-300">
+                    <Truck className="w-16 h-16 text-slate-400" />
+                  </div>
+                )}
+                <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full shadow-lg">
+                  <span className="text-sm font-bold text-teal-700">
+                    £{Number(item.daily_rate || 0).toFixed(0)}<span className="text-xs text-slate-600 font-normal">/day</span>
+                  </span>
+                </div>
+              </div>
+              <div className="p-4">
+                <h4 className="font-bold text-lg text-slate-900 mb-1 line-clamp-1 group-hover:text-teal-600 transition-colors">
+                  {item.title}
+                </h4>
+                <div className="flex items-center gap-2 text-slate-600 mb-2">
+                  <MapPin className="w-4 h-4 text-teal-600 flex-shrink-0" />
+                  <span className="text-sm line-clamp-1">{item.location}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="inline-block px-2.5 py-1 bg-slate-100 text-slate-700 text-xs font-medium rounded-full capitalize">
+                    {item.category || 'Equipment'}
+                  </span>
+                  {item.average_item_rating > 0 && (
+                    <div className="flex items-center gap-1">
+                      <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                      <span className="text-sm font-semibold text-slate-700">
+                        {item.average_item_rating.toFixed(1)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps): JSX.Element | null {
   const [index, setIndex] = useState(0);
   const touchStartX = useRef<number | null>(null);
@@ -486,20 +612,20 @@ function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps
           scrollPaddingLeft: '16px',
           scrollPaddingRight: '16px'
         }}
-        onTouchStart={(e) => {
-          touchStartX.current = e.touches?.[0]?.clientX ?? null;
-        }}
-        onTouchEnd={(e) => {
-          const endX = e.changedTouches?.[0]?.clientX ?? null;
-          if (touchStartX.current !== null && endX !== null) {
-            const diff = endX - touchStartX.current;
+      onTouchStart={(e) => {
+        touchStartX.current = e.touches?.[0]?.clientX ?? null;
+      }}
+      onTouchEnd={(e) => {
+        const endX = e.changedTouches?.[0]?.clientX ?? null;
+        if (touchStartX.current !== null && endX !== null) {
+          const diff = endX - touchStartX.current;
             if (Math.abs(diff) > 50) {
-              if (diff > 0) prev();
-              else next();
-            }
+            if (diff > 0) prev();
+            else next();
           }
-          touchStartX.current = null;
-        }}
+        }
+        touchStartX.current = null;
+      }}
         onScroll={(e) => {
           const container = e.currentTarget;
           const cardWidth = container.offsetWidth * 0.75;
@@ -514,12 +640,12 @@ function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps
           <div
             key={item.id || idx}
             className="flex-shrink-0 w-[75%] snap-center"
-            onClick={() => {
-              if (item.id) {
-                navigateTo(String(item.id));
-              }
-            }}
-          >
+              onClick={() => {
+                if (item.id) {
+                  navigateTo(String(item.id));
+                }
+              }}
+            >
             <div className="bg-white border-2 border-teal-100 rounded-2xl shadow-xl overflow-hidden cursor-pointer select-none flex flex-col transform active:scale-[0.98] transition-transform">
               <div className="w-full h-48 bg-gray-200 relative overflow-hidden">
                 <img
@@ -530,7 +656,7 @@ function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps
                 <div className="absolute top-2 right-2 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-lg shadow-md">
                   <div className="text-xs font-bold text-teal-700">
                     £{Number(item.daily_rate || 0).toFixed(0)}<span className="text-slate-500 font-normal">/day</span>
-                  </div>
+              </div>
                 </div>
               </div>
               <div className="p-4 flex flex-col flex-1">
@@ -540,11 +666,11 @@ function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps
                 </div>
                 <div className="text-base font-bold mt-2 bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent hidden">
                   £{Number(item.daily_rate || 0).toFixed(0)} <span className="text-xs text-slate-500 font-normal">/day incl. VAT</span>
-                </div>
               </div>
             </div>
+      </div>
           </div>
-        ))}
+          ))}
       </div>
     </div>
   );
@@ -945,7 +1071,7 @@ export default function HomeWrapper(): JSX.Element {
 
           .order("created_at", { ascending: false })
 
-          .limit(10);
+          .limit(20);
 
         if (recentError) {
 
@@ -1685,11 +1811,8 @@ export default function HomeWrapper(): JSX.Element {
       </header>
 
       {/* CATEGORIES (Desktop only - mobile version is below) */}
-      <section className="py-12 mt-4 md:mt-0 hidden md:block bg-gradient-to-b from-teal-50/50 via-white to-cyan-50/50">
+      <section className="py-2 mt-4 md:mt-0 hidden md:block bg-gradient-to-b from-teal-50/50 via-white to-cyan-50/50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h3 className="text-3xl font-bold mb-8 bg-gradient-to-r from-teal-600 via-purple-600 to-cyan-600 bg-clip-text text-transparent">
-            Popular categories
-          </h3>
           {/* Desktop: Single row with horizontal scroll */}
           <div className="hidden md:flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100 hover:scrollbar-thumb-slate-400" style={{ scrollbarWidth: 'thin' }}>
             {categories.length
@@ -1763,72 +1886,21 @@ export default function HomeWrapper(): JSX.Element {
               </div>
             )}
           </div>
-          {/* Desktop Grid */}
-          <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 gap-6">
-            {recentlyAdded && recentlyAdded.length ? (
-              recentlyAdded.slice(0, 3).map((item: any, idx: number) => (
-                <motion.div
-                  key={item.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.35, delay: idx * 0.06 }}
-                  onClick={() => {
-                    if (item.id) {
-                      navigate(`/listings/${String(item.id)}`);
-                    } else {
-                      console.error('Listing item missing id:', item);
-                    }
-                  }}
-                  className="group bg-white rounded-xl border-2 border-teal-100 shadow-lg hover:shadow-2xl hover:shadow-teal-200 cursor-pointer overflow-hidden transition-all transform hover:-translate-y-2"
-                >
-                  <div className="relative h-48 overflow-hidden bg-slate-100">
-                    {item.images && item.images.length > 0 ? (
-                      <img
-                        src={item.images[0]}
-                        alt={item.title}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-200 to-slate-300">
-                        <Truck className="w-16 h-16 text-slate-400" />
-                      </div>
-                    )}
-                    <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full shadow-lg">
-                      <span className="text-sm font-bold text-teal-700">
-                        £{Number(item.daily_rate || 0).toFixed(0)}<span className="text-xs text-slate-600 font-normal">/day</span>
-                      </span>
-                    </div>
-                  </div>
-                  <div className="p-4">
-                    <h4 className="font-bold text-lg text-slate-900 mb-1 line-clamp-1 group-hover:text-teal-600 transition-colors">
-                      {item.title}
-                    </h4>
-                    <div className="flex items-center gap-2 text-slate-600 mb-2">
-                      <MapPin className="w-4 h-4 text-teal-600 flex-shrink-0" />
-                      <span className="text-sm line-clamp-1">{item.location}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="inline-block px-2.5 py-1 bg-slate-100 text-slate-700 text-xs font-medium rounded-full capitalize">
-                        {item.category || 'Equipment'}
-                      </span>
-                      {item.average_item_rating > 0 && (
-                        <div className="flex items-center gap-1">
-                          <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                          <span className="text-sm font-semibold text-slate-700">
-                            {item.average_item_rating.toFixed(1)}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </motion.div>
-              ))
-            ) : (
-              <div className="col-span-full bg-white rounded-xl border p-6 shadow-sm text-center">
+        </div>
+        {/* Desktop Auto-scroll Carousel - Full width to allow overflow */}
+        <div className="hidden md:block w-full overflow-x-hidden">
+          {recentlyAdded && recentlyAdded.length ? (
+            <DesktopRecentlyAddedCarousel
+              items={recentlyAdded}
+              navigateTo={(id) => navigate(`/listings/${id}`)}
+            />
+          ) : (
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="bg-white rounded-xl border p-6 shadow-sm text-center">
                 <p className="text-slate-600 font-medium">No listings available yet</p>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -1855,10 +1927,10 @@ export default function HomeWrapper(): JSX.Element {
             How It Works
           </motion.h2>
           {/* mobile fallback */}
-          <div className="md:hidden">
-            <MobileHowItWorksCarousel />
-          </div>
-          {/* desktop animated layout */}
+<div className="md:hidden">
+  <MobileHowItWorksCarousel />
+</div>
+{/* desktop animated layout */}
           <div className="hidden md:block mt-0 translate-y-0">
             <div ref={sectionContainerRef as any}>
               <div ref={containerRef as any} className="relative flex items-start justify-between">
@@ -1924,11 +1996,8 @@ export default function HomeWrapper(): JSX.Element {
 
       <div className="flex flex-col md:contents">
       {/* ---------------------- CATEGORIES (moved below search on mobile) ---------------------- */}
-      <section className="py-6 md:py-12 mt-4 md:mt-0 order-2 md:order-none bg-gradient-to-b from-teal-50/50 via-white to-cyan-50/50 md:hidden">
+      <section className="py-2 mt-4 md:mt-0 order-2 md:order-none bg-gradient-to-b from-teal-50/50 via-white to-cyan-50/50 md:hidden">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h3 className="text-xl md:text-2xl font-bold mb-4 md:mb-6 bg-gradient-to-r from-teal-600 via-purple-600 to-cyan-600 bg-clip-text text-transparent">
-            Popular categories
-          </h3>
           {/* Mobile: Single row with horizontal scroll */}
           <div className="flex gap-3 overflow-x-auto pb-3 -mx-4 px-4 scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
             {categories.length
@@ -1942,13 +2011,13 @@ export default function HomeWrapper(): JSX.Element {
                     >
                       {Icon ? (
                         <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2.5 shadow-md">
-                          <Icon className="w-7 h-7 text-indigo-700" strokeWidth={2.5} />
-                        </div>
-                      ) : (
+                            <Icon className="w-7 h-7 text-indigo-700" strokeWidth={2.5} />
+                          </div>
+                        ) : (
                         <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2.5 shadow-lg text-lg">
-                          {c.name[0]}
-                        </div>
-                      )}
+                            {c.name[0]}
+                          </div>
+                        )}
                       <span className="text-xs font-semibold text-slate-700 text-center leading-tight">{c.name}</span>
                     </button>
                   );
@@ -1956,20 +2025,20 @@ export default function HomeWrapper(): JSX.Element {
               : ["Vans", "Excavators", "Scaffolding", "Generators", "Mini Diggers", "Trailers"].map((name) => {
                   const Icon = CATEGORY_ICON_MAP[name];
                   return (
-                    <button
-                      key={name}
-                      onClick={() => navigate(`/search?query=${encodeURIComponent(name)}`)}
+                    <button 
+                      key={name} 
+                      onClick={() => navigate(`/search?query=${encodeURIComponent(name)}`)} 
                       className="min-w-[110px] flex-shrink-0 flex flex-col items-center p-4 bg-white border-2 border-slate-200 rounded-2xl shadow-lg active:shadow-md active:scale-[0.96] transition-all transform active:-translate-y-0.5"
                     >
-                      {Icon ? (
+                        {Icon ? (
                         <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2.5 shadow-md">
-                          <Icon className="w-7 h-7 text-indigo-700" strokeWidth={2.5} />
-                        </div>
-                      ) : (
+                            <Icon className="w-7 h-7 text-indigo-700" strokeWidth={2.5} />
+                          </div>
+                        ) : (
                         <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2.5 shadow-lg text-lg">
-                          {name[0]}
-                        </div>
-                      )}
+                            {name[0]}
+                          </div>
+                        )}
                       <span className="text-xs font-semibold text-slate-700 text-center leading-tight">{name}</span>
                     </button>
                   );
