@@ -467,14 +467,17 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
     if (!scrollContainerRef.current || !items.length) return;
 
     const container = scrollContainerRef.current;
-    const scrollSpeed = 0.5; // Pixels per second (slower = smoother)
+    const scrollSpeed = 80; // Pixels per second (increased for faster scrolling)
     let rafId: number | null = null;
     let lastTime = performance.now();
+    let targetScroll = 0;
     
     // Sync scroll position when user manually scrolls
     const handleScroll = () => {
       if (container) {
-        scrollPositionRef.current = container.scrollLeft;
+        const currentScroll = container.scrollLeft;
+        scrollPositionRef.current = currentScroll;
+        targetScroll = currentScroll;
         isUserScrollingRef.current = true;
         // Reset flag after a delay
         setTimeout(() => {
@@ -496,6 +499,8 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
       // Don't auto-scroll if user is manually scrolling or paused
       if (isPaused || isUserScrollingRef.current) {
         lastTime = currentTime;
+        targetScroll = container.scrollLeft;
+        scrollPositionRef.current = targetScroll;
         rafId = requestAnimationFrame(scroll);
         animationFrameRef.current = rafId;
         return;
@@ -512,24 +517,30 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
       }
       
       // Use delta time for consistent speed regardless of frame rate
-      const deltaTime = Math.min(currentTime - lastTime, 100); // Cap delta time to prevent jumps
+      const deltaTime = Math.min(currentTime - lastTime, 33); // Cap at ~30fps minimum (33ms)
       const deltaScroll = (scrollSpeed * deltaTime) / 1000; // Convert to pixels per millisecond
       
-      scrollPositionRef.current += deltaScroll;
+      targetScroll += deltaScroll;
       
       // Reset to start for infinite scroll when we reach the end
       // Reset to the start of the second set of items (one full set width)
       const singleSetWidth = (container.scrollWidth / 3); // Since we have 3 sets
-      if (scrollPositionRef.current >= singleSetWidth * 2) {
-        scrollPositionRef.current = scrollPositionRef.current - singleSetWidth;
+      if (targetScroll >= singleSetWidth * 2) {
+        targetScroll = targetScroll - singleSetWidth;
       }
       
       // Apply scroll - ensure we don't exceed maxScroll
-      if (scrollPositionRef.current > maxScroll) {
-        scrollPositionRef.current = maxScroll;
+      if (targetScroll > maxScroll) {
+        targetScroll = maxScroll;
       }
       
-      // Direct assignment for smoother scrolling (no CSS transitions interfering)
+      // Smooth interpolation to prevent jitter
+      const currentScroll = scrollPositionRef.current;
+      const diff = targetScroll - currentScroll;
+      // Use easing for smooth interpolation (0.1 = smooth, 1.0 = instant)
+      scrollPositionRef.current = currentScroll + (diff * 0.15);
+      
+      // Direct assignment for smooth scrolling
       container.scrollLeft = scrollPositionRef.current;
       
       lastTime = currentTime;
@@ -578,6 +589,7 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
         
         if (offsetWidth > 0 && offsetHeight > 0 && maxScroll > 0 && !animationFrameRef.current) {
           scrollPositionRef.current = 0;
+          targetScroll = 0;
           container.scrollLeft = 0;
           lastTime = performance.now();
           rafId = requestAnimationFrame(scroll);
