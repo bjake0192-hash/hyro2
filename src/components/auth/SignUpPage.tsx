@@ -25,6 +25,7 @@ export default function SignUpPage() {
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [confirmEmail, setConfirmEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [accountType, setAccountType] = useState<"vendor" | "client">("client");
@@ -32,9 +33,25 @@ export default function SignUpPage() {
   const [error, setError] = useState("");
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Check if emails match
+  const emailsMatch = email && confirmEmail && email === confirmEmail;
+  const emailsMismatch = email && confirmEmail && email !== confirmEmail;
+
+  // Check if passwords match
+  const passwordsMatch = password && confirmPassword && password === confirmPassword;
+  const passwordsMismatch = password && confirmPassword && password !== confirmPassword;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    
+    // Validate email match
+    if (email !== confirmEmail) {
+      setError("Email addresses do not match");
+      return;
+    }
+    
+    // Validate password match
     if (password !== confirmPassword) {
       setError("Passwords do not match");
       return;
@@ -179,19 +196,71 @@ export default function SignUpPage() {
           <input value={fullName} onChange={(e) => setFullName(e.target.value)} required className="w-full px-4 py-3.5 sm:py-3 text-base sm:text-base rounded-lg border-2 border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" />
         </div>
 
-        <div>
-          <label className="text-sm sm:text-base font-medium text-slate-700 mb-1.5 sm:mb-2 block">Email</label>
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="w-full px-4 py-3.5 sm:py-3 text-base sm:text-base rounded-lg border-2 border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3">
+          <div>
+            <label className="text-sm sm:text-base font-medium text-slate-700 mb-1.5 sm:mb-2 block">Email</label>
+            <input 
+              type="email" 
+              value={email} 
+              onChange={(e) => setEmail(e.target.value)} 
+              required 
+              className={`w-full px-4 py-3.5 sm:py-3 text-base sm:text-base rounded-lg border-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all ${
+                emailsMismatch ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : 'border-slate-200'
+              }`} 
+            />
+            {emailsMatch && (
+              <p className="text-xs text-green-600 mt-1">✓ Emails match</p>
+            )}
+            {emailsMismatch && (
+              <p className="text-xs text-red-600 mt-1">✗ Emails do not match</p>
+            )}
+          </div>
+          <div>
+            <label className="text-sm sm:text-base font-medium text-slate-700 mb-1.5 sm:mb-2 block">Confirm Email</label>
+            <input 
+              type="email" 
+              value={confirmEmail} 
+              onChange={(e) => setConfirmEmail(e.target.value)} 
+              required 
+              className={`w-full px-4 py-3.5 sm:py-3 text-base sm:text-base rounded-lg border-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all ${
+                emailsMismatch ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : 'border-slate-200'
+              }`} 
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3">
           <div>
             <label className="text-sm sm:text-base font-medium text-slate-700 mb-1.5 sm:mb-2 block">Password</label>
-            <input type="password" placeholder="Password" value={password} onChange={(e)=>setPassword(e.target.value)} required className="w-full px-4 py-3.5 sm:py-3 text-base sm:text-base rounded-lg border-2 border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" />
+            <input 
+              type="password" 
+              placeholder="Password" 
+              value={password} 
+              onChange={(e)=>setPassword(e.target.value)} 
+              required 
+              className={`w-full px-4 py-3.5 sm:py-3 text-base sm:text-base rounded-lg border-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all ${
+                passwordsMismatch ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : 'border-slate-200'
+              }`} 
+            />
+            {passwordsMatch && (
+              <p className="text-xs text-green-600 mt-1">✓ Passwords match</p>
+            )}
+            {passwordsMismatch && (
+              <p className="text-xs text-red-600 mt-1">✗ Passwords do not match</p>
+            )}
           </div>
           <div>
             <label className="text-sm sm:text-base font-medium text-slate-700 mb-1.5 sm:mb-2 block">Confirm password</label>
-            <input type="password" placeholder="Confirm password" value={confirmPassword} onChange={(e)=>setConfirmPassword(e.target.value)} required className="w-full px-4 py-3.5 sm:py-3 text-base sm:text-base rounded-lg border-2 border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" />
+            <input 
+              type="password" 
+              placeholder="Confirm password" 
+              value={confirmPassword} 
+              onChange={(e)=>setConfirmPassword(e.target.value)} 
+              required 
+              className={`w-full px-4 py-3.5 sm:py-3 text-base sm:text-base rounded-lg border-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all ${
+                passwordsMismatch ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : 'border-slate-200'
+              }`} 
+            />
           </div>
         </div>
 
