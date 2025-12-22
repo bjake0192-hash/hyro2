@@ -33,7 +33,7 @@ export default function LanguageSelector() {
   const currentLanguageName = availableLanguages.find(l => l.code === language)?.name || 'English';
 
   return (
-    <div className="relative flex-shrink-0 z-50" ref={dropdownRef}>
+    <div className="relative flex-shrink-0" ref={dropdownRef} style={{ zIndex: 100 }}>
       <button
         onClick={(e) => {
           e.preventDefault();
@@ -45,7 +45,8 @@ export default function LanguageSelector() {
           e.stopPropagation();
           setIsOpen(!isOpen);
         }}
-        className="flex items-center space-x-1.5 sm:space-x-2 px-2 sm:px-3 py-1.5 sm:py-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors relative z-50"
+        className="flex items-center space-x-1.5 sm:space-x-2 px-2 sm:px-3 py-1.5 sm:py-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors relative"
+        style={{ zIndex: 101 }}
         title="Change Language"
         type="button"
       >
@@ -54,7 +55,7 @@ export default function LanguageSelector() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-slate-200 py-2 z-[60]">
+        <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-slate-200 py-2" style={{ zIndex: 102 }}>
           <div className="px-4 py-2 border-b border-slate-200">
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Select Language</p>
           </div>
