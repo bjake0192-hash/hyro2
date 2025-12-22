@@ -463,9 +463,9 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
     const scrollSpeed = 0.5; // Pixels per frame (slower = smoother)
     
-    const scroll = () => {
-      if (!scrollContainerRef.current) return;
+      const scroll = () => {
       const container = scrollContainerRef.current;
+      if (!container) return;
       
       if (isPaused) {
         animationFrameRef.current = requestAnimationFrame(scroll);
@@ -475,27 +475,33 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
       scrollPositionRef.current += scrollSpeed;
       const maxScroll = container.scrollWidth - container.clientWidth;
       
-      if (maxScroll <= 0) {
-        // Container not ready yet, try again
+      // Wait for container to be ready
+      if (maxScroll <= 0 || container.scrollWidth === 0) {
         animationFrameRef.current = requestAnimationFrame(scroll);
         return;
       }
       
+      // Reset to start for infinite scroll when we reach the end
       if (scrollPositionRef.current >= maxScroll) {
-        // Reset to start for infinite scroll
         scrollPositionRef.current = 0;
       }
       
+      // Apply scroll
       container.scrollLeft = scrollPositionRef.current;
       animationFrameRef.current = requestAnimationFrame(scroll);
     };
 
-    // Start scrolling after a brief delay to ensure DOM is ready
+    // Start scrolling after DOM is ready
     const timeoutId = setTimeout(() => {
-      if (scrollContainerRef.current) {
+      const container = scrollContainerRef.current;
+      if (container) {
+        // Initialize scroll position
+        scrollPositionRef.current = 0;
+        container.scrollLeft = 0;
+        // Start animation
         animationFrameRef.current = requestAnimationFrame(scroll);
       }
-    }, 300);
+    }, 500);
 
     return () => {
       clearTimeout(timeoutId);
