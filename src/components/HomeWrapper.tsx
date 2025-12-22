@@ -463,7 +463,7 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
     const scrollSpeed = 0.5; // Pixels per frame (slower = smoother)
     
-      const scroll = () => {
+    const scroll = () => {
       const container = scrollContainerRef.current;
       if (!container) return;
       
@@ -491,17 +491,19 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
       animationFrameRef.current = requestAnimationFrame(scroll);
     };
 
-    // Start scrolling after DOM is ready
+    // Start scrolling after DOM is ready - use a longer delay to ensure layout is complete
     const timeoutId = setTimeout(() => {
       const container = scrollContainerRef.current;
       if (container) {
+        // Force a layout recalculation
+        container.offsetHeight;
         // Initialize scroll position
         scrollPositionRef.current = 0;
         container.scrollLeft = 0;
         // Start animation
         animationFrameRef.current = requestAnimationFrame(scroll);
       }
-    }, 500);
+    }, 800);
 
     return () => {
       clearTimeout(timeoutId);
@@ -518,16 +520,15 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
   return (
     <div 
-      className="relative w-full overflow-hidden"
+      className="relative w-full"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
       <div
         ref={scrollContainerRef}
-        className="flex gap-6"
+        className="flex gap-6 overflow-x-auto"
         style={{ 
           width: 'max-content',
-          overflowX: 'auto',
           scrollbarWidth: 'none',
           msOverflowStyle: 'none',
           WebkitOverflowScrolling: 'touch',
