@@ -1490,7 +1490,61 @@ export default function HomeWrapper(): JSX.Element {
         
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
 
-          <div className="bg-white/95 backdrop-blur-xl rounded-2xl md:rounded-3xl p-6 md:p-12 shadow-2xl border-2 border-white/50">
+          <div className="bg-white/95 backdrop-blur-xl rounded-2xl md:rounded-3xl p-6 md:p-12 shadow-2xl border-2 border-white/50 relative overflow-visible">
+            {/* Christmas Lights Animation */}
+            <div className="absolute -top-3 left-0 right-0 h-6 overflow-visible z-0 pointer-events-none" style={{ zIndex: 0 }}>
+              <div className="flex justify-between items-center w-full h-full px-1" style={{ gap: '0.5rem' }}>
+                {Array.from({ length: 25 }).map((_, i) => {
+                  const colors = [
+                    { bg: 'radial-gradient(circle, #ff0000 0%, #ff6666 50%, transparent 70%)', shadow: '#ff0000', name: 'red' },
+                    { bg: 'radial-gradient(circle, #00ff00 0%, #66ff66 50%, transparent 70%)', shadow: '#00ff00', name: 'green' },
+                    { bg: 'radial-gradient(circle, #ffff00 0%, #ffff66 50%, transparent 70%)', shadow: '#ffff00', name: 'yellow' },
+                    { bg: 'radial-gradient(circle, #ff00ff 0%, #ff66ff 50%, transparent 70%)', shadow: '#ff00ff', name: 'magenta' },
+                    { bg: 'radial-gradient(circle, #00ffff 0%, #66ffff 50%, transparent 70%)', shadow: '#00ffff', name: 'cyan' },
+                  ];
+                  const color = colors[i % colors.length];
+                  return (
+                    <div
+                      key={i}
+                      className="relative flex items-center"
+                      style={{
+                        animation: `twinkle ${1.5 + (i % 4) * 0.3}s ease-in-out infinite`,
+                        animationDelay: `${i * 0.15}s`,
+                      }}
+                    >
+                      <div
+                        className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                        style={{
+                          background: color.bg,
+                          boxShadow: `0 0 ${6 + (i % 3) * 2}px ${color.shadow}, 0 0 ${12 + (i % 3) * 3}px ${color.shadow}40`,
+                        }}
+                      />
+                      {/* Wire connecting lights */}
+                      {i < 24 && (
+                        <div
+                          className="h-px bg-gradient-to-r from-slate-500 via-slate-400 to-slate-500 flex-1 mx-0.5"
+                          style={{ minWidth: '0.25rem' }}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <style>{`
+              @keyframes twinkle {
+                0%, 100% {
+                  opacity: 0.4;
+                  transform: scale(0.9);
+                  filter: brightness(0.8);
+                }
+                50% {
+                  opacity: 1;
+                  transform: scale(1.15);
+                  filter: brightness(1.2);
+                }
+              }
+            `}</style>
 
             <div className="flex flex-col md:flex-row gap-6 items-center">
 
@@ -1866,7 +1920,7 @@ export default function HomeWrapper(): JSX.Element {
 
               {/* Nearby carousel moved into hero — slightly raised */}
 
-          <div className="hidden md:block w-full md:w-1/3 -mt-64">
+          <div className="hidden md:block w-full md:w-1/3 -mt-64 relative" style={{ zIndex: 10 }}>
 
             {nearby.length > 0 ? (
               <div className="relative">
