@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { TrendingUp, Users, Globe, Award, Calendar, ArrowRight, Building2, BarChart3, Target, Mail } from 'lucide-react';
 
