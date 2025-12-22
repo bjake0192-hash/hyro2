@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 
 import { useNavigate } from "react-router-dom";
 
-import { Search, Calendar, Star, CheckCircle, Truck, CarTaxiFront, HardHat, Settings, Trees, Factory, Music, Droplets, Smartphone, Wheat, Ship, Rocket, Stethoscope, MapPin } from "lucide-react";
+import { Search, Calendar, Star, CheckCircle, Truck, CarTaxiFront, HardHat, Settings, Trees, Factory, Music, Droplets, Smartphone, Wheat, Ship, Rocket, Stethoscope, MapPin, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 
@@ -609,6 +609,28 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
   // Duplicate items multiple times for seamless infinite scroll
   const duplicatedItems = [...items, ...items, ...items];
 
+  const scrollLeft = () => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const cardWidth = 320 + 24; // w-80 (320px) + gap-6 (24px)
+    container.scrollBy({ left: -cardWidth * 3, behavior: 'smooth' });
+    isUserScrollingRef.current = true;
+    setTimeout(() => {
+      isUserScrollingRef.current = false;
+    }, 500);
+  };
+
+  const scrollRight = () => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const cardWidth = 320 + 24; // w-80 (320px) + gap-6 (24px)
+    container.scrollBy({ left: cardWidth * 3, behavior: 'smooth' });
+    isUserScrollingRef.current = true;
+    setTimeout(() => {
+      isUserScrollingRef.current = false;
+    }, 500);
+  };
+
   return (
     <div 
       className="relative overflow-x-hidden"
@@ -616,6 +638,24 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
+      {/* Left Arrow */}
+      <button
+        onClick={scrollLeft}
+        className="absolute left-4 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 transition-all hover:scale-110 active:scale-95"
+        aria-label="Scroll left"
+      >
+        <ChevronLeft className="w-6 h-6 text-slate-700" />
+      </button>
+
+      {/* Right Arrow */}
+      <button
+        onClick={scrollRight}
+        className="absolute right-4 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 transition-all hover:scale-110 active:scale-95"
+        aria-label="Scroll right"
+      >
+        <ChevronRight className="w-6 h-6 text-slate-700" />
+      </button>
+
       <div
         ref={scrollContainerRef}
         className="flex gap-6 px-4"
