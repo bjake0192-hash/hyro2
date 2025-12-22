@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
         customer_email,
         customer_phone,
         payment_status,
-        listing:listings(*),
+        listing:listings(*, pickup_available, pickup_address),
         renter:profiles!bookings_renter_id_fkey(*),
         owner:profiles!bookings_owner_id_fkey(*)
       `)
@@ -133,7 +133,11 @@ Deno.serve(async (req: Request) => {
             <h3 style="margin-top: 0;">${booking.listing?.title || 'Equipment Rental'}</h3>
             <p><strong>Booking Period:</strong><br/>${startDate} to ${endDate}</p>
             ${booking.listing?.location ? `<p><strong>Location:</strong> ${booking.listing.location}</p>` : ''}
-            <p><strong>Delivery Address:</strong> ${booking.delivery_address || 'To be confirmed'}</p>
+            ${booking.listing?.pickup_available && booking.listing?.pickup_address ? 
+              `<p><strong>Pickup Address:</strong> ${booking.listing.pickup_address}</p>
+               <p style="font-size: 14px; color: #059669; margin-top: 5px;"><strong>✓ Pickup Available:</strong> You can collect the equipment from the address above.</p>` : 
+              `<p><strong>Delivery Address:</strong> ${booking.delivery_address || 'To be confirmed'}</p>`
+            }
             ${booking.delivery_notes ? `<p><strong>Delivery Notes:</strong> ${booking.delivery_notes}</p>` : ""}
             <hr style="margin: 15px 0; border: none; border-top: 1px solid #ddd;"/>
             ${booking.subtotal != null ? `<p><strong>Subtotal:</strong> £${subtotal.toFixed(2)}</p>` : ''}
