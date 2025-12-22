@@ -526,31 +526,48 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
     };
 
     // Start scrolling after DOM is ready
+    let retryCount = 0;
     const startAnimation = () => {
       const container = scrollContainerRef.current;
-      if (!container) return;
+      if (!container) {
+        console.warn('Desktop Carousel: Container ref is null');
+        return;
+      }
       
       // Force layout recalculation multiple times
       const checkAndStart = () => {
+        // Force reflow
         void container.offsetHeight;
         void container.scrollWidth;
         void container.clientWidth;
         
         const maxScroll = container.scrollWidth - container.clientWidth;
         
+        console.log('Desktop Carousel Debug:', {
+          scrollWidth: container.scrollWidth,
+          clientWidth: container.clientWidth,
+          maxScroll: maxScroll,
+          itemsCount: items.length,
+          duplicatedCount: items.length * 3,
+          canScroll: maxScroll > 0,
+          containerStyle: window.getComputedStyle(container).width,
+          firstChild: container.firstElementChild?.clientWidth,
+        });
+        
         if (maxScroll > 0) {
           scrollPositionRef.current = 0;
           container.scrollLeft = 0;
           rafId = requestAnimationFrame(scroll);
           animationFrameRef.current = rafId;
+          console.log('Desktop Carousel: Animation started');
         } else {
           // Retry if not ready yet (max 10 retries)
-          if (startAnimation.retryCount === undefined) {
-            startAnimation.retryCount = 0;
-          }
-          startAnimation.retryCount++;
-          if (startAnimation.retryCount < 10) {
+          retryCount++;
+          console.warn(`Desktop Carousel: Not scrollable yet (attempt ${retryCount}/10)`);
+          if (retryCount < 10) {
             setTimeout(checkAndStart, 300);
+          } else {
+            console.error('Desktop Carousel: Failed to become scrollable after 10 attempts');
           }
         }
       };
@@ -580,19 +597,16 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
   return (
     <div 
-      className="relative w-full px-4 overflow-hidden"
+      className="relative w-full px-4"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      style={{ width: '100%' }}
     >
       <div
         ref={scrollContainerRef}
-        className="flex gap-6"
+        className="flex gap-6 overflow-x-auto overflow-y-hidden"
         style={{ 
           display: 'flex',
           width: 'max-content',
-          overflowX: 'auto',
-          overflowY: 'hidden',
           scrollbarWidth: 'thin',
           scrollbarColor: '#cbd5e1 #f1f5f9',
           msOverflowStyle: 'auto',
@@ -2036,19 +2050,21 @@ export default function HomeWrapper(): JSX.Element {
           </div>
         </div>
         {/* Desktop Auto-scroll Carousel - Full width to allow overflow */}
-        <div className="hidden md:block w-screen relative left-1/2 -translate-x-1/2 overflow-hidden">
-          {recentlyAdded && recentlyAdded.length ? (
-            <DesktopRecentlyAddedCarousel
-              items={recentlyAdded}
-              navigateTo={(id) => navigate(`/listings/${id}`)}
-            />
-          ) : (
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="bg-white rounded-xl border p-6 shadow-sm text-center">
-                <p className="text-slate-600 font-medium">No listings available yet</p>
+        <div className="hidden md:block w-screen relative left-1/2 -translate-x-1/2">
+          <div className="overflow-hidden">
+            {recentlyAdded && recentlyAdded.length ? (
+              <DesktopRecentlyAddedCarousel
+                items={recentlyAdded}
+                navigateTo={(id) => navigate(`/listings/${id}`)}
+              />
+            ) : (
+              <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="bg-white rounded-xl border p-6 shadow-sm text-center">
+                  <p className="text-slate-600 font-medium">No listings available yet</p>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </section>
 
