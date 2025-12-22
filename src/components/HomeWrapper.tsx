@@ -1831,7 +1831,59 @@ export default function HomeWrapper(): JSX.Element {
 
       </header>
 
-      {/* CATEGORIES (Desktop only - mobile version is below) */}
+      {/* CATEGORIES (Mobile - directly below hero) */}
+      <section className="py-2 mt-4 md:mt-0 bg-gradient-to-b from-teal-50/50 via-white to-cyan-50/50 md:hidden">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Mobile: Single row with horizontal scroll */}
+          <div className="flex gap-3 overflow-x-auto pb-3 -mx-4 px-4 scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
+            {categories.length
+              ? categories.map((c: any) => {
+                  const Icon = CATEGORY_ICON_MAP[c.name] || null;
+                  return (
+                    <button
+                      key={c.id}
+                      onClick={() => navigate(`/search?category=${encodeURIComponent(c.name)}`)}
+                      className="min-w-[110px] flex-shrink-0 flex flex-col items-center p-4 bg-gradient-to-br from-white via-slate-50 to-white border-2 border-slate-200 rounded-2xl shadow-lg active:shadow-md active:scale-[0.96] transition-all transform active:-translate-y-0.5"
+                    >
+                      {Icon ? (
+                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2.5 shadow-md">
+                            <Icon className="w-7 h-7 text-indigo-700" strokeWidth={2.5} />
+                          </div>
+                        ) : (
+                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2.5 shadow-lg text-lg">
+                            {c.name[0]}
+                          </div>
+                        )}
+                      <span className="text-xs font-semibold text-slate-700 text-center leading-tight">{c.name}</span>
+                    </button>
+                  );
+                })
+              : ["Vans", "Excavators", "Scaffolding", "Generators", "Mini Diggers", "Trailers"].map((name) => {
+                  const Icon = CATEGORY_ICON_MAP[name];
+                  return (
+                    <button 
+                      key={name} 
+                      onClick={() => navigate(`/search?query=${encodeURIComponent(name)}`)} 
+                      className="min-w-[110px] flex-shrink-0 flex flex-col items-center p-4 bg-white border-2 border-slate-200 rounded-2xl shadow-lg active:shadow-md active:scale-[0.96] transition-all transform active:-translate-y-0.5"
+                    >
+                        {Icon ? (
+                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2.5 shadow-md">
+                            <Icon className="w-7 h-7 text-indigo-700" strokeWidth={2.5} />
+                          </div>
+                        ) : (
+                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2.5 shadow-lg text-lg">
+                            {name[0]}
+                          </div>
+                        )}
+                      <span className="text-xs font-semibold text-slate-700 text-center leading-tight">{name}</span>
+                    </button>
+                  );
+                })}
+          </div>
+        </div>
+      </section>
+
+      {/* CATEGORIES (Desktop only) */}
       <section className="py-2 mt-4 md:mt-0 hidden md:block bg-gradient-to-b from-teal-50/50 via-white to-cyan-50/50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Desktop: Single row with horizontal scroll */}
@@ -2016,57 +2068,6 @@ export default function HomeWrapper(): JSX.Element {
       </section>
 
       <div className="flex flex-col md:contents">
-      {/* ---------------------- CATEGORIES (moved below search on mobile) ---------------------- */}
-      <section className="py-2 mt-4 md:mt-0 order-2 md:order-none bg-gradient-to-b from-teal-50/50 via-white to-cyan-50/50 md:hidden">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Mobile: Single row with horizontal scroll */}
-          <div className="flex gap-3 overflow-x-auto pb-3 -mx-4 px-4 scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
-            {categories.length
-              ? categories.map((c: any) => {
-                  const Icon = CATEGORY_ICON_MAP[c.name] || null;
-                  return (
-                    <button
-                      key={c.id}
-                      onClick={() => navigate(`/search?category=${encodeURIComponent(c.name)}`)}
-                      className="min-w-[110px] flex-shrink-0 flex flex-col items-center p-4 bg-gradient-to-br from-white via-slate-50 to-white border-2 border-slate-200 rounded-2xl shadow-lg active:shadow-md active:scale-[0.96] transition-all transform active:-translate-y-0.5"
-                    >
-                      {Icon ? (
-                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2.5 shadow-md">
-                            <Icon className="w-7 h-7 text-indigo-700" strokeWidth={2.5} />
-                          </div>
-                        ) : (
-                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2.5 shadow-lg text-lg">
-                            {c.name[0]}
-                          </div>
-                        )}
-                      <span className="text-xs font-semibold text-slate-700 text-center leading-tight">{c.name}</span>
-                    </button>
-                  );
-                })
-              : ["Vans", "Excavators", "Scaffolding", "Generators", "Mini Diggers", "Trailers"].map((name) => {
-                  const Icon = CATEGORY_ICON_MAP[name];
-                  return (
-                    <button 
-                      key={name} 
-                      onClick={() => navigate(`/search?query=${encodeURIComponent(name)}`)} 
-                      className="min-w-[110px] flex-shrink-0 flex flex-col items-center p-4 bg-white border-2 border-slate-200 rounded-2xl shadow-lg active:shadow-md active:scale-[0.96] transition-all transform active:-translate-y-0.5"
-                    >
-                        {Icon ? (
-                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2.5 shadow-md">
-                            <Icon className="w-7 h-7 text-indigo-700" strokeWidth={2.5} />
-                          </div>
-                        ) : (
-                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2.5 shadow-lg text-lg">
-                            {name[0]}
-                          </div>
-                        )}
-                      <span className="text-xs font-semibold text-slate-700 text-center leading-tight">{name}</span>
-                    </button>
-                  );
-                })}
-          </div>
-        </div>
-      </section>
 
       </div>
 
