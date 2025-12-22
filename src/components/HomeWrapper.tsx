@@ -466,8 +466,9 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
     if (!scrollContainerRef.current || !items.length) return;
 
     const container = scrollContainerRef.current;
-    const scrollSpeed = 1.5; // Pixels per frame (increased for faster scrolling)
+    const scrollSpeed = 0.8; // Pixels per frame (reduced for smoother scrolling)
     let rafId: number | null = null;
+    let lastTime = performance.now();
     
     // Sync scroll position when user manually scrolls
     const handleScroll = () => {
@@ -477,13 +478,13 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
         // Reset flag after a delay
         setTimeout(() => {
           isUserScrollingRef.current = false;
-        }, 100);
+        }, 200);
       }
     };
     
     container.addEventListener('scroll', handleScroll);
     
-    const scroll = () => {
+    const scroll = (currentTime: number) => {
       const container = scrollContainerRef.current;
       if (!container) {
         rafId = null;
@@ -493,6 +494,7 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
       
       // Don't auto-scroll if user is manually scrolling or paused
       if (isPaused || isUserScrollingRef.current) {
+        lastTime = currentTime;
         rafId = requestAnimationFrame(scroll);
         animationFrameRef.current = rafId;
         return;
@@ -502,12 +504,17 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
       
       // Wait for container to be ready - check both dimensions
       if (maxScroll <= 0) {
+        lastTime = currentTime;
         rafId = requestAnimationFrame(scroll);
         animationFrameRef.current = rafId;
         return;
       }
       
-      scrollPositionRef.current += scrollSpeed;
+      // Use delta time for consistent speed regardless of frame rate
+      const deltaTime = currentTime - lastTime;
+      const deltaScroll = (scrollSpeed * deltaTime) / 16.67; // Normalize to 60fps
+      
+      scrollPositionRef.current += deltaScroll;
       
       // Reset to start for infinite scroll when we reach the end
       // Reset to the start of the second set of items (one full set width)
@@ -520,7 +527,14 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
       if (scrollPositionRef.current > maxScroll) {
         scrollPositionRef.current = maxScroll;
       }
-      container.scrollLeft = scrollPositionRef.current;
+      
+      // Use smooth scrolling for better performance
+      container.scrollTo({
+        left: scrollPositionRef.current,
+        behavior: 'auto' // Use 'auto' for smooth but not janky scrolling
+      });
+      
+      lastTime = currentTime;
       rafId = requestAnimationFrame(scroll);
       animationFrameRef.current = rafId;
     };
@@ -567,6 +581,7 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
         if (offsetWidth > 0 && offsetHeight > 0 && maxScroll > 0 && !animationFrameRef.current) {
           scrollPositionRef.current = 0;
           container.scrollLeft = 0;
+          lastTime = performance.now();
           rafId = requestAnimationFrame(scroll);
           animationFrameRef.current = rafId;
         }
@@ -1490,174 +1505,7 @@ export default function HomeWrapper(): JSX.Element {
         
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
 
-          <div className="bg-white/95 backdrop-blur-xl rounded-2xl md:rounded-3xl p-6 md:p-12 shadow-2xl border-2 border-white/50 relative overflow-visible">
-            {/* Christmas Lights Animation with Drooping Wires and Holly */}
-            <div className="absolute -top-5 left-0 right-0 h-14 overflow-visible z-0 pointer-events-none" style={{ zIndex: 0 }}>
-              <svg className="w-full h-full" viewBox="0 0 1200 60" preserveAspectRatio="none" style={{ overflow: 'visible' }}>
-                {/* Main wire with drooping pattern - wavy curve */}
-                <path
-                  d="M 0 30 Q 100 20, 200 30 T 400 30 T 600 30 T 800 30 T 1000 30 T 1200 30"
-                  stroke="#5a6578"
-                  strokeWidth="2"
-                  fill="none"
-                  className="opacity-70"
-                />
-                
-                {/* Christmas Lights positioned along the drooping wire */}
-                {Array.from({ length: 24 }).map((_, i) => {
-                  const x = (i * 50) + 25;
-                  const y = 30 + Math.sin(i * 0.6) * 10; // Create drooping effect
-                  const colors = [
-                    { bg: '#ff0000', shadow: '#ff0000', name: 'red' },
-                    { bg: '#00ff00', shadow: '#00ff00', name: 'green' },
-                    { bg: '#ffff00', shadow: '#ffff00', name: 'yellow' },
-                    { bg: '#ff00ff', shadow: '#ff00ff', name: 'magenta' },
-                    { bg: '#00ffff', shadow: '#00ffff', name: 'cyan' },
-                  ];
-                  const color = colors[i % colors.length];
-                  const delay = i * 0.12;
-                  const duration = 1.4 + (i % 4) * 0.25;
-                  return (
-                    <g key={i} className="light-bulb">
-                      {/* Light glow outer */}
-                      <circle
-                        cx={x}
-                        cy={y}
-                        r="10"
-                        fill={color.shadow}
-                        opacity="0.2"
-                        className="twinkle-glow"
-                        style={{
-                          animation: `twinkle ${duration}s ease-in-out infinite`,
-                          animationDelay: `${delay}s`,
-                        }}
-                      />
-                      {/* Light bulb */}
-                      <circle
-                        cx={x}
-                        cy={y}
-                        r="5"
-                        fill={color.bg}
-                        opacity="0.95"
-                        className="twinkle-bulb"
-                        style={{
-                          animation: `twinkle ${duration}s ease-in-out infinite`,
-                          animationDelay: `${delay}s`,
-                          filter: `drop-shadow(0 0 ${5 + (i % 3)}px ${color.shadow})`,
-                        }}
-                      />
-                      {/* Light highlight */}
-                      <circle
-                        cx={x - 1.5}
-                        cy={y - 1.5}
-                        r="1.5"
-                        fill="#ffffff"
-                        opacity="0.6"
-                      />
-                    </g>
-                  );
-                })}
-                
-                {/* Holly decorations scattered along the wire */}
-                {Array.from({ length: 6 }).map((_, i) => {
-                  const x = (i * 200) + 100 + Math.sin(i * 1.2) * 30;
-                  const y = 30 + Math.sin(i * 0.6) * 10 - 15;
-                  return (
-                    <g key={`holly-${i}`} transform={`translate(${x}, ${y})`}>
-                      {/* Holly leaves - left */}
-                      <ellipse
-                        cx="-3"
-                        cy="0"
-                        rx="3"
-                        ry="4"
-                        fill="#2d5016"
-                        opacity="0.85"
-                        transform="rotate(-25)"
-                        style={{
-                          filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.3))',
-                        }}
-                      />
-                      {/* Holly leaves - right */}
-                      <ellipse
-                        cx="3"
-                        cy="0"
-                        rx="3"
-                        ry="4"
-                        fill="#2d5016"
-                        opacity="0.85"
-                        transform="rotate(25)"
-                        style={{
-                          filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.3))',
-                        }}
-                      />
-                      {/* Holly leaves - center */}
-                      <ellipse
-                        cx="0"
-                        cy="2"
-                        rx="2.5"
-                        ry="3.5"
-                        fill="#228B22"
-                        opacity="0.9"
-                        style={{
-                          filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.3))',
-                        }}
-                      />
-                      {/* Holly berries - center */}
-                      <circle
-                        cx="0"
-                        cy="3"
-                        r="2"
-                        fill="#DC143C"
-                        opacity="0.95"
-                        style={{
-                          filter: 'drop-shadow(0 0 3px #DC143C)',
-                        }}
-                      />
-                      {/* Holly berries - left */}
-                      <circle
-                        cx="-2.5"
-                        cy="1.5"
-                        r="1.8"
-                        fill="#DC143C"
-                        opacity="0.95"
-                        style={{
-                          filter: 'drop-shadow(0 0 3px #DC143C)',
-                        }}
-                      />
-                      {/* Holly berries - right */}
-                      <circle
-                        cx="2.5"
-                        cy="1.5"
-                        r="1.8"
-                        fill="#DC143C"
-                        opacity="0.95"
-                        style={{
-                          filter: 'drop-shadow(0 0 3px #DC143C)',
-                        }}
-                      />
-                    </g>
-                  );
-                })}
-              </svg>
-            </div>
-            <style>{`
-              @keyframes twinkle {
-                0%, 100% {
-                  opacity: 0.5;
-                  transform: scale(0.9);
-                  filter: brightness(0.85);
-                }
-                50% {
-                  opacity: 1;
-                  transform: scale(1.15);
-                  filter: brightness(1.4);
-                }
-              }
-              .light-bulb .twinkle-bulb,
-              .light-bulb .twinkle-glow {
-                transform-origin: center;
-              }
-            `}</style>
+          <div className="bg-white/95 backdrop-blur-xl rounded-2xl md:rounded-3xl p-6 md:p-12 shadow-2xl border-2 border-white/50 relative">
 
             <div className="flex flex-col md:flex-row gap-6 items-center">
 
