@@ -456,13 +456,29 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const animationFrameRef = useRef<number | null>(null);
   const scrollPositionRef = useRef(0);
+  const isUserScrollingRef = useRef(false);
   const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
     if (!scrollContainerRef.current || !items.length) return;
 
+    const container = scrollContainerRef.current;
     const scrollSpeed = 0.5; // Pixels per frame (slower = smoother)
     let rafId: number | null = null;
+    
+    // Sync scroll position when user manually scrolls
+    const handleScroll = () => {
+      if (container) {
+        scrollPositionRef.current = container.scrollLeft;
+        isUserScrollingRef.current = true;
+        // Reset flag after a delay
+        setTimeout(() => {
+          isUserScrollingRef.current = false;
+        }, 100);
+      }
+    };
+    
+    container.addEventListener('scroll', handleScroll);
     
     const scroll = () => {
       const container = scrollContainerRef.current;
@@ -472,7 +488,8 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
         return;
       }
       
-      if (isPaused) {
+      // Don't auto-scroll if user is manually scrolling or paused
+      if (isPaused || isUserScrollingRef.current) {
         rafId = requestAnimationFrame(scroll);
         animationFrameRef.current = rafId;
         return;
@@ -508,31 +525,22 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
         void container.scrollWidth;
         void container.clientWidth;
         
-        // Debug: Log container dimensions to help troubleshoot
-        const maxScroll = container.scrollWidth - container.clientWidth;
-        console.log('Desktop Carousel Debug:', {
-          scrollWidth: container.scrollWidth,
-          clientWidth: container.clientWidth,
-          maxScroll: maxScroll,
-          itemsCount: items.length,
-          canScroll: maxScroll > 0
-        });
-        
         // Initialize scroll position
         scrollPositionRef.current = 0;
         container.scrollLeft = 0;
+        
+        const maxScroll = container.scrollWidth - container.clientWidth;
         
         // Only start animation if container is actually scrollable
         if (maxScroll > 0) {
           rafId = requestAnimationFrame(scroll);
           animationFrameRef.current = rafId;
-        } else {
-          console.warn('Carousel container is not scrollable - check container dimensions');
         }
       }
     }, 1000);
 
     return () => {
+      container.removeEventListener('scroll', handleScroll);
       clearTimeout(timeoutId);
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
@@ -550,21 +558,30 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
   return (
     <div 
-      className="relative w-full overflow-hidden"
+      className="relative w-full"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
       <div
         ref={scrollContainerRef}
-        className="flex gap-6 scrollbar-hide"
+        className="flex gap-6"
         style={{ 
           width: 'max-content',
-          minWidth: '100%',
           overflowX: 'auto',
           overflowY: 'hidden',
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none',
+          scrollbarWidth: 'thin',
+          scrollbarColor: '#cbd5e1 #f1f5f9',
+          msOverflowStyle: 'auto',
           WebkitOverflowScrolling: 'touch',
+          cursor: 'grab',
+        }}
+        onMouseDown={(e) => {
+          isUserScrollingRef.current = true;
+        }}
+        onMouseUp={() => {
+          setTimeout(() => {
+            isUserScrollingRef.current = false;
+          }, 100);
         }}
       >
         {duplicatedItems.slice(0, 20).map((item, idx) => (
@@ -1919,9 +1936,8 @@ export default function HomeWrapper(): JSX.Element {
 
       {/* CATEGORIES (Desktop only) */}
       <section className="py-2 mt-4 md:mt-0 hidden md:block bg-gradient-to-b from-teal-50/50 via-white to-cyan-50/50">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Desktop: Single row with horizontal scroll */}
-          <div className="hidden md:flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100 hover:scrollbar-thumb-slate-400" style={{ scrollbarWidth: 'thin' }}>
+        {/* Desktop: Single row with horizontal scroll - Edge to edge */}
+        <div className="hidden md:flex gap-4 overflow-x-auto pb-4 px-4 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100 hover:scrollbar-thumb-slate-400" style={{ scrollbarWidth: 'thin' }}>
             {categories.length
               ? categories.map((c: any) => {
                   const Icon = CATEGORY_ICON_MAP[c.name] || null;
@@ -1966,7 +1982,6 @@ export default function HomeWrapper(): JSX.Element {
                   );
                 })}
           </div>
-        </div>
       </section>
 
       {/* MOST VIEWED / TRENDING */}
@@ -1995,7 +2010,7 @@ export default function HomeWrapper(): JSX.Element {
           </div>
         </div>
         {/* Desktop Auto-scroll Carousel - Full width to allow overflow */}
-        <div className="hidden md:block w-screen relative left-1/2 -translate-x-1/2 overflow-x-hidden">
+        <div className="hidden md:block w-screen relative left-1/2 -translate-x-1/2">
           <div className="px-4">
             {recentlyAdded && recentlyAdded.length ? (
               <DesktopRecentlyAddedCarousel
