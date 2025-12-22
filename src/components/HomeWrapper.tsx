@@ -509,8 +509,11 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
       }
       
       // Reset to start for infinite scroll when we reach the end
-      if (scrollPositionRef.current >= maxScroll) {
-        scrollPositionRef.current = 0;
+      // Reset to the start of the second set of items (one full set width)
+      const singleSetWidth = (container.scrollWidth / 3); // Since we have 3 sets
+      if (scrollPositionRef.current >= singleSetWidth * 2) {
+        scrollPositionRef.current = scrollPositionRef.current - singleSetWidth;
+        container.scrollLeft = scrollPositionRef.current;
       }
       
       // Apply scroll
@@ -556,12 +559,12 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
   if (!items?.length) return null;
 
-  // Duplicate items for seamless infinite scroll
-  const duplicatedItems = [...items, ...items];
+  // Duplicate items multiple times for seamless infinite scroll
+  const duplicatedItems = [...items, ...items, ...items];
 
   return (
     <div 
-      className="relative w-full"
+      className="relative w-full overflow-hidden"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -578,7 +581,7 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
           WebkitOverflowScrolling: 'touch',
           cursor: 'grab',
         }}
-        onMouseDown={(e) => {
+        onMouseDown={() => {
           isUserScrollingRef.current = true;
         }}
         onMouseUp={() => {
@@ -587,7 +590,7 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
           }, 100);
         }}
       >
-        {duplicatedItems.slice(0, 20).map((item, idx) => (
+        {duplicatedItems.map((item, idx) => (
           <div
             key={`${item.id}-${idx}`}
             className="flex-shrink-0 w-80"
@@ -2014,7 +2017,7 @@ export default function HomeWrapper(): JSX.Element {
           </div>
         </div>
         {/* Desktop Auto-scroll Carousel - Full width to allow overflow */}
-        <div className="hidden md:block w-screen relative left-1/2 -translate-x-1/2">
+        <div className="hidden md:block w-screen relative left-1/2 -translate-x-1/2 overflow-hidden">
           <div className="px-4">
             {recentlyAdded && recentlyAdded.length ? (
               <DesktopRecentlyAddedCarousel
@@ -2282,3 +2285,4 @@ export default function HomeWrapper(): JSX.Element {
   );
 
 }
+
