@@ -14,14 +14,18 @@ export default function RegionSelector() {
   if (!country) return null;
 
   return (
-    <div className="relative flex-shrink-0" style={{ zIndex: 100, position: 'relative' }}>
+    <div className="relative flex-shrink-0" style={{ zIndex: 1000, isolation: 'isolate' }}>
       <button
         onClick={(e) => {
           e.stopPropagation();
-          setIsOpen(!isOpen);
+          console.log('Region selector button clicked');
+          setIsOpen((prev) => {
+            console.log('Setting isOpen to:', !prev);
+            return !prev;
+          });
         }}
         className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg hover:bg-slate-100 transition-colors relative cursor-pointer"
-        style={{ zIndex: 101, pointerEvents: 'auto', position: 'relative' }}
+        style={{ pointerEvents: 'auto', position: 'relative', zIndex: 1001 }}
         aria-label="Select region"
         type="button"
       >
@@ -33,11 +37,11 @@ export default function RegionSelector() {
         <>
           <div
             className="fixed inset-0"
-            style={{ zIndex: 99 }}
+            style={{ zIndex: 999 }}
             onClick={() => setIsOpen(false)}
             onTouchStart={() => setIsOpen(false)}
           />
-          <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-slate-200 max-h-96 overflow-y-auto" style={{ zIndex: 102 }}>
+          <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-slate-200 max-h-96 overflow-y-auto" style={{ zIndex: 1001 }}>
             <div className="p-2">
               <div className="px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                 Select Region
