@@ -611,7 +611,8 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
   return (
     <div 
-      className="relative w-full overflow-x-hidden"
+      className="relative overflow-x-hidden"
+      style={{ width: '100vw', maxWidth: '100vw' }}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
