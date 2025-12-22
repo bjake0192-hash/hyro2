@@ -41,7 +41,7 @@ type BookingDetailsProps = {
     subtotal?: number;
     tax_amount?: number;
     discount_amount?: number;
-    listing?: { title: string; daily_rate?: number };
+    listing?: { title: string; daily_rate?: number; pickup_available?: boolean; pickup_address?: string };
     renter?: { full_name: string; email?: string; phone?: string };
     owner?: { company_name?: string; full_name?: string };
     assigned_user?: { id: string; full_name: string; email: string; logo_url?: string };
@@ -114,7 +114,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
             subtotal,
             tax_amount,
             discount_amount,
-            listing:listings(title, daily_rate),
+            listing:listings(title, daily_rate, pickup_available, pickup_address),
             renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings),
             owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
             assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
@@ -951,13 +951,23 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
               )}
             </div>
 
-            {localBooking.delivery_address ? (
+            {(localBooking.delivery_address || (localBooking.listing?.pickup_available && localBooking.listing?.pickup_address)) ? (
               <>
                 <div className="mb-4">
-                  <p className="text-xs text-slate-600 mb-1">Full Address</p>
-                  <p className="text-sm font-medium text-slate-900">
-                    {localBooking.delivery_address}
+                  <p className="text-xs text-slate-600 mb-1">
+                    {localBooking.listing?.pickup_available && localBooking.listing?.pickup_address ? 'Pickup Address' : 'Delivery Address'}
                   </p>
+                  <p className="text-sm font-medium text-slate-900">
+                    {localBooking.listing?.pickup_available && localBooking.listing?.pickup_address 
+                      ? localBooking.listing.pickup_address 
+                      : localBooking.delivery_address}
+                  </p>
+                  {localBooking.listing?.pickup_available && localBooking.listing?.pickup_address && (
+                    <p className="text-xs text-green-600 mt-1 flex items-center gap-1">
+                      <CheckCircle className="w-3 h-3" />
+                      Pickup Available - You can collect the equipment from this address
+                    </p>
+                  )}
                 </div>
 
                 {hasCoordinates && (
