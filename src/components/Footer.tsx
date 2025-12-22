@@ -7,10 +7,10 @@ export default function Footer() {
   return (
     <footer className="bg-slate-900 text-white mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {/* Mobile Layout: Company on left, Legal on right */}
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-6 md:gap-8 mb-8">
+        {/* Mobile Layout: 3 columns on mobile, 5 on desktop */}
+        <div className="grid grid-cols-3 md:grid-cols-5 gap-6 md:gap-8 mb-8">
           {/* Company Info - Full width on mobile, first column on desktop */}
-          <div className="col-span-2 md:col-span-1">
+          <div className="col-span-3 md:col-span-1">
             <h3 className="text-lg font-bold mb-4 text-cyan-400">A Creation by Dreamers</h3>
             <p className="text-slate-400 text-sm">
               Connecting communities through equipment sharing
@@ -89,7 +89,7 @@ export default function Footer() {
           </div>
 
           {/* Social Links - Full width on mobile, last column on desktop */}
-          <div className="col-span-2 md:col-span-1">
+          <div className="col-span-3 md:col-span-1">
             <h4 className="text-sm font-semibold mb-4 text-slate-300">Follow Us</h4>
             <div className="flex space-x-4">
               <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-cyan-400 transition-colors" aria-label="Facebook">
