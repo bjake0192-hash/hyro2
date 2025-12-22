@@ -649,18 +649,12 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
   };
 
   return (
-    <div 
-      className="relative"
-      style={{ width: '100vw', maxWidth: '100vw', overflowX: 'hidden' }}
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-    >
+    <div className="relative w-full">
       {/* Left Arrow */}
       <button
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          console.log('Left arrow clicked');
           scrollLeft();
         }}
         className="absolute left-4 top-1/2 -translate-y-1/2 z-20 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 transition-all hover:scale-110 active:scale-95"
@@ -675,7 +669,6 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          console.log('Right arrow clicked');
           scrollRight();
         }}
         className="absolute right-4 top-1/2 -translate-y-1/2 z-20 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 transition-all hover:scale-110 active:scale-95"
@@ -687,28 +680,13 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
       <div
         ref={scrollContainerRef}
-        className="flex gap-6 px-4"
+        className="flex gap-6 overflow-x-auto scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100 pb-4 -mx-4 px-4"
         style={{ 
-          display: 'flex',
-          width: 'max-content',
-          minWidth: '100%',
-          overflowX: 'scroll',
-          overflowY: 'hidden',
           scrollbarWidth: 'thin',
-          scrollbarColor: '#cbd5e1 #f1f5f9',
-          msOverflowStyle: 'auto',
           WebkitOverflowScrolling: 'touch',
-          cursor: 'grab',
-          willChange: 'scroll-position',
         }}
-        onMouseDown={() => {
-          isUserScrollingRef.current = true;
-        }}
-        onMouseUp={() => {
-          setTimeout(() => {
-            isUserScrollingRef.current = false;
-          }, 100);
-        }}
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
       >
         {duplicatedItems.map((item, idx) => (
           <div
@@ -2136,8 +2114,8 @@ export default function HomeWrapper(): JSX.Element {
             )}
           </div>
         </div>
-        {/* Desktop Auto-scroll Carousel - Full width to allow overflow */}
-        <div className="hidden md:block w-screen relative left-1/2 -translate-x-1/2 overflow-x-hidden">
+        {/* Desktop Auto-scroll Carousel */}
+        <div className="hidden md:block w-full">
           {recentlyAdded && recentlyAdded.length ? (
             <DesktopRecentlyAddedCarousel
               items={recentlyAdded}
