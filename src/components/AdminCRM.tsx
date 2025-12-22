@@ -96,7 +96,7 @@ type Vacancy = {
 
 export default function AdminCRM({ onNavigate }: AdminCRMProps) {
   const { user, profile } = useAuth();
-  const [activeTab, setActiveTab] = useState<'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings' | 'social-media'>('monitoring');
+  const [activeTab, setActiveTab] = useState<'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings' | 'social-media' | 'investor-news'>('monitoring');
   const [users, setUsers] = useState<User[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [financialStats, setFinancialStats] = useState<FinancialStats | null>(null);
@@ -141,6 +141,21 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
   const [listingsSearchQuery, setListingsSearchQuery] = useState('');
   const [viewingListing, setViewingListing] = useState<any>(null);
 
+  // Investor News state
+  const [investorNews, setInvestorNews] = useState<any[]>([]);
+  const [loadingInvestorNews, setLoadingInvestorNews] = useState(false);
+  const [showCreateNews, setShowCreateNews] = useState(false);
+  const [editingNews, setEditingNews] = useState<any>(null);
+  const [newNews, setNewNews] = useState({
+    title: '',
+    content: '',
+    image_url: '',
+    is_published: false,
+    published_at: '',
+  });
+  const [newsImageFile, setNewsImageFile] = useState<File | null>(null);
+  const [uploadingNewsImage, setUploadingNewsImage] = useState(false);
+
   // Pending approvals state
   const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
   const [viewingApproval, setViewingApproval] = useState<any>(null);
@@ -179,7 +194,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
       fetchOutstandingTasks();
       
       // Fetch tab-specific data
-      if (activeTab === 'users' || activeTab === 'bookings' || activeTab === 'finances' || activeTab === 'vacancies' || activeTab === 'accreditations' || activeTab === 'pending-approvals' || activeTab === 'certifications' || activeTab === 'listings' || activeTab === 'social-media') {
+      if (activeTab === 'users' || activeTab === 'bookings' || activeTab === 'finances' || activeTab === 'vacancies' || activeTab === 'accreditations' || activeTab === 'pending-approvals' || activeTab === 'certifications' || activeTab === 'listings' || activeTab === 'social-media' || activeTab === 'investor-news') {
         fetchData();
       }
     }
@@ -397,6 +412,156 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
       alert('Failed to fetch listings');
     } finally {
       setLoadingListings(false);
+    }
+  };
+
+  const fetchInvestorNews = async () => {
+    setLoadingInvestorNews(true);
+    try {
+      const { data, error } = await supabase
+        .from('investor_news')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setInvestorNews(data || []);
+    } catch (err: any) {
+      console.error('Error fetching investor news:', err);
+      alert('Failed to fetch investor news');
+    } finally {
+      setLoadingInvestorNews(false);
+    }
+  };
+
+  const handleCreateNews = async () => {
+    try {
+      let imageUrl = newNews.image_url;
+
+      // Upload image if provided
+      if (newsImageFile) {
+        setUploadingNewsImage(true);
+        const fileExt = newsImageFile.name.split('.').pop();
+        const fileName = `investor-news/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('listing-images')
+          .upload(fileName, newsImageFile, {
+            cacheControl: '3600',
+            upsert: false
+          });
+
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('listing-images')
+          .getPublicUrl(fileName);
+
+        imageUrl = publicUrl;
+        setUploadingNewsImage(false);
+      }
+
+      const newsData: any = {
+        title: newNews.title,
+        content: newNews.content,
+        image_url: imageUrl || null,
+        is_published: newNews.is_published,
+        published_at: newNews.is_published && newNews.published_at ? newNews.published_at : null,
+        created_by: user!.id,
+      };
+
+      const { error } = await supabase.from('investor_news').insert(newsData);
+
+      if (error) throw error;
+
+      alert('News item created successfully');
+      setShowCreateNews(false);
+      setNewNews({
+        title: '',
+        content: '',
+        image_url: '',
+        is_published: false,
+        published_at: '',
+      });
+      setNewsImageFile(null);
+      fetchInvestorNews();
+    } catch (err: any) {
+      console.error('Error creating news:', err);
+      alert(`Failed to create news: ${err.message}`);
+    } finally {
+      setUploadingNewsImage(false);
+    }
+  };
+
+  const handleUpdateNews = async () => {
+    if (!editingNews) return;
+
+    try {
+      let imageUrl = editingNews.image_url;
+
+      // Upload new image if provided
+      if (newsImageFile) {
+        setUploadingNewsImage(true);
+        const fileExt = newsImageFile.name.split('.').pop();
+        const fileName = `investor-news/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('listing-images')
+          .upload(fileName, newsImageFile, {
+            cacheControl: '3600',
+            upsert: false
+          });
+
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('listing-images')
+          .getPublicUrl(fileName);
+
+        imageUrl = publicUrl;
+        setUploadingNewsImage(false);
+      }
+
+      const { error } = await supabase
+        .from('investor_news')
+        .update({
+          title: editingNews.title,
+          content: editingNews.content,
+          image_url: imageUrl,
+          is_published: editingNews.is_published,
+          published_at: editingNews.is_published && editingNews.published_at ? editingNews.published_at : null,
+        })
+        .eq('id', editingNews.id);
+
+      if (error) throw error;
+
+      alert('News item updated successfully');
+      setEditingNews(null);
+      setNewsImageFile(null);
+      fetchInvestorNews();
+    } catch (err: any) {
+      console.error('Error updating news:', err);
+      alert(`Failed to update news: ${err.message}`);
+    } finally {
+      setUploadingNewsImage(false);
+    }
+  };
+
+  const handleDeleteNews = async (newsId: string) => {
+    if (!confirm('Are you sure you want to delete this news item?')) return;
+
+    try {
+      const { error } = await supabase
+        .from('investor_news')
+        .delete()
+        .eq('id', newsId);
+
+      if (error) throw error;
+
+      alert('News item deleted successfully');
+      fetchInvestorNews();
+    } catch (err: any) {
+      console.error('Error deleting news:', err);
+      alert(`Failed to delete news: ${err.message}`);
     }
   };
 
@@ -1033,6 +1198,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
             <TabButton icon={<FileText className="w-4 h-4" />} label="Certifications" tab="certifications" activeTab={activeTab} onClick={setActiveTab} />
             <TabButton icon={<Package className="w-4 h-4" />} label="Listings" tab="listings" activeTab={activeTab} onClick={setActiveTab} />
             <TabButton icon={<Share2 className="w-4 h-4" />} label="Social Media" tab="social-media" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<TrendingUp className="w-4 h-4" />} label="Investor News" tab="investor-news" activeTab={activeTab} onClick={setActiveTab} />
           </div>
         </div>
 
@@ -1975,6 +2141,276 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {activeTab === 'social-media' && (
           <SocialMediaManager />
+        )}
+
+        {activeTab === 'investor-news' && (
+          <div>
+            <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900">Investor News Management</h2>
+                <button
+                  onClick={() => {
+                    setShowCreateNews(true);
+                    setEditingNews(null);
+                    setNewNews({
+                      title: '',
+                      content: '',
+                      image_url: '',
+                      is_published: false,
+                      published_at: '',
+                    });
+                    setNewsImageFile(null);
+                  }}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center gap-2"
+                >
+                  <FileText className="w-4 h-4" />
+                  <span>Create News</span>
+                </button>
+              </div>
+            </div>
+
+            {showCreateNews && (
+              <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+                <h3 className="text-lg font-bold text-slate-900 mb-4">Create News Item</h3>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Title</label>
+                    <input
+                      type="text"
+                      value={newNews.title}
+                      onChange={(e) => setNewNews({ ...newNews, title: e.target.value })}
+                      className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                      placeholder="News title"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Content</label>
+                    <textarea
+                      value={newNews.content}
+                      onChange={(e) => setNewNews({ ...newNews, content: e.target.value })}
+                      rows={6}
+                      className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                      placeholder="News content"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Image URL (or upload)</label>
+                    <input
+                      type="url"
+                      value={newNews.image_url}
+                      onChange={(e) => setNewNews({ ...newNews, image_url: e.target.value })}
+                      className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900 mb-2"
+                      placeholder="https://example.com/image.jpg"
+                    />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setNewsImageFile(e.target.files?.[0] || null)}
+                      className="w-full px-4 py-2 border border-slate-300 rounded-lg text-slate-900"
+                    />
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={newNews.is_published}
+                        onChange={(e) => setNewNews({ ...newNews, is_published: e.target.checked })}
+                        className="w-4 h-4 text-blue-600 border-slate-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-slate-700">Publish immediately</span>
+                    </label>
+                  </div>
+                  {newNews.is_published && (
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">Published Date</label>
+                      <input
+                        type="datetime-local"
+                        value={newNews.published_at}
+                        onChange={(e) => setNewNews({ ...newNews, published_at: e.target.value })}
+                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                      />
+                    </div>
+                  )}
+                  <div className="flex gap-3">
+                    <button
+                      onClick={handleCreateNews}
+                      disabled={uploadingNewsImage || !newNews.title || !newNews.content}
+                      className="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50"
+                    >
+                      {uploadingNewsImage ? 'Uploading...' : 'Create'}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowCreateNews(false);
+                        setNewNews({
+                          title: '',
+                          content: '',
+                          image_url: '',
+                          is_published: false,
+                          published_at: '',
+                        });
+                        setNewsImageFile(null);
+                      }}
+                      className="px-6 py-2 border border-slate-300 text-slate-700 rounded-lg font-semibold hover:bg-slate-50 transition-colors"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {editingNews && (
+              <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+                <h3 className="text-lg font-bold text-slate-900 mb-4">Edit News Item</h3>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Title</label>
+                    <input
+                      type="text"
+                      value={editingNews.title}
+                      onChange={(e) => setEditingNews({ ...editingNews, title: e.target.value })}
+                      className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Content</label>
+                    <textarea
+                      value={editingNews.content}
+                      onChange={(e) => setEditingNews({ ...editingNews, content: e.target.value })}
+                      rows={6}
+                      className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Image URL (or upload new)</label>
+                    <input
+                      type="url"
+                      value={editingNews.image_url || ''}
+                      onChange={(e) => setEditingNews({ ...editingNews, image_url: e.target.value })}
+                      className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900 mb-2"
+                    />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setNewsImageFile(e.target.files?.[0] || null)}
+                      className="w-full px-4 py-2 border border-slate-300 rounded-lg text-slate-900"
+                    />
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={editingNews.is_published}
+                        onChange={(e) => setEditingNews({ ...editingNews, is_published: e.target.checked })}
+                        className="w-4 h-4 text-blue-600 border-slate-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-slate-700">Published</span>
+                    </label>
+                  </div>
+                  {editingNews.is_published && (
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">Published Date</label>
+                      <input
+                        type="datetime-local"
+                        value={editingNews.published_at ? new Date(editingNews.published_at).toISOString().slice(0, 16) : ''}
+                        onChange={(e) => setEditingNews({ ...editingNews, published_at: e.target.value })}
+                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                      />
+                    </div>
+                  )}
+                  <div className="flex gap-3">
+                    <button
+                      onClick={handleUpdateNews}
+                      disabled={uploadingNewsImage || !editingNews.title || !editingNews.content}
+                      className="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50"
+                    >
+                      {uploadingNewsImage ? 'Uploading...' : 'Update'}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setEditingNews(null);
+                        setNewsImageFile(null);
+                      }}
+                      className="px-6 py-2 border border-slate-300 text-slate-700 rounded-lg font-semibold hover:bg-slate-50 transition-colors"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {loadingInvestorNews ? (
+              <div className="text-center py-12">
+                <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+              </div>
+            ) : (
+              <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="bg-slate-50">
+                      <tr>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase">Title</th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase">Status</th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase">Published</th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase">Created</th>
+                        <th className="px-4 py-3 text-right text-xs font-semibold text-slate-700 uppercase">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {investorNews.map((news) => (
+                        <tr key={news.id} className="hover:bg-slate-50">
+                          <td className="px-4 py-3">
+                            <div className="font-medium text-slate-900">{news.title}</div>
+                            <div className="text-sm text-slate-500 line-clamp-1">{news.content.substring(0, 60)}...</div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className={`px-2 py-1 text-xs font-semibold rounded-full ${
+                              news.is_published ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-800'
+                            }`}>
+                              {news.is_published ? 'Published' : 'Draft'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-sm text-slate-600">
+                            {news.published_at ? new Date(news.published_at).toLocaleDateString() : '-'}
+                          </td>
+                          <td className="px-4 py-3 text-sm text-slate-600">
+                            {new Date(news.created_at).toLocaleDateString()}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="flex justify-end gap-2">
+                              <button
+                                onClick={() => {
+                                  setEditingNews(news);
+                                  setShowCreateNews(false);
+                                  setNewsImageFile(null);
+                                }}
+                                className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                              >
+                                <Edit className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteNews(news.id)}
+                                className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {investorNews.length === 0 && (
+                    <div className="text-center py-12 text-slate-500">
+                      No news items yet. Create your first one!
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         )}
 
         {/* Create User Modal */}
