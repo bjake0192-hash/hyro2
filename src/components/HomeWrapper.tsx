@@ -649,7 +649,7 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
   };
 
   return (
-    <div className="relative w-full">
+    <div className="relative w-full px-4 sm:px-6 lg:px-8">
       {/* Left Arrow */}
       <button
         onClick={(e) => {
@@ -657,7 +657,7 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
           e.stopPropagation();
           scrollLeft();
         }}
-        className="absolute left-4 top-1/2 -translate-y-1/2 z-20 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 transition-all hover:scale-110 active:scale-95"
+        className="absolute left-8 sm:left-10 lg:left-12 top-1/2 -translate-y-1/2 z-20 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 transition-all hover:scale-110 active:scale-95"
         aria-label="Scroll left"
         type="button"
       >
@@ -671,7 +671,7 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
           e.stopPropagation();
           scrollRight();
         }}
-        className="absolute right-4 top-1/2 -translate-y-1/2 z-20 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 transition-all hover:scale-110 active:scale-95"
+        className="absolute right-8 sm:right-10 lg:right-12 top-1/2 -translate-y-1/2 z-20 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 transition-all hover:scale-110 active:scale-95"
         aria-label="Scroll right"
         type="button"
       >
@@ -680,7 +680,7 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
       <div
         ref={scrollContainerRef}
-        className="flex gap-6 overflow-x-auto scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100 pb-4 -mx-4 px-4"
+        className="flex gap-6 overflow-x-auto scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100 pb-4"
         style={{ 
           scrollbarWidth: 'thin',
           WebkitOverflowScrolling: 'touch',
@@ -2115,7 +2115,7 @@ export default function HomeWrapper(): JSX.Element {
           </div>
         </div>
         {/* Desktop Auto-scroll Carousel */}
-        <div className="hidden md:block w-full">
+        <div className="hidden md:block -mx-4 sm:-mx-6 lg:-mx-8">
           {recentlyAdded && recentlyAdded.length ? (
             <DesktopRecentlyAddedCarousel
               items={recentlyAdded}
