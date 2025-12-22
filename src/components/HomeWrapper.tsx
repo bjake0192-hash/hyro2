@@ -536,23 +536,49 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
       
       // Force layout recalculation multiple times
       const checkAndStart = () => {
-        // Force reflow
-        void container.offsetHeight;
-        void container.scrollWidth;
-        void container.clientWidth;
+        // Force reflow by accessing multiple properties
+        const offsetHeight = container.offsetHeight;
+        const offsetWidth = container.offsetWidth;
+        const scrollWidth = container.scrollWidth;
+        const clientWidth = container.clientWidth;
         
-        const maxScroll = container.scrollWidth - container.clientWidth;
+        const maxScroll = scrollWidth - clientWidth;
+        const computedStyle = window.getComputedStyle(container);
+        const parentComputedStyle = container.parentElement ? window.getComputedStyle(container.parentElement) : null;
         
         console.log('Desktop Carousel Debug:', {
-          scrollWidth: container.scrollWidth,
-          clientWidth: container.clientWidth,
+          scrollWidth: scrollWidth,
+          clientWidth: clientWidth,
+          offsetWidth: offsetWidth,
+          offsetHeight: offsetHeight,
           maxScroll: maxScroll,
           itemsCount: items.length,
           duplicatedCount: items.length * 3,
           canScroll: maxScroll > 0,
-          containerStyle: window.getComputedStyle(container).width,
+          containerDisplay: computedStyle.display,
+          containerVisibility: computedStyle.visibility,
+          containerWidth: computedStyle.width,
+          containerMaxWidth: computedStyle.maxWidth,
+          containerOverflowX: computedStyle.overflowX,
+          parentDisplay: parentComputedStyle?.display,
+          parentVisibility: parentComputedStyle?.visibility,
+          parentWidth: parentComputedStyle?.width,
+          parentOverflowX: parentComputedStyle?.overflowX,
           firstChild: container.firstElementChild?.clientWidth,
+          childrenCount: container.children.length,
         });
+        
+        // Check if container is actually visible and has dimensions
+        if (offsetWidth === 0 || offsetHeight === 0) {
+          retryCount++;
+          console.warn(`Desktop Carousel: Container has no dimensions (attempt ${retryCount}/10)`);
+          if (retryCount < 10) {
+            setTimeout(checkAndStart, 300);
+          } else {
+            console.error('Desktop Carousel: Container never got dimensions after 10 attempts');
+          }
+          return;
+        }
         
         if (maxScroll > 0) {
           scrollPositionRef.current = 0;
@@ -572,8 +598,8 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
         }
       };
       
-      // Initial delay then check
-      setTimeout(checkAndStart, 300);
+      // Initial delay then check - wait longer for DOM to be ready
+      setTimeout(checkAndStart, 500);
     };
     
     const timeoutId = setTimeout(startAnimation, 500);
@@ -597,16 +623,19 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
   return (
     <div 
-      className="relative w-full px-4"
+      className="relative w-full overflow-x-hidden"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
       <div
         ref={scrollContainerRef}
-        className="flex gap-6 overflow-x-auto overflow-y-hidden"
+        className="flex gap-6 px-4"
         style={{ 
           display: 'flex',
           width: 'max-content',
+          minWidth: '100%',
+          overflowX: 'auto',
+          overflowY: 'hidden',
           scrollbarWidth: 'thin',
           scrollbarColor: '#cbd5e1 #f1f5f9',
           msOverflowStyle: 'auto',
@@ -2050,21 +2079,19 @@ export default function HomeWrapper(): JSX.Element {
           </div>
         </div>
         {/* Desktop Auto-scroll Carousel - Full width to allow overflow */}
-        <div className="hidden md:block w-screen relative left-1/2 -translate-x-1/2">
-          <div className="overflow-hidden">
-            {recentlyAdded && recentlyAdded.length ? (
-              <DesktopRecentlyAddedCarousel
-                items={recentlyAdded}
-                navigateTo={(id) => navigate(`/listings/${id}`)}
-              />
-            ) : (
-              <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="bg-white rounded-xl border p-6 shadow-sm text-center">
-                  <p className="text-slate-600 font-medium">No listings available yet</p>
-                </div>
+        <div className="hidden md:block w-screen relative left-1/2 -translate-x-1/2 overflow-x-hidden">
+          {recentlyAdded && recentlyAdded.length ? (
+            <DesktopRecentlyAddedCarousel
+              items={recentlyAdded}
+              navigateTo={(id) => navigate(`/listings/${id}`)}
+            />
+          ) : (
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="bg-white rounded-xl border p-6 shadow-sm text-center">
+                <p className="text-slate-600 font-medium">No listings available yet</p>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </section>
 
