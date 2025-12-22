@@ -498,7 +498,6 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
         return;
       }
 
-      scrollPositionRef.current += scrollSpeed;
       const maxScroll = container.scrollWidth - container.clientWidth;
       
       // Wait for container to be ready - check both dimensions
@@ -508,12 +507,13 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
         return;
       }
       
+      scrollPositionRef.current += scrollSpeed;
+      
       // Reset to start for infinite scroll when we reach the end
       // Reset to the start of the second set of items (one full set width)
       const singleSetWidth = (container.scrollWidth / 3); // Since we have 3 sets
       if (scrollPositionRef.current >= singleSetWidth * 2) {
         scrollPositionRef.current = scrollPositionRef.current - singleSetWidth;
-        container.scrollLeft = scrollPositionRef.current;
       }
       
       // Apply scroll
@@ -531,19 +531,24 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
         void container.scrollWidth;
         void container.clientWidth;
         
-        // Initialize scroll position
-        scrollPositionRef.current = 0;
-        container.scrollLeft = 0;
-        
-        const maxScroll = container.scrollWidth - container.clientWidth;
-        
-        // Only start animation if container is actually scrollable
-        if (maxScroll > 0) {
-          rafId = requestAnimationFrame(scroll);
-          animationFrameRef.current = rafId;
-        }
+        // Wait a bit more for layout to settle
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const maxScroll = container.scrollWidth - container.clientWidth;
+            
+            // Initialize scroll position
+            scrollPositionRef.current = 0;
+            container.scrollLeft = 0;
+            
+            // Only start animation if container is actually scrollable
+            if (maxScroll > 0) {
+              rafId = requestAnimationFrame(scroll);
+              animationFrameRef.current = rafId;
+            }
+          });
+        });
       }
-    }, 1000);
+    }, 1500);
 
     return () => {
       container.removeEventListener('scroll', handleScroll);
@@ -564,22 +569,21 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
   return (
     <div 
-      className="relative w-full overflow-hidden"
+      className="relative w-full"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
       <div
         ref={scrollContainerRef}
-        className="flex gap-6"
+        className="flex gap-6 overflow-x-auto overflow-y-hidden"
         style={{ 
           width: 'max-content',
-          overflowX: 'auto',
-          overflowY: 'hidden',
           scrollbarWidth: 'thin',
           scrollbarColor: '#cbd5e1 #f1f5f9',
           msOverflowStyle: 'auto',
           WebkitOverflowScrolling: 'touch',
           cursor: 'grab',
+          willChange: 'scroll-position',
         }}
         onMouseDown={() => {
           isUserScrollingRef.current = true;
@@ -2017,8 +2021,8 @@ export default function HomeWrapper(): JSX.Element {
           </div>
         </div>
         {/* Desktop Auto-scroll Carousel - Full width to allow overflow */}
-        <div className="hidden md:block w-screen relative left-1/2 -translate-x-1/2 overflow-hidden">
-          <div className="px-4">
+        <div className="hidden md:block w-screen relative left-1/2 -translate-x-1/2">
+          <div className="px-4 overflow-hidden">
             {recentlyAdded && recentlyAdded.length ? (
               <DesktopRecentlyAddedCarousel
                 items={recentlyAdded}
