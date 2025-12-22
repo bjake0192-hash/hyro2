@@ -1766,7 +1766,7 @@ export default function HomeWrapper(): JSX.Element {
           {/* Desktop Grid */}
           <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 gap-6">
             {recentlyAdded && recentlyAdded.length ? (
-              recentlyAdded.map((item: any, idx: number) => (
+              recentlyAdded.slice(0, 3).map((item: any, idx: number) => (
                 <motion.div
                   key={item.id}
                   initial={{ opacity: 0, y: 10 }}
