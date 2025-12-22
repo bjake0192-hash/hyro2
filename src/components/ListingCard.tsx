@@ -2,6 +2,7 @@ import { MapPin } from 'lucide-react';
 import { Listing } from '../lib/supabase';
 import StarRating from './StarRating';
 import { useLocale } from '../contexts/LocaleContext';
+import { useVat } from '../contexts/VatContext';
 
 type ListingCardProps = {
   listing: Listing & { average_item_rating?: number; total_item_ratings?: number };
@@ -10,6 +11,14 @@ type ListingCardProps = {
 
 export default function ListingCard({ listing, onClick }: ListingCardProps) {
   const { currencySymbol } = useLocale();
+  const { calculatePrice, getVatLabel } = useVat();
+  
+  // Format price with commas for 4+ figures
+  const formatPrice = (price: number) => {
+    return price.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+  
+  const displayPrice = calculatePrice(listing.daily_rate);
   const imageUrl = listing.images && listing.images.length > 0
     ? listing.images[0]
     : 'https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800&h=600&fit=crop';
@@ -37,8 +46,8 @@ export default function ListingCard({ listing, onClick }: ListingCardProps) {
         />
         <div className="absolute top-3 right-3 bg-white px-3 py-1 rounded-full shadow-md">
           <span className="text-sm font-bold text-slate-900">
-            {currencySymbol}{listing.daily_rate.toFixed(2)}
-            <span className="text-slate-600 font-normal">/day <span className="text-xs">incl. VAT</span></span>
+            {currencySymbol}{formatPrice(displayPrice)}
+            <span className="text-slate-600 font-normal">/day <span className="text-xs">{getVatLabel()}</span></span>
           </span>
         </div>
       </div>
