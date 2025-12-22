@@ -466,7 +466,7 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
     if (!scrollContainerRef.current || !items.length) return;
 
     const container = scrollContainerRef.current;
-    const scrollSpeed = 0.5; // Pixels per frame (slower = smoother)
+    const scrollSpeed = 1.5; // Pixels per frame (increased for faster scrolling)
     let rafId: number | null = null;
     
     // Sync scroll position when user manually scrolls
