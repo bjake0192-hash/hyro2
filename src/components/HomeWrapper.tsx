@@ -2285,4 +2285,3 @@ export default function HomeWrapper(): JSX.Element {
   );
 
 }
-
