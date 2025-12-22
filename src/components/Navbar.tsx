@@ -374,7 +374,7 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
       </nav>
 
       {/* SUB NAV (LOCATION + LANGUAGE + VAT TOGGLE) */}
-      <div className="bg-white shadow-sm border-b border-slate-200 sticky top-16 z-40 relative">
+      <div className="bg-white shadow-sm border-b border-slate-200 sticky top-16 relative" style={{ zIndex: 50 }}>
         <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-2 sm:py-3">
           <div className="flex gap-2 sm:gap-3 md:gap-4 items-center overflow-x-auto scrollbar-hide relative">
             <LocationIndicator />
