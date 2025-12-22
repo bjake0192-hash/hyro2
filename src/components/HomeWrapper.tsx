@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 
 import { useNavigate } from "react-router-dom";
 
-import { Search, Calendar, Star, CheckCircle, Truck, CarTaxiFront, HardHat, Settings, Trees, Factory, Music, Droplets, Smartphone, Wheat, Ship, Rocket, Stethoscope, MapPin, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Calendar, Star, CheckCircle, Truck, CarTaxiFront, HardHat, Settings, Trees, Factory, Music, Droplets, Smartphone, Wheat, Ship, Rocket, Stethoscope, MapPin } from "lucide-react";
 
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 
@@ -540,22 +540,12 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
           const clientWidth = container.clientWidth;
           const maxScroll = scrollWidth - clientWidth;
           
-          console.log('Desktop Carousel ResizeObserver:', {
-            width,
-            height,
-            scrollWidth,
-            clientWidth,
-            maxScroll,
-            canScroll: maxScroll > 0,
-          });
-          
           if (maxScroll > 0 && !animationFrameRef.current) {
             scrollPositionRef.current = 0;
             container.scrollLeft = 0;
             rafId = requestAnimationFrame(scroll);
             animationFrameRef.current = rafId;
-            console.log('Desktop Carousel: Animation started via ResizeObserver');
-          }
+            }
         }
       }
     });
@@ -579,10 +569,6 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
           container.scrollLeft = 0;
           rafId = requestAnimationFrame(scroll);
           animationFrameRef.current = rafId;
-          console.log('Desktop Carousel: Animation started via fallback');
-        } else if (retryCount < 5) {
-          retryCount++;
-          setTimeout(checkAndStart, 500);
         }
       };
       
@@ -609,80 +595,14 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
   // Duplicate items multiple times for seamless infinite scroll
   const duplicatedItems = [...items, ...items, ...items];
 
-  const scrollLeft = () => {
-    const container = scrollContainerRef.current;
-    if (!container) {
-      console.warn('Scroll left: container not found');
-      return;
-    }
-    console.log('Scroll left clicked', {
-      scrollLeft: container.scrollLeft,
-      scrollWidth: container.scrollWidth,
-      clientWidth: container.clientWidth,
-    });
-    const cardWidth = 320 + 24; // w-80 (320px) + gap-6 (24px)
-    container.scrollBy({ left: -cardWidth * 3, behavior: 'smooth' });
-    isUserScrollingRef.current = true;
-    setTimeout(() => {
-      isUserScrollingRef.current = false;
-    }, 500);
-  };
-
-  const scrollRight = () => {
-    const container = scrollContainerRef.current;
-    if (!container) {
-      console.warn('Scroll right: container not found');
-      return;
-    }
-    console.log('Scroll right clicked', {
-      scrollLeft: container.scrollLeft,
-      scrollWidth: container.scrollWidth,
-      clientWidth: container.clientWidth,
-      maxScroll: container.scrollWidth - container.clientWidth,
-    });
-    const cardWidth = 320 + 24; // w-80 (320px) + gap-6 (24px)
-    container.scrollBy({ left: cardWidth * 3, behavior: 'smooth' });
-    isUserScrollingRef.current = true;
-    setTimeout(() => {
-      isUserScrollingRef.current = false;
-    }, 500);
-  };
-
   return (
     <div className="relative w-full px-4 sm:px-6 lg:px-8">
-      {/* Left Arrow */}
-      <button
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          scrollLeft();
-        }}
-        className="absolute left-8 sm:left-10 lg:left-12 top-1/2 -translate-y-1/2 z-20 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 transition-all hover:scale-110 active:scale-95"
-        aria-label="Scroll left"
-        type="button"
-      >
-        <ChevronLeft className="w-6 h-6 text-slate-700" />
-      </button>
-
-      {/* Right Arrow */}
-      <button
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          scrollRight();
-        }}
-        className="absolute right-8 sm:right-10 lg:right-12 top-1/2 -translate-y-1/2 z-20 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 transition-all hover:scale-110 active:scale-95"
-        aria-label="Scroll right"
-        type="button"
-      >
-        <ChevronRight className="w-6 h-6 text-slate-700" />
-      </button>
-
       <div
         ref={scrollContainerRef}
-        className="flex gap-6 overflow-x-auto scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100 pb-4"
+        className="flex gap-6 overflow-x-auto scrollbar-hide pb-4"
         style={{ 
-          scrollbarWidth: 'thin',
+          scrollbarWidth: 'none',
+          msOverflowStyle: 'none',
           WebkitOverflowScrolling: 'touch',
         }}
         onMouseEnter={() => setIsPaused(true)}
