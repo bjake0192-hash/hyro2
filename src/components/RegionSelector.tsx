@@ -14,20 +14,14 @@ export default function RegionSelector() {
   if (!country) return null;
 
   return (
-    <div className="relative flex-shrink-0" style={{ zIndex: 100 }}>
+    <div className="relative flex-shrink-0" style={{ zIndex: 100, position: 'relative' }}>
       <button
         onClick={(e) => {
-          e.preventDefault();
           e.stopPropagation();
           setIsOpen(!isOpen);
         }}
-        onTouchStart={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          setIsOpen(!isOpen);
-        }}
-        className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg hover:bg-slate-100 transition-colors relative"
-        style={{ zIndex: 101 }}
+        className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg hover:bg-slate-100 transition-colors relative cursor-pointer"
+        style={{ zIndex: 101, pointerEvents: 'auto', position: 'relative' }}
         aria-label="Select region"
         type="button"
       >
