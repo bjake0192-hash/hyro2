@@ -24,13 +24,20 @@ export default function VendorStripeOnboarding() {
     setError(null);
 
     try {
+      // Get user session token for authentication
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        throw new Error('Please sign in to continue');
+      }
+
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://vcxcrconlsrlfmwhrrqf.supabase.co';
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
       const response = await fetch(`${supabaseUrl}/functions/v1/create-connected-account`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-          'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY || '',
+          'Authorization': `Bearer ${session.access_token}`,
+          'apikey': anonKey,
         },
         body: JSON.stringify({
           email: profile?.email,
@@ -64,19 +71,27 @@ export default function VendorStripeOnboarding() {
     setError(null);
 
     try {
+      // Get user session token for authentication
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        throw new Error('Please sign in to continue');
+      }
+
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://vcxcrconlsrlfmwhrrqf.supabase.co';
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
       const returnUrl = `${window.location.origin}/account-settings`;
       
       const response = await fetch(`${supabaseUrl}/functions/v1/get-account-link`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-          'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY || '',
+          'Authorization': `Bearer ${session.access_token}`,
+          'apikey': anonKey,
         },
         body: JSON.stringify({
           returnUrl,
           refreshUrl: returnUrl,
+          accountId: accountId || profile?.stripe_connect_account_id,
         }),
       });
 
