@@ -51,19 +51,36 @@ export default function RegionSelector() {
   }, [isOpen]);
 
   const handleToggle = () => {
+    console.log('RegionSelector: handleToggle called, current isOpen:', isOpen);
     isOpeningRef.current = true;
-    setIsOpen((prev) => !prev);
+    setIsOpen((prev) => {
+      console.log('RegionSelector: setIsOpen called, prev:', prev, 'new:', !prev);
+      return !prev;
+    });
   };
 
   if (!country) return null;
+
+  console.log('RegionSelector: Rendering, isOpen:', isOpen, 'country:', country);
 
   return (
     <div className="relative flex-shrink-0" ref={dropdownRef} style={{ zIndex: 1000, isolation: 'isolate' }}>
       <button
         ref={buttonRef}
+        onMouseDown={(e) => {
+          console.log('RegionSelector: onMouseDown fired');
+          e.preventDefault();
+          e.stopPropagation();
+        }}
         onClick={(e) => {
+          console.log('RegionSelector: onClick fired');
+          e.preventDefault();
           e.stopPropagation();
           handleToggle();
+        }}
+        onTouchStart={(e) => {
+          console.log('RegionSelector: onTouchStart fired');
+          e.stopPropagation();
         }}
         className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg hover:bg-slate-100 transition-colors relative cursor-pointer"
         style={{ pointerEvents: 'auto', position: 'relative', zIndex: 1001 }}
@@ -75,7 +92,7 @@ export default function RegionSelector() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-slate-200 max-h-96 overflow-y-auto" style={{ zIndex: 1001 }}>
+        <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-slate-200 max-h-96 overflow-y-auto" style={{ zIndex: 10001, position: 'absolute' }}>
             <div className="p-2">
               <div className="px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                 Select Region
