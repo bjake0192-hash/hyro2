@@ -1131,6 +1131,146 @@ export default function HomeWrapper(): JSX.Element {
 
   /* ---------------------- initial loads ---------------------- */
 
+  // Fetch categories based on user location
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    
+    (async () => {
+      try {
+        // First fetch all categories
+        const { data: categoriesData, error: categoriesError } = await supabase.from("categories").select("id,name,icon").limit(12);
+        if (categoriesError) {
+          console.error("Error fetching categories:", categoriesError);
+          return;
+        }
+        
+        if (!categoriesData || categoriesData.length === 0) return;
+        
+        // Try to get user's location from localStorage or state
+        let userCoords: { lat: number; lng: number } | null = null;
+        
+        // Check localStorage first (from LocationIndicator)
+        const cachedLocation = localStorage.getItem('userLocation');
+        if (cachedLocation) {
+          try {
+            const parsed = JSON.parse(cachedLocation);
+            if (parsed.coords && parsed.coords.lat && parsed.coords.lng) {
+              userCoords = { lat: parsed.coords.lat, lng: parsed.coords.lng };
+            }
+          } catch (e) {
+            console.warn("Failed to parse cached location:", e);
+          }
+        }
+        
+        // Also check coords state if available
+        if (!userCoords && coords) {
+          userCoords = coords;
+        }
+        
+        // If no cached location, try to get from geolocation
+        if (!userCoords && 'geolocation' in navigator) {
+          try {
+            const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+              navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 5000 });
+            });
+            userCoords = { lat: position.coords.latitude, lng: position.coords.longitude };
+          } catch (e) {
+            console.log("Geolocation not available or denied");
+          }
+        }
+        
+        // Fetch active listings with location data
+        const { data: listingsData, error: listingsError } = await supabase
+          .from("listings")
+          .select("category,latitude,longitude")
+          .eq("status", "active")
+          .eq("is_deleted", false)
+          .not("latitude", "is", null)
+          .not("longitude", "is", null);
+        
+        if (!listingsError && listingsData && listingsData.length > 0) {
+          // If we have user location, filter by distance
+          if (userCoords) {
+            const radiusKm = 100; // 100km radius
+            const nearbyListings = listingsData.filter((listing) => {
+              if (!listing.latitude || !listing.longitude) return false;
+              const dist = distanceKm(
+                userCoords!.lat,
+                userCoords!.lng,
+                Number(listing.latitude),
+                Number(listing.longitude)
+              );
+              return dist <= radiusKm;
+            });
+            
+            // If we have nearby listings, filter categories to only show those with listings
+            if (nearbyListings.length > 0) {
+              const categoriesWithListings = new Set<string>();
+              nearbyListings.forEach((listing) => {
+                if (listing.category) {
+                  categoriesWithListings.add(listing.category);
+                }
+              });
+              
+              // Filter categories to only those with nearby listings
+              const filteredCategories = categoriesData.filter((cat) =>
+                categoriesWithListings.has(cat.name)
+              );
+              
+              // Count listings per category for sorting
+              const categoryCounts: Record<string, number> = {};
+              nearbyListings.forEach((listing) => {
+                if (listing.category) {
+                  categoryCounts[listing.category] = (categoryCounts[listing.category] || 0) + 1;
+                }
+              });
+              
+              // Sort by count, then alphabetically
+              const sortedCategories = filteredCategories.sort((a, b) => {
+                const countA = categoryCounts[a.name] || 0;
+                const countB = categoryCounts[b.name] || 0;
+                if (countA !== countB) {
+                  return countB - countA;
+                }
+                return a.name.localeCompare(b.name);
+              });
+              
+              setCategories(sortedCategories);
+              return; // Exit early since we've set categories
+            }
+            // If no nearby listings found, fall through to show all categories
+          }
+          
+          // Fallback: If no location OR no nearby listings, show all categories
+          // Count listings per category globally for sorting
+          const categoryCounts: Record<string, number> = {};
+          listingsData.forEach((listing) => {
+            if (listing.category) {
+              categoryCounts[listing.category] = (categoryCounts[listing.category] || 0) + 1;
+            }
+          });
+          
+          // Sort categories by listing count (descending), then by name
+          const sortedCategories = [...categoriesData].sort((a, b) => {
+            const countA = categoryCounts[a.name] || 0;
+            const countB = categoryCounts[b.name] || 0;
+            if (countA !== countB) {
+              return countB - countA; // Descending by count
+            }
+            return a.name.localeCompare(b.name); // Alphabetical if same count
+          });
+          
+          setCategories(sortedCategories);
+        } else {
+          // Fallback: just use categories as-is if listing fetch fails
+          setCategories(categoriesData);
+        }
+      } catch (err) {
+        console.error("Error fetching categories:", err);
+      }
+    })();
+  }, [coords]); // Re-fetch when coords change
+
   useEffect(() => {
 
     // Check if Supabase is configured
@@ -1236,51 +1376,6 @@ export default function HomeWrapper(): JSX.Element {
 
         setLoadingTrending(false);
 
-      }
-
-
-
-      try {
-        if (isSupabaseConfigured()) {
-          // First fetch all categories
-          const { data: categoriesData, error: categoriesError } = await supabase.from("categories").select("id,name,icon").limit(12);
-          if (categoriesError) {
-            console.error("Error fetching categories:", categoriesError);
-          } else if (categoriesData) {
-            // Fetch active listings to count by category
-            const { data: listingsData, error: listingsError } = await supabase
-              .from("listings")
-              .select("category")
-              .eq("status", "active")
-              .eq("is_deleted", false);
-            
-            if (!listingsError && listingsData) {
-              // Count listings per category
-              const categoryCounts: Record<string, number> = {};
-              listingsData.forEach((listing) => {
-                const cat = listing.category;
-                categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
-              });
-              
-              // Sort categories by listing count (descending), then by name
-              const sortedCategories = [...categoriesData].sort((a, b) => {
-                const countA = categoryCounts[a.name] || 0;
-                const countB = categoryCounts[b.name] || 0;
-                if (countA !== countB) {
-                  return countB - countA; // Descending by count
-                }
-                return a.name.localeCompare(b.name); // Alphabetical if same count
-              });
-              
-              setCategories(sortedCategories);
-            } else {
-              // Fallback: just use categories as-is if listing count fails
-              setCategories(categoriesData);
-            }
-          }
-        }
-      } catch (err) {
-        console.error("Error fetching categories:", err);
       }
 
 
