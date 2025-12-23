@@ -72,10 +72,7 @@ export default function CorporateDashboard(): JSX.Element {
 
         const [lRes, pRes] = await Promise.all([
           supabase.from("listings").select("*").eq("owner_id", userId).limit(200),
-          supabase.from("profiles")
-            .select("id, full_name, email, logo_url, is_admin, account_type")
-            .eq("parent_account_id", userId)
-            .limit(200),
+          supabase.from("profiles").select("id, full_name, email, logo_url, is_admin").eq("parent_account_id", userId).limit(200),
         ]);
 
         if (!mounted) return;
@@ -84,44 +81,14 @@ export default function CorporateDashboard(): JSX.Element {
           console.error("Error fetching listings:", lRes.error);
         }
         if (pRes.error) {
-          console.error("❌ Error fetching child accounts:", pRes.error);
-          console.error("Error details:", JSON.stringify(pRes.error, null, 2));
-          if (mounted) {
-            setTeam([]);
-          }
-        } else {
-          const myListings = lRes.data || [];
-          const childProfiles = pRes.data || [];
-          
-          console.log("✅ Fetched child accounts:", childProfiles.length);
-          if (childProfiles.length > 0) {
-            console.log("Child account details:", childProfiles.map(c => ({ id: c.id, name: c.full_name, email: c.email, account_type: c.account_type })));
-          } else {
-            console.warn("⚠️ No child accounts found with account_type='child'. User ID:", userId);
-            // Try querying without account_type filter to see if that's the issue
-            const { data: allChildren, error: debugError } = await supabase
-              .from("profiles")
-              .select("id, full_name, email, account_type, parent_account_id")
-              .eq("parent_account_id", userId)
-              .limit(200);
-            console.log("Debug - All profiles with parent_account_id (any account_type):", allChildren?.length, allChildren);
-            if (debugError) {
-              console.error("Debug query error:", debugError);
-            }
-            // If we found profiles without account_type filter, use those instead
-            if (allChildren && allChildren.length > 0 && mounted) {
-              console.log("Using profiles found without account_type filter");
-              setTeam(allChildren);
-            }
-          }
-
-          if (mounted) {
-            setListings(myListings);
-            if (childProfiles.length > 0) {
-              setTeam(childProfiles);
-            }
-          }
+          console.error("Error fetching profiles:", pRes.error);
         }
+
+        const myListings = lRes.data || [];
+        const childProfiles = pRes.data || [];
+
+        setListings(myListings);
+        setTeam(childProfiles);
 
         const childIds = childProfiles.map((p) => p.id).filter(Boolean);
         const listingIds = myListings.map((l) => l.id).filter(Boolean);
