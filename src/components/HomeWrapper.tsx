@@ -690,7 +690,7 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="inline-block px-2.5 py-1 bg-slate-100 text-slate-700 text-xs font-medium rounded-full capitalize">
-                    {item.category || 'Equipment'}
+                    {item.category || item.category_name || 'Equipment'}
                   </span>
                   {item.average_item_rating > 0 && (
                     <div className="flex items-center gap-1">
@@ -1203,7 +1203,7 @@ export default function HomeWrapper(): JSX.Element {
 
           .from("listings")
 
-          .select("id,title,images,daily_rate,location,created_at")
+          .select("id,title,images,daily_rate,location,created_at,category,average_item_rating")
 
           .eq("status", "active")
 
