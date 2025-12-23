@@ -304,7 +304,7 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
                 <img
                   src="/logohyro-removebg-preview.png"
                   alt="Hyro"
-                  className="h-13"
+                  className="h-10"
                 />
               </Link>
             </div>
