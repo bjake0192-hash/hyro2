@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Globe, Check } from 'lucide-react';
 import { useLocale } from '../contexts/LocaleContext';
 
@@ -7,6 +8,7 @@ export default function RegionSelector() {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const isOpeningRef = useRef(false);
+  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, right: 0 });
   const { country, availableCountries, setCountry } = useLocale();
 
   const handleCountrySelect = (countryCode: string) => {
@@ -57,6 +59,16 @@ export default function RegionSelector() {
     e.stopPropagation();
     console.log('RegionSelector: handleToggle called, current isOpen:', isOpen);
     isOpeningRef.current = true;
+    
+    if (!isOpen && buttonRef.current) {
+      // Calculate position for portal
+      const rect = buttonRef.current.getBoundingClientRect();
+      setDropdownPosition({
+        top: rect.bottom + window.scrollY + 8,
+        right: window.innerWidth - rect.right
+      });
+    }
+    
     setIsOpen((prev) => {
       const newValue = !prev;
       console.log('RegionSelector: setIsOpen called, prev:', prev, 'new:', newValue);
@@ -89,33 +101,42 @@ export default function RegionSelector() {
         <span className="text-xs sm:text-sm font-medium text-slate-700 whitespace-nowrap">{country.code}</span>
       </button>
 
-      {isOpen && (
-        <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-slate-200 max-h-96 overflow-y-auto" style={{ zIndex: 10001, position: 'absolute' }}>
-            <div className="p-2">
-              <div className="px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                Select Region
-              </div>
-              {availableCountries.map((c) => (
-                <button
-                  key={c.code}
-                  onClick={() => handleCountrySelect(c.code)}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm transition-colors ${
-                    c.code === country.code
-                      ? 'bg-cyan-50 text-cyan-700'
-                      : 'hover:bg-slate-50 text-slate-700'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="font-medium">{c.code}</span>
-                    <span className="text-slate-600">{c.name_en}</span>
-                  </div>
-                  {c.code === country.code && (
-                    <Check className="w-4 h-4 text-cyan-600" />
-                  )}
-                </button>
-              ))}
+      {isOpen && typeof document !== 'undefined' && createPortal(
+        <div 
+          ref={dropdownRef}
+          className="fixed w-64 bg-white rounded-lg shadow-lg border border-slate-200 max-h-96 overflow-y-auto" 
+          style={{ 
+            zIndex: 10001, 
+            top: `${dropdownPosition.top}px`,
+            right: `${dropdownPosition.right}px`
+          }}
+        >
+          <div className="p-2">
+            <div className="px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Select Region
             </div>
+            {availableCountries.map((c) => (
+              <button
+                key={c.code}
+                onClick={() => handleCountrySelect(c.code)}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm transition-colors ${
+                  c.code === country.code
+                    ? 'bg-cyan-50 text-cyan-700'
+                    : 'hover:bg-slate-50 text-slate-700'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="font-medium">{c.code}</span>
+                  <span className="text-slate-600">{c.name_en}</span>
+                </div>
+                {c.code === country.code && (
+                  <Check className="w-4 h-4 text-cyan-600" />
+                )}
+              </button>
+            ))}
           </div>
+        </div>,
+        document.body
       )}
     </div>
   );
