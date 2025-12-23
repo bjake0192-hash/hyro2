@@ -276,16 +276,28 @@ function ChildAccountForm({ member, onSave, onCancel, onViewJobs }: FormProps) {
 
     // Update profile in database
     try {
+      const updateData: any = {
+        full_name: name,
+        email: email,
+      };
+      
+      // Only include logo_url if we have a value
+      if (finalLogoUrl) {
+        updateData.logo_url = finalLogoUrl;
+      } else if (logoFile === null && logoUrl === '') {
+        // If logo was removed, set to null
+        updateData.logo_url = null;
+      }
+      
       const { error } = await supabase
         .from('profiles')
-        .update({
-          full_name: name,
-          email: email,
-          logo_url: finalLogoUrl || null,
-        })
+        .update(updateData)
         .eq('id', member.id);
 
-      if (error) throw error;
+      if (error) {
+        console.error('Profile update error:', error);
+        throw error;
+      }
 
       onSave({ ...member, full_name: name, email, role, logo_url: finalLogoUrl });
     } catch (err: any) {
