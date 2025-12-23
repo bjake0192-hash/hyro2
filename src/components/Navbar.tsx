@@ -304,7 +304,7 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
                 <img
                   src="/beta_logo-photoroom.png"
                   alt="Hyro"
-                  className="h-11"
+                  className="h-12"
                 />
               </Link>
             </div>
