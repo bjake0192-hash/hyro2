@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Globe, Check } from 'lucide-react';
 import { useLocale } from '../contexts/LocaleContext';
 
 export default function RegionSelector() {
   const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const { country, availableCountries, setCountry } = useLocale();
 
   const handleCountrySelect = (countryCode: string) => {
@@ -11,18 +12,36 @@ export default function RegionSelector() {
     setIsOpen(false);
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+
+    // Delay adding the listener to prevent immediate closure from the same click
+    const timeoutId = setTimeout(() => {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('touchstart', handleClickOutside);
+    }, 100);
+
+    return () => {
+      clearTimeout(timeoutId);
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [isOpen]);
+
   if (!country) return null;
 
   return (
-    <div className="relative flex-shrink-0" style={{ zIndex: 1000, isolation: 'isolate' }}>
+    <div className="relative flex-shrink-0" ref={dropdownRef} style={{ zIndex: 1000, isolation: 'isolate' }}>
       <button
         onClick={(e) => {
           e.stopPropagation();
-          console.log('Region selector button clicked');
-          setIsOpen((prev) => {
-            console.log('Setting isOpen to:', !prev);
-            return !prev;
-          });
+          setIsOpen((prev) => !prev);
         }}
         className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg hover:bg-slate-100 transition-colors relative cursor-pointer"
         style={{ pointerEvents: 'auto', position: 'relative', zIndex: 1001 }}
@@ -34,14 +53,7 @@ export default function RegionSelector() {
       </button>
 
       {isOpen && (
-        <>
-          <div
-            className="fixed inset-0"
-            style={{ zIndex: 999 }}
-            onClick={() => setIsOpen(false)}
-            onTouchStart={() => setIsOpen(false)}
-          />
-          <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-slate-200 max-h-96 overflow-y-auto" style={{ zIndex: 1001 }}>
+        <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-slate-200 max-h-96 overflow-y-auto" style={{ zIndex: 1001 }}>
             <div className="p-2">
               <div className="px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                 Select Region
@@ -67,7 +79,6 @@ export default function RegionSelector() {
               ))}
             </div>
           </div>
-        </>
       )}
     </div>
   );
