@@ -8,18 +8,22 @@ export default function LanguageSelector() {
   const { language, availableLanguages, setLanguage } = useLocale();
 
   useEffect(() => {
+    if (!isOpen) return;
+
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
 
-    if (isOpen) {
+    // Delay adding the listener to prevent immediate closure from the same click
+    const timeoutId = setTimeout(() => {
       document.addEventListener('mousedown', handleClickOutside);
       document.addEventListener('touchstart', handleClickOutside);
-    }
+    }, 100);
 
     return () => {
+      clearTimeout(timeoutId);
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
     };
@@ -37,11 +41,7 @@ export default function LanguageSelector() {
       <button
         onClick={(e) => {
           e.stopPropagation();
-          console.log('Language selector button clicked');
-          setIsOpen((prev) => {
-            console.log('Setting isOpen to:', !prev);
-            return !prev;
-          });
+          setIsOpen((prev) => !prev);
         }}
         className="flex items-center space-x-1.5 sm:space-x-2 px-2 sm:px-3 py-1.5 sm:py-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors relative cursor-pointer"
         style={{ pointerEvents: 'auto', position: 'relative', zIndex: 1001 }}
