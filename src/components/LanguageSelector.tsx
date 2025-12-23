@@ -17,25 +17,33 @@ export default function LanguageSelector() {
 
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
       // Don't close if we're in the process of opening
-      if (isOpeningRef.current) return;
+      if (isOpeningRef.current) {
+        console.log('LanguageSelector: Click outside blocked - still opening');
+        return;
+      }
       
       const target = event.target as Node;
-      if (
-        dropdownRef.current && 
-        !dropdownRef.current.contains(target) &&
-        buttonRef.current &&
-        !buttonRef.current.contains(target)
-      ) {
+      const clickedButton = buttonRef.current && buttonRef.current.contains(target);
+      const clickedDropdown = dropdownRef.current && dropdownRef.current.contains(target);
+      
+      if (!clickedButton && !clickedDropdown) {
+        console.log('LanguageSelector: Click outside detected, closing');
         setIsOpen(false);
       }
     };
 
     // Delay adding the listener to prevent immediate closure from the same click
+    // Use a longer delay and requestAnimationFrame to ensure the click event has fully propagated
     const timeoutId = setTimeout(() => {
-      isOpeningRef.current = false;
-      document.addEventListener('mousedown', handleClickOutside, true);
-      document.addEventListener('touchstart', handleClickOutside, true);
-    }, 200);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          isOpeningRef.current = false;
+          console.log('LanguageSelector: Click outside listener attached');
+          document.addEventListener('mousedown', handleClickOutside, true);
+          document.addEventListener('touchstart', handleClickOutside, true);
+        });
+      });
+    }, 300);
 
     return () => {
       clearTimeout(timeoutId);
@@ -67,20 +75,10 @@ export default function LanguageSelector() {
     <div className="relative flex-shrink-0" ref={dropdownRef} style={{ zIndex: 1000, isolation: 'isolate' }}>
       <button
         ref={buttonRef}
-        onMouseDown={(e) => {
-          console.log('LanguageSelector: onMouseDown fired');
-          e.preventDefault();
-          e.stopPropagation();
-        }}
         onClick={(e) => {
           console.log('LanguageSelector: onClick fired');
-          e.preventDefault();
           e.stopPropagation();
           handleToggle();
-        }}
-        onTouchStart={(e) => {
-          console.log('LanguageSelector: onTouchStart fired');
-          e.stopPropagation();
         }}
         className="flex items-center space-x-1.5 sm:space-x-2 px-2 sm:px-3 py-1.5 sm:py-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors relative cursor-pointer"
         style={{ pointerEvents: 'auto', position: 'relative', zIndex: 1001 }}
