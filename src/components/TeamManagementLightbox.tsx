@@ -3,12 +3,15 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Lightbox from "./Lightbox";
 import { Button } from "@/components/ui/button";
+import { supabase } from "../lib/supabase";
+import { useAuth } from "../contexts/AuthContext";
 
 export type Member = {
   id: string;
   full_name: string;
   email: string;
   role?: string;
+  logo_url?: string;
 };
 
 export type Job = {
@@ -76,9 +79,22 @@ export default function TeamManagementLightbox({ team, jobs = {}, bookings = {},
                   className="flex items-center justify-between p-3 border rounded cursor-pointer hover:bg-slate-50"
                   onClick={() => setSelectedMember(m)}
                 >
-                  <div>
-                    <div className="font-medium">{m.full_name}</div>
-                    <div className="text-xs text-slate-500">{m.email}</div>
+                  <div className="flex items-center gap-3">
+                    {m.logo_url ? (
+                      <img 
+                        src={m.logo_url} 
+                        alt={m.full_name} 
+                        className="w-10 h-10 rounded-full object-cover border-2 border-slate-200"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center text-slate-400 text-sm font-semibold">
+                        {m.full_name.charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <div>
+                      <div className="font-medium">{m.full_name}</div>
+                      <div className="text-xs text-slate-500">{m.email}</div>
+                    </div>
                   </div>
                   <div className="text-sm text-slate-600">{m.role || "Member"}</div>
                 </div>
@@ -133,23 +149,34 @@ export default function TeamManagementLightbox({ team, jobs = {}, bookings = {},
                       }
                     }}
                   >
-                    <div className="font-medium">{job.title}</div>
-                    <div className="text-xs text-slate-500 mt-1">
-                      {new Date(job.date).toLocaleDateString()}
-                    </div>
-                    {job.status && (
-                      <div className="mt-2">
-                        <span className={`text-xs px-2 py-1 rounded-full ${
-                          job.status === 'completed' 
-                            ? 'bg-green-100 text-green-700' 
-                            : job.status === 'active' || job.status === 'confirmed'
-                            ? 'bg-blue-100 text-blue-700'
-                            : 'bg-gray-100 text-gray-700'
-                        }`}>
-                          {job.status}
-                        </span>
+                    <div className="flex items-start gap-3">
+                      {selectedMember?.logo_url && (
+                        <img 
+                          src={selectedMember.logo_url} 
+                          alt={selectedMember.full_name} 
+                          className="w-8 h-8 rounded-full object-cover border border-slate-200 flex-shrink-0"
+                        />
+                      )}
+                      <div className="flex-1">
+                        <div className="font-medium">{job.title}</div>
+                        <div className="text-xs text-slate-500 mt-1">
+                          {new Date(job.date).toLocaleDateString()}
+                        </div>
+                        {job.status && (
+                          <div className="mt-2">
+                            <span className={`text-xs px-2 py-1 rounded-full ${
+                              job.status === 'completed' 
+                                ? 'bg-green-100 text-green-700' 
+                                : job.status === 'active' || job.status === 'confirmed'
+                                ? 'bg-blue-100 text-blue-700'
+                                : 'bg-gray-100 text-gray-700'
+                            }`}>
+                              {job.status}
+                            </span>
+                          </div>
+                        )}
                       </div>
-                    )}
+                    </div>
                   </div>
                 );
               })
@@ -185,16 +212,113 @@ type FormProps = {
 };
 
 function ChildAccountForm({ member, onSave, onCancel, onViewJobs }: FormProps) {
+  const { user } = useAuth();
   const [name, setName] = useState(member.full_name);
   const [email, setEmail] = useState(member.email);
   const [role, setRole] = useState(member.role || "Member");
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoUrl, setLogoUrl] = useState(member.logo_url || '');
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const handleSubmit = () => {
-    onSave({ ...member, full_name: name, email, role });
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setLogoFile(e.target.files[0]);
+      // Preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setLogoUrl(reader.result as string);
+      };
+      reader.readAsDataURL(e.target.files[0]);
+    }
+  };
+
+  const uploadLogo = async (): Promise<string | null> => {
+    if (!logoFile || !user) return logoUrl;
+
+    try {
+      setUploadingLogo(true);
+      const fileExt = logoFile.name.split('.').pop();
+      const fileName = `${member.id}-${Date.now()}.${fileExt}`;
+      const filePath = `profile-photos/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('business-assets')
+        .upload(filePath, logoFile, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: urlData } = supabase.storage
+        .from('business-assets')
+        .getPublicUrl(filePath);
+
+      return urlData.publicUrl;
+    } catch (err: any) {
+      console.error('Error uploading profile photo:', err);
+      alert(err.message || 'Failed to upload profile photo');
+      return null;
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  const handleSubmit = async () => {
+    let finalLogoUrl = logoUrl;
+    
+    if (logoFile) {
+      const uploadedUrl = await uploadLogo();
+      if (uploadedUrl) {
+        finalLogoUrl = uploadedUrl;
+      } else {
+        return; // Don't save if upload failed
+      }
+    }
+
+    // Update profile in database
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          full_name: name,
+          email: email,
+          logo_url: finalLogoUrl || null,
+        })
+        .eq('id', member.id);
+
+      if (error) throw error;
+
+      onSave({ ...member, full_name: name, email, role, logo_url: finalLogoUrl });
+    } catch (err: any) {
+      console.error('Error updating child account:', err);
+      alert(err.message || 'Failed to update account');
+    }
   };
 
   return (
     <div className="space-y-4 max-w-md">
+      <div>
+        <label className="block text-sm font-medium text-slate-700 mb-2">Profile Photo</label>
+        <div className="flex items-center gap-4">
+          {logoUrl && (
+            <img 
+              src={logoUrl} 
+              alt="Profile" 
+              className="w-20 h-20 rounded-full object-cover border-2 border-slate-200"
+            />
+          )}
+          <div className="flex-1">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+            />
+            <p className="text-xs text-slate-500 mt-1">JPG, PNG or WebP (max 5MB)</p>
+          </div>
+        </div>
+      </div>
+
       <div>
         <label className="block text-sm font-medium text-slate-700">Name</label>
         <input
@@ -232,8 +356,12 @@ function ChildAccountForm({ member, onSave, onCancel, onViewJobs }: FormProps) {
         <Button onClick={onViewJobs} className="bg-gray-400 text-white">
           View Jobs
         </Button>
-        <Button onClick={handleSubmit} className="bg-indigo-600 text-white">
-          Save
+        <Button 
+          onClick={handleSubmit} 
+          className="bg-indigo-600 text-white"
+          disabled={uploadingLogo}
+        >
+          {uploadingLogo ? 'Uploading...' : 'Save'}
         </Button>
       </div>
     </div>
