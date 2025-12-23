@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Languages } from 'lucide-react';
 import { useLocale } from '../contexts/LocaleContext';
 
@@ -7,6 +8,7 @@ export default function LanguageSelector() {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const isOpeningRef = useRef(false);
+  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, right: 0 });
   const { language, availableLanguages, setLanguage } = useLocale();
 
   useEffect(() => {
@@ -57,6 +59,16 @@ export default function LanguageSelector() {
     e.stopPropagation();
     console.log('LanguageSelector: handleToggle called, current isOpen:', isOpen);
     isOpeningRef.current = true;
+    
+    if (!isOpen && buttonRef.current) {
+      // Calculate position for portal
+      const rect = buttonRef.current.getBoundingClientRect();
+      setDropdownPosition({
+        top: rect.bottom + window.scrollY + 8,
+        right: window.innerWidth - rect.right
+      });
+    }
+    
     setIsOpen((prev) => {
       const newValue = !prev;
       console.log('LanguageSelector: setIsOpen called, prev:', prev, 'new:', newValue);
@@ -89,8 +101,16 @@ export default function LanguageSelector() {
         <span className="text-xs sm:text-sm font-medium hidden lg:inline whitespace-nowrap">{currentLanguageName}</span>
       </button>
 
-      {isOpen && (
-        <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-slate-200 py-2" style={{ zIndex: 10001, position: 'absolute' }}>
+      {isOpen && typeof document !== 'undefined' && createPortal(
+        <div 
+          ref={dropdownRef}
+          className="fixed w-56 bg-white rounded-lg shadow-xl border border-slate-200 py-2" 
+          style={{ 
+            zIndex: 10001, 
+            top: `${dropdownPosition.top}px`,
+            right: `${dropdownPosition.right}px`
+          }}
+        >
           <div className="px-4 py-2 border-b border-slate-200">
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Select Language</p>
           </div>
@@ -114,7 +134,8 @@ export default function LanguageSelector() {
               </button>
             ))}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
