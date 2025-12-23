@@ -302,7 +302,7 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
             <div className="flex items-center justify-center absolute left-1/2 transform -translate-x-1/2">
               <Link to="/">
                 <img
-                  src="/beta_logo-photoroom.png"
+                  src="/logohyro-removebg-preview.png"
                   alt="Hyro"
                   className="h-13"
                 />
