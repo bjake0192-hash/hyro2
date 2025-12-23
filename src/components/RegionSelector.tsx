@@ -23,25 +23,33 @@ export default function RegionSelector() {
 
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
       // Don't close if we're in the process of opening
-      if (isOpeningRef.current) return;
+      if (isOpeningRef.current) {
+        console.log('RegionSelector: Click outside blocked - still opening');
+        return;
+      }
       
       const target = event.target as Node;
-      if (
-        dropdownRef.current && 
-        !dropdownRef.current.contains(target) &&
-        buttonRef.current &&
-        !buttonRef.current.contains(target)
-      ) {
+      const clickedButton = buttonRef.current && buttonRef.current.contains(target);
+      const clickedDropdown = dropdownRef.current && dropdownRef.current.contains(target);
+      
+      if (!clickedButton && !clickedDropdown) {
+        console.log('RegionSelector: Click outside detected, closing');
         setIsOpen(false);
       }
     };
 
     // Delay adding the listener to prevent immediate closure from the same click
+    // Use a longer delay and requestAnimationFrame to ensure the click event has fully propagated
     const timeoutId = setTimeout(() => {
-      isOpeningRef.current = false;
-      document.addEventListener('mousedown', handleClickOutside, true);
-      document.addEventListener('touchstart', handleClickOutside, true);
-    }, 200);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          isOpeningRef.current = false;
+          console.log('RegionSelector: Click outside listener attached');
+          document.addEventListener('mousedown', handleClickOutside, true);
+          document.addEventListener('touchstart', handleClickOutside, true);
+        });
+      });
+    }, 300);
 
     return () => {
       clearTimeout(timeoutId);
@@ -67,20 +75,10 @@ export default function RegionSelector() {
     <div className="relative flex-shrink-0" ref={dropdownRef} style={{ zIndex: 1000, isolation: 'isolate' }}>
       <button
         ref={buttonRef}
-        onMouseDown={(e) => {
-          console.log('RegionSelector: onMouseDown fired');
-          e.preventDefault();
-          e.stopPropagation();
-        }}
         onClick={(e) => {
           console.log('RegionSelector: onClick fired');
-          e.preventDefault();
           e.stopPropagation();
           handleToggle();
-        }}
-        onTouchStart={(e) => {
-          console.log('RegionSelector: onTouchStart fired');
-          e.stopPropagation();
         }}
         className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg hover:bg-slate-100 transition-colors relative cursor-pointer"
         style={{ pointerEvents: 'auto', position: 'relative', zIndex: 1001 }}
