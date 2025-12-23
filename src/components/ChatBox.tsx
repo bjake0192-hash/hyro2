@@ -29,6 +29,7 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [bookingInfo, setBookingInfo] = useState<{ listing_title?: string }>({});
+  const [otherUserPhoto, setOtherUserPhoto] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
 
@@ -102,6 +103,28 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
     }
   };
 
+  useEffect(() => {
+    const fetchOtherUserPhoto = async () => {
+      if (!otherUserId) return;
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('logo_url')
+          .eq('id', otherUserId)
+          .single();
+
+        if (error) throw error;
+        if (data?.logo_url) {
+          setOtherUserPhoto(data.logo_url);
+        }
+      } catch (error) {
+        console.error('Error fetching other user photo:', error);
+      }
+    };
+
+    fetchOtherUserPhoto();
+  }, [otherUserId]);
+
   const fetchMessages = async () => {
     try {
       setLoading(true);
@@ -164,10 +187,19 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100] p-4">
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl flex flex-col h-[600px] max-h-[90vh]">
         <div className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-6 py-4 rounded-t-xl flex items-center justify-between">
-          <div>
-            <h3 className="text-lg font-semibold">{otherUserName}</h3>
-            <p className="text-sm text-blue-100">{listingTitle || bookingInfo.listing_title || 'Loading...'}</p>
-            <p className="text-xs text-blue-200">Booking #{bookingId.slice(0, 8)}</p>
+          <div className="flex items-center gap-3">
+            {otherUserPhoto && (
+              <img 
+                src={otherUserPhoto} 
+                alt={otherUserName} 
+                className="w-10 h-10 rounded-full object-cover border-2 border-white/30"
+              />
+            )}
+            <div>
+              <h3 className="text-lg font-semibold">{otherUserName}</h3>
+              <p className="text-sm text-blue-100">{listingTitle || bookingInfo.listing_title || 'Loading...'}</p>
+              <p className="text-xs text-blue-200">Booking #{bookingId.slice(0, 8)}</p>
+            </div>
           </div>
           <button
             onClick={onClose}
