@@ -15,6 +15,7 @@ import CorporateAccountManagement from './admin/CorporateAccountManagement';
 import MaintenanceOperations from './admin/MaintenanceOperations';
 import CommissionManagement from './admin/CommissionManagement';
 import SocialMediaManager from './admin/SocialMediaManager';
+import EmailBroadcastManager from './admin/EmailBroadcastManager';
 
 type AdminCRMProps = {
   onNavigate: (page: string, data?: string) => void;
@@ -1364,6 +1365,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
     if (!searchQuery) return bookings;
     const query = searchQuery.toLowerCase();
     return bookings.filter(b =>
+      b.id.toLowerCase().includes(query) ||
       b.listing?.title?.toLowerCase().includes(query) ||
       b.renter?.email?.toLowerCase().includes(query) ||
       b.owner?.email?.toLowerCase().includes(query) ||
@@ -1488,6 +1490,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
             <TabButton icon={<TrendingUp className="w-4 h-4" />} label="Investor News" tab="investor-news" activeTab={activeTab} onClick={setActiveTab} />
             <TabButton icon={<Star className="w-4 h-4" />} label="Testimonials" tab="testimonials" activeTab={activeTab} onClick={setActiveTab} />
             <TabButton icon={<HelpCircle className="w-4 h-4" />} label="FAQs" tab="faqs" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<Mail className="w-4 h-4" />} label="Email Broadcast" tab="email-broadcast" activeTab={activeTab} onClick={setActiveTab} />
           </div>
         </div>
 
@@ -1606,15 +1609,21 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                 {getFilteredBookings().map(booking => (
                   <div key={booking.id} className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
                     <div className="mb-3 sm:mb-4">
-                      <h3 className="text-base sm:text-lg font-semibold text-slate-900 mb-2 break-words">
-                        {booking.listing?.title || 'Unknown Listing'}
-                      </h3>
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <h3 className="text-base sm:text-lg font-semibold text-slate-900 break-words flex-1">
+                          {booking.listing?.title || 'Unknown Listing'}
+                        </h3>
+                        <span className="text-xs font-mono text-slate-500 bg-slate-100 px-2 py-1 rounded flex-shrink-0">
+                          {booking.id.substring(0, 8)}...
+                        </span>
+                      </div>
                       <p className="text-xs sm:text-sm text-slate-600">
                         {new Date(booking.start_date).toLocaleDateString()} - {new Date(booking.end_date).toLocaleDateString()}
                       </p>
                       <p className="text-xs sm:text-sm text-green-600 font-medium mt-1">Fee: £{booking.platform_fee_amount || 0}</p>
                     </div>
                     <div className="grid sm:grid-cols-2 gap-2 text-xs sm:text-sm text-slate-600">
+                      <p className="break-words"><span className="font-medium">Booking ID:</span> <span className="font-mono">{booking.id}</span></p>
                       <p className="break-words"><span className="font-medium">Renter:</span> {booking.renter?.email || 'N/A'}</p>
                       <p className="break-words"><span className="font-medium">Owner:</span> {booking.owner?.email || 'N/A'}</p>
                       <p><span className="font-medium">Start:</span> {new Date(booking.start_date).toLocaleDateString()}</p>
@@ -1645,6 +1654,10 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {activeTab === 'communication' && (
           <CommunicationOversight />
+        )}
+
+        {activeTab === 'email-broadcast' && (
+          <EmailBroadcastManager />
         )}
 
         {activeTab === 'analytics' && (
@@ -3223,7 +3236,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                   value={editingUser.full_name}
                   onChange={(e) => setEditingUser({ ...editingUser, full_name: e.target.value })}
                   className="w-full px-4 py-2 border border-slate-300 rounded-lg"
-                /> 
+                />
                 <input
                   type="text"
                   placeholder="Business Name"
@@ -4057,7 +4070,7 @@ function VacancyForm({ vacancy, onSave, onCancel }: VacancyFormProps) {
               className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             />
           </div>
-  
+
           <div className="flex flex-col sm:flex-row gap-2 pt-4">
             <button
               type="submit"
