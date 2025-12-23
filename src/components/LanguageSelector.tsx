@@ -1,5 +1,5 @@
+import React, { useState, useRef, useEffect } from 'react';
 import { Languages } from 'lucide-react';
-import { useState, useRef, useEffect } from 'react';
 import { useLocale } from '../contexts/LocaleContext';
 
 export default function LanguageSelector() {
@@ -11,11 +11,10 @@ export default function LanguageSelector() {
 
   useEffect(() => {
     if (!isOpen) {
-      isOpeningRef.current = false;
       return;
     }
 
-    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+    const handleClickOutside = (event: MouseEvent) => {
       // Don't close if we're in the process of opening
       if (isOpeningRef.current) {
         console.log('LanguageSelector: Click outside blocked - still opening');
@@ -26,20 +25,20 @@ export default function LanguageSelector() {
       const clickedButton = buttonRef.current && buttonRef.current.contains(target);
       const clickedDropdown = dropdownRef.current && dropdownRef.current.contains(target);
       
+      console.log('LanguageSelector: Click outside check - button:', clickedButton, 'dropdown:', clickedDropdown);
+      
       if (!clickedButton && !clickedDropdown) {
         console.log('LanguageSelector: Click outside detected, closing');
         setIsOpen(false);
       }
     };
 
-    // Use click event instead of mousedown, and attach in bubble phase (not capture)
-    // This ensures the button's onClick fires first
+    // Wait longer before attaching listener to ensure state has fully updated
     const timeoutId = setTimeout(() => {
-      isOpeningRef.current = false;
-      console.log('LanguageSelector: Click outside listener attached');
-      // Use click event in bubble phase (false = bubble, true = capture)
+      console.log('LanguageSelector: Click outside listener attached, isOpeningRef:', isOpeningRef.current);
+      // Use click event in bubble phase
       document.addEventListener('click', handleClickOutside, false);
-    }, 100);
+    }, 250);
 
     return () => {
       clearTimeout(timeoutId);
@@ -53,12 +52,22 @@ export default function LanguageSelector() {
     isOpeningRef.current = false;
   };
 
-  const handleToggle = () => {
+  const handleToggle = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     console.log('LanguageSelector: handleToggle called, current isOpen:', isOpen);
     isOpeningRef.current = true;
     setIsOpen((prev) => {
-      console.log('LanguageSelector: setIsOpen called, prev:', prev, 'new:', !prev);
-      return !prev;
+      const newValue = !prev;
+      console.log('LanguageSelector: setIsOpen called, prev:', prev, 'new:', newValue);
+      // Keep the flag true for longer to prevent immediate closure
+      if (newValue) {
+        setTimeout(() => {
+          isOpeningRef.current = false;
+          console.log('LanguageSelector: Opening flag cleared');
+        }, 500);
+      }
+      return newValue;
     });
   };
 
@@ -70,11 +79,7 @@ export default function LanguageSelector() {
     <div className="relative flex-shrink-0" ref={dropdownRef} style={{ zIndex: 1000, isolation: 'isolate' }}>
       <button
         ref={buttonRef}
-        onClick={(e) => {
-          console.log('LanguageSelector: onClick fired');
-          e.stopPropagation();
-          handleToggle();
-        }}
+        onClick={handleToggle}
         className="flex items-center space-x-1.5 sm:space-x-2 px-2 sm:px-3 py-1.5 sm:py-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors relative cursor-pointer"
         style={{ pointerEvents: 'auto', position: 'relative', zIndex: 1001 }}
         title="Change Language"
