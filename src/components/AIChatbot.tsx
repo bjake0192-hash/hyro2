@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { MessageCircle, X, Send, Bot } from 'lucide-react';
+import { X, Send, Bot, HeadphonesIcon } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useLocale } from '../contexts/LocaleContext';
@@ -212,7 +212,7 @@ export default function AIChatbot() {
           className="fixed bottom-6 right-6 bg-slate-900 text-white p-4 rounded-full shadow-lg hover:bg-slate-800 transition-all hover:scale-110 z-50"
           aria-label="Open chat"
         >
-          <MessageCircle className="w-6 h-6" />
+          <HeadphonesIcon className="w-6 h-6" />
         </button>
       )}
 
