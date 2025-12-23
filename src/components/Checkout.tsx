@@ -255,8 +255,14 @@ export default function Checkout() {
         return;
       }
 
-      // Calculate discount
+      // Check minimum spend requirement
       const subtotal = calculateSubtotal();
+      if (codeData.min_order_value && subtotal < codeData.min_order_value) {
+        setDiscountError(`Minimum order value of £${codeData.min_order_value} required`);
+        return;
+      }
+
+      // Calculate discount
       const amount =
         codeData.discount_type === "percentage"
           ? subtotal * (codeData.discount_value / 100)
