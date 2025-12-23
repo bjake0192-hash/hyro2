@@ -25,6 +25,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
     category: 'Construction',
     dailyRate: '',
     location: '',
+    fullAddress: '', // Store full address separately
     imageUrls: [''],
     deliveryArea: 'local_30',
     requiresSpecialCircumstances: false,
@@ -549,7 +550,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
         registration_number: formData.registrationNumber || null,
         specifications: dvlaData ? { dvla: dvlaData } : {},
         pickup_available: formData.pickupAvailable,
-        pickup_address: formData.pickupAvailable ? formData.pickupAddress : null,
+        pickup_address: formData.pickupAvailable ? (formData.fullAddress || formData.pickupAddress) : null,
       };
 
       const { error } = await supabase.from('listings').insert(listingData);
@@ -676,7 +677,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
         registration_number: formData.registrationNumber || null,
         specifications: dvlaData ? { dvla: dvlaData } : {},
         pickup_available: formData.pickupAvailable,
-        pickup_address: formData.pickupAvailable ? formData.pickupAddress : null,
+        pickup_address: formData.pickupAvailable ? (formData.fullAddress || formData.pickupAddress) : null,
       };
 
       let error;
@@ -743,7 +744,17 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   };
 
   const handleLocationChange = (address: string, lat?: number, lng?: number) => {
-    setFormData((prev) => ({ ...prev, location: address }));
+    // Extract town name from address (usually the last part after comma, or the address itself if no comma)
+    const addressParts = address.split(',').map(part => part.trim());
+    const townName = addressParts.length > 1 ? addressParts[addressParts.length - 1] : addressParts[0];
+    
+    setFormData((prev) => ({ 
+      ...prev, 
+      location: townName, // Store only town name for display
+      fullAddress: address, // Store full address separately
+      // If pickup is enabled, set pickup address to the full address
+      pickupAddress: prev.pickupAvailable ? address : prev.pickupAddress
+    }));
     if (lat && lng) {
       setLocationCoords({ lat, lng });
       setLocationIsValid(true);
@@ -1018,7 +1029,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       case 4:
         return !!(formData.dailyRate && parseFloat(formData.dailyRate) > 0);
       case 5:
-        return !!(locationCoords && formData.location.trim() && (!formData.pickupAvailable || formData.pickupAddress.trim()));
+        return !!(locationCoords && formData.location.trim() && (!formData.pickupAvailable || formData.fullAddress.trim() || formData.pickupAddress.trim()));
       case 6:
         return !!(uploadedImages.length > 0 || formData.imageUrls.some(url => url.trim() !== ''));
       case 7:
@@ -1030,13 +1041,23 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
 
   const goToNextStep = () => {
     if (currentStep < 7 && canProceedToStep(currentStep)) {
-      setCurrentStep(currentStep + 1);
+      let nextStep = currentStep + 1;
+      // Skip step 2 (DVLA check) if category is not 'Vehicles'
+      if (nextStep === 2 && formData.category !== 'Vehicles') {
+        nextStep = 3;
+      }
+      setCurrentStep(nextStep);
     }
   };
 
   const goToPreviousStep = () => {
     if (currentStep > 1) {
-      setCurrentStep(currentStep - 1);
+      let prevStep = currentStep - 1;
+      // Skip step 2 (DVLA check) if category is not 'Vehicles'
+      if (prevStep === 2 && formData.category !== 'Vehicles') {
+        prevStep = 1;
+      }
+      setCurrentStep(prevStep);
     }
   };
 
@@ -1050,16 +1071,32 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
             {formData.title.trim() ? `New Listing: ${formData.title}` : 'New Listing'}
           </h2>
           <div className="flex items-center gap-2 mt-2">
-            {[1, 2, 3, 4, 5, 6, 7].map((step) => (
-              <div
-                key={step}
-                className={`flex-1 h-1.5 rounded-full ${
-                  step <= currentStep ? 'bg-teal-600' : 'bg-slate-200'
-                }`}
-              />
-            ))}
+            {(() => {
+              const totalSteps = formData.category === 'Vehicles' ? 7 : 6;
+              const steps = formData.category === 'Vehicles' ? [1, 2, 3, 4, 5, 6, 7] : [1, 3, 4, 5, 6, 7];
+              return steps.map((step) => {
+                // For non-vehicles, map step numbers: 1->1, 3->2, 4->3, etc.
+                const displayStep = formData.category === 'Vehicles' ? step : (step === 1 ? 1 : step - 1);
+                const isCompleted = formData.category === 'Vehicles' 
+                  ? step <= currentStep 
+                  : (step === 1 ? currentStep >= 1 : step - 1 <= (currentStep > 2 ? currentStep - 1 : currentStep));
+                return (
+                  <div
+                    key={step}
+                    className={`flex-1 h-1.5 rounded-full ${
+                      isCompleted ? 'bg-teal-600' : 'bg-slate-200'
+                    }`}
+                  />
+                );
+              });
+            })()}
           </div>
-          <p className="text-xs text-slate-500 mt-2">Step {currentStep} of 7</p>
+          <p className="text-xs text-slate-500 mt-2">
+            Step {(() => {
+              if (formData.category === 'Vehicles') return currentStep;
+              return currentStep > 2 ? currentStep - 1 : currentStep;
+            })()} of {formData.category === 'Vehicles' ? 7 : 6}
+          </p>
         </div>
 
         {/* Step Content */}
@@ -1286,6 +1323,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">
                   Daily Rate (£) <span className="text-red-500">*</span>
+                  <span className="text-xs text-slate-500 font-normal ml-2">(not incl. VAT)</span>
                 </label>
                 <input
                   type="number"
@@ -1382,16 +1420,11 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                     <label className="block text-sm font-medium text-slate-700 mb-2">
                       Pickup Address <span className="text-red-500">*</span>
                     </label>
-                    <textarea
-                      required={formData.pickupAvailable}
-                      value={formData.pickupAddress}
-                      onChange={(e) => setFormData({ ...formData, pickupAddress: e.target.value })}
-                      rows={3}
-                      className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-slate-900"
-                      placeholder="Enter full pickup address (will only be shown to clients after booking confirmation)"
-                    />
+                    <div className="text-sm text-slate-600 mb-2 p-2 bg-slate-50 rounded border border-slate-200">
+                      {formData.fullAddress || formData.location || 'No address selected'}
+                    </div>
                     <p className="text-xs text-slate-500 mt-1">
-                      This address will only be visible to clients after they complete a booking
+                      Full address will only be shown to clients after booking confirmation. Only town name will be displayed in listing.
                     </p>
                   </div>
                 )}
