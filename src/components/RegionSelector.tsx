@@ -5,43 +5,65 @@ import { useLocale } from '../contexts/LocaleContext';
 export default function RegionSelector() {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const isOpeningRef = useRef(false);
   const { country, availableCountries, setCountry } = useLocale();
 
   const handleCountrySelect = (countryCode: string) => {
     setCountry(countryCode);
     setIsOpen(false);
+    isOpeningRef.current = false;
   };
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      isOpeningRef.current = false;
+      return;
+    }
 
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      // Don't close if we're in the process of opening
+      if (isOpeningRef.current) return;
+      
+      const target = event.target as Node;
+      if (
+        dropdownRef.current && 
+        !dropdownRef.current.contains(target) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(target)
+      ) {
         setIsOpen(false);
       }
     };
 
     // Delay adding the listener to prevent immediate closure from the same click
     const timeoutId = setTimeout(() => {
-      document.addEventListener('mousedown', handleClickOutside);
-      document.addEventListener('touchstart', handleClickOutside);
-    }, 100);
+      isOpeningRef.current = false;
+      document.addEventListener('mousedown', handleClickOutside, true);
+      document.addEventListener('touchstart', handleClickOutside, true);
+    }, 200);
 
     return () => {
       clearTimeout(timeoutId);
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('touchstart', handleClickOutside);
+      document.removeEventListener('mousedown', handleClickOutside, true);
+      document.removeEventListener('touchstart', handleClickOutside, true);
     };
   }, [isOpen]);
+
+  const handleToggle = () => {
+    isOpeningRef.current = true;
+    setIsOpen((prev) => !prev);
+  };
 
   if (!country) return null;
 
   return (
     <div className="relative flex-shrink-0" ref={dropdownRef} style={{ zIndex: 1000, isolation: 'isolate' }}>
       <button
+        ref={buttonRef}
         onClick={(e) => {
           e.stopPropagation();
-          setIsOpen((prev) => !prev);
+          handleToggle();
         }}
         className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg hover:bg-slate-100 transition-colors relative cursor-pointer"
         style={{ pointerEvents: 'auto', position: 'relative', zIndex: 1001 }}
