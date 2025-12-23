@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Globe, Check } from 'lucide-react';
 import { useLocale } from '../contexts/LocaleContext';
 
@@ -17,11 +17,10 @@ export default function RegionSelector() {
 
   useEffect(() => {
     if (!isOpen) {
-      isOpeningRef.current = false;
       return;
     }
 
-    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+    const handleClickOutside = (event: MouseEvent) => {
       // Don't close if we're in the process of opening
       if (isOpeningRef.current) {
         console.log('RegionSelector: Click outside blocked - still opening');
@@ -32,20 +31,20 @@ export default function RegionSelector() {
       const clickedButton = buttonRef.current && buttonRef.current.contains(target);
       const clickedDropdown = dropdownRef.current && dropdownRef.current.contains(target);
       
+      console.log('RegionSelector: Click outside check - button:', clickedButton, 'dropdown:', clickedDropdown);
+      
       if (!clickedButton && !clickedDropdown) {
         console.log('RegionSelector: Click outside detected, closing');
         setIsOpen(false);
       }
     };
 
-    // Use click event instead of mousedown, and attach in bubble phase (not capture)
-    // This ensures the button's onClick fires first
+    // Wait longer before attaching listener to ensure state has fully updated
     const timeoutId = setTimeout(() => {
-      isOpeningRef.current = false;
-      console.log('RegionSelector: Click outside listener attached');
-      // Use click event in bubble phase (false = bubble, true = capture)
+      console.log('RegionSelector: Click outside listener attached, isOpeningRef:', isOpeningRef.current);
+      // Use click event in bubble phase
       document.addEventListener('click', handleClickOutside, false);
-    }, 100);
+    }, 250);
 
     return () => {
       clearTimeout(timeoutId);
@@ -53,12 +52,22 @@ export default function RegionSelector() {
     };
   }, [isOpen]);
 
-  const handleToggle = () => {
+  const handleToggle = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     console.log('RegionSelector: handleToggle called, current isOpen:', isOpen);
     isOpeningRef.current = true;
     setIsOpen((prev) => {
-      console.log('RegionSelector: setIsOpen called, prev:', prev, 'new:', !prev);
-      return !prev;
+      const newValue = !prev;
+      console.log('RegionSelector: setIsOpen called, prev:', prev, 'new:', newValue);
+      // Keep the flag true for longer to prevent immediate closure
+      if (newValue) {
+        setTimeout(() => {
+          isOpeningRef.current = false;
+          console.log('RegionSelector: Opening flag cleared');
+        }, 500);
+      }
+      return newValue;
     });
   };
 
@@ -70,11 +79,7 @@ export default function RegionSelector() {
     <div className="relative flex-shrink-0" ref={dropdownRef} style={{ zIndex: 1000, isolation: 'isolate' }}>
       <button
         ref={buttonRef}
-        onClick={(e) => {
-          console.log('RegionSelector: onClick fired');
-          e.stopPropagation();
-          handleToggle();
-        }}
+        onClick={handleToggle}
         className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg hover:bg-slate-100 transition-colors relative cursor-pointer"
         style={{ pointerEvents: 'auto', position: 'relative', zIndex: 1001 }}
         aria-label="Select region"
