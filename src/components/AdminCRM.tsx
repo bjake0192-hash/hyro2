@@ -3223,7 +3223,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                   value={editingUser.full_name}
                   onChange={(e) => setEditingUser({ ...editingUser, full_name: e.target.value })}
                   className="w-full px-4 py-2 border border-slate-300 rounded-lg"
-                />
+                /> 
                 <input
                   type="text"
                   placeholder="Business Name"
