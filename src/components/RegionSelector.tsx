@@ -38,23 +38,18 @@ export default function RegionSelector() {
       }
     };
 
-    // Delay adding the listener to prevent immediate closure from the same click
-    // Use a longer delay and requestAnimationFrame to ensure the click event has fully propagated
+    // Use click event instead of mousedown, and attach in bubble phase (not capture)
+    // This ensures the button's onClick fires first
     const timeoutId = setTimeout(() => {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          isOpeningRef.current = false;
-          console.log('RegionSelector: Click outside listener attached');
-          document.addEventListener('mousedown', handleClickOutside, true);
-          document.addEventListener('touchstart', handleClickOutside, true);
-        });
-      });
-    }, 300);
+      isOpeningRef.current = false;
+      console.log('RegionSelector: Click outside listener attached');
+      // Use click event in bubble phase (false = bubble, true = capture)
+      document.addEventListener('click', handleClickOutside, false);
+    }, 100);
 
     return () => {
       clearTimeout(timeoutId);
-      document.removeEventListener('mousedown', handleClickOutside, true);
-      document.removeEventListener('touchstart', handleClickOutside, true);
+      document.removeEventListener('click', handleClickOutside, false);
     };
   }, [isOpen]);
 
