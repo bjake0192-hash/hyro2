@@ -60,6 +60,7 @@ import {
 // Investors & Team
 import InvestorsPage from "./components/InvestorsPage";
 import HyroTeamLoginPage from "./components/HyroTeamLoginPage";
+import PartnersPage from "./components/PartnersPage";
 
 /* ------------------------------
    404 Not Found
@@ -193,6 +194,7 @@ export const router = createBrowserRouter([
       // Investors & Team
       { path: "investors", element: <InvestorsPage /> },
       { path: "hyro-team", element: <HyroTeamLoginPage /> },
+      { path: "partners", element: <PartnersPage /> },
 
       // Country code redirects - catch any 2-letter paths that look like country codes
       // This must come before the catch-all "*" route
