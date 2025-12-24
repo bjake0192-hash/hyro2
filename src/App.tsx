@@ -7,11 +7,11 @@ import { router } from "./routes";
 export default function App() {
   return (
     <LocaleProvider>
-      <VatProvider>
-        <AuthProvider>
+      <AuthProvider>
+        <VatProvider>
           <RouterProvider router={router} />
-        </AuthProvider>
-      </VatProvider>
+        </VatProvider>
+      </AuthProvider>
     </LocaleProvider>
   );
 }
