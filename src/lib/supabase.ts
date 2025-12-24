@@ -163,6 +163,13 @@ export type Listing = {
   distance?: number;
   created_at: string;
   updated_at: string;
+  owner?: {
+    id?: string;
+    account_type?: 'vendor' | 'corporate' | 'client' | 'child' | 'master';
+    is_vat_registered?: boolean;
+    is_corporate_account?: boolean;
+    [key: string]: any;
+  };
 };
 
 export type Booking = {
