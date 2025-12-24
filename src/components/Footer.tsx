@@ -11,7 +11,7 @@ export default function Footer() {
         <div className="grid grid-cols-3 md:grid-cols-5 gap-6 md:gap-8 mb-8">
           {/* Company Info - Full width on mobile, first column on desktop */}
           <div className="col-span-3 md:col-span-1">
-            <h3 className="text-lg font-bold mb-4 text-cyan-400">A Creation by Dreamers</h3>
+            <h3 className="text-lg font-bold mb-4 text-cyan-400">A Creation by UseHyro</h3>
             <p className="text-slate-400 text-sm">
               Connecting communities through equipment sharing
             </p>
@@ -122,10 +122,10 @@ export default function Footer() {
         <div className="border-t border-slate-800 pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
             <p className="text-slate-400 text-sm">
-              &copy; {currentYear} Equipment Hire Platform. All rights reserved.
+              &copy; {currentYear} useHyro. All rights reserved.
             </p>
             <p className="text-slate-500 text-xs">
-              Made with care by Dreamers
+              Made with care by useHyro
             </p>
           </div>
         </div>
