@@ -3,22 +3,31 @@ import { Listing } from '../lib/supabase';
 import StarRating from './StarRating';
 import { useLocale } from '../contexts/LocaleContext';
 import { useVat } from '../contexts/VatContext';
+import { calculatePriceForListing, getVatLabelForListing } from '../utils/vatUtils';
 
 type ListingCardProps = {
-  listing: Listing & { average_item_rating?: number; total_item_ratings?: number };
+  listing: Listing & { 
+    average_item_rating?: number; 
+    total_item_ratings?: number;
+    owner?: {
+      account_type?: 'vendor' | 'corporate' | 'client' | 'child' | 'master';
+      is_vat_registered?: boolean;
+      is_corporate_account?: boolean;
+    };
+  };
   onClick: () => void;
 };
 
 export default function ListingCard({ listing, onClick }: ListingCardProps) {
   const { currencySymbol } = useLocale();
-  const { calculatePrice, getVatLabel } = useVat();
+  const { vatPreference } = useVat();
   
   // Format price with commas for 4+ figures
   const formatPrice = (price: number) => {
     return price.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
   
-  const displayPrice = calculatePrice(listing.daily_rate);
+  const displayPrice = calculatePriceForListing(listing.daily_rate, listing.owner, vatPreference);
   const imageUrl = listing.images && listing.images.length > 0
     ? listing.images[0]
     : 'https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800&h=600&fit=crop';
@@ -47,7 +56,7 @@ export default function ListingCard({ listing, onClick }: ListingCardProps) {
         <div className="absolute top-3 right-3 bg-white px-3 py-1 rounded-full shadow-md">
           <span className="text-sm font-bold text-slate-900">
             {currencySymbol}{formatPrice(displayPrice)}
-            <span className="text-slate-600 font-normal">/day <span className="text-xs">{getVatLabel()}</span></span>
+            <span className="text-slate-600 font-normal">/day <span className="text-xs">{getVatLabelForListing(listing.owner, vatPreference)}</span></span>
           </span>
         </div>
       </div>
