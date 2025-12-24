@@ -68,6 +68,20 @@ export default function SignInPage() {
       const { error } = await signIn(email, password);
 
       if (error) {
+        // Check if error is due to unconfirmed email
+        const errorMessage = error.message?.toLowerCase() || "";
+        const isUnconfirmedEmail = 
+          errorMessage.includes("email not confirmed") ||
+          errorMessage.includes("email_not_confirmed") ||
+          errorMessage.includes("not confirmed") ||
+          error.code === "email_not_confirmed";
+        
+        if (isUnconfirmedEmail) {
+          // Redirect to verify email page with email parameter and auto-resend
+          navigate(`/verify-email?email=${encodeURIComponent(email)}&autoResend=true`);
+          return;
+        }
+        
         setError(error.message || "Sign in failed");
       }
       // no manual redirect here
