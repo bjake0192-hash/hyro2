@@ -578,7 +578,8 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       const { count, error: countError } = await supabase
         .from('listings')
         .select('*', { count: 'exact', head: true })
-        .eq('owner_id', user!.id);
+        .eq('owner_id', user!.id)
+        .eq('is_deleted', false);
       
       if (countError) {
         console.error('Error checking listing count:', countError);
