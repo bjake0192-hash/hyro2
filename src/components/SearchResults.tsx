@@ -102,7 +102,10 @@ export default function SearchResults() {
           total_item_ratings,
           owner:profiles!listings_owner_id_fkey(
             average_vendor_rating,
-            total_vendor_ratings
+            total_vendor_ratings,
+            account_type,
+            is_vat_registered,
+            is_corporate_account
           )
         `)
         .eq('status', 'active')
