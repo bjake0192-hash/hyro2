@@ -2,12 +2,7 @@ import { useVat } from '../contexts/VatContext';
 import { ToggleLeft, ToggleRight } from 'lucide-react';
 
 export default function VatToggle() {
-  const { vatPreference, setVatPreference, showVatToggle } = useVat();
-
-  // Only show toggle for VAT registered vendors
-  if (!showVatToggle) {
-    return null;
-  }
+  const { vatPreference, setVatPreference } = useVat();
 
   const toggleVat = () => {
     setVatPreference(vatPreference === 'incl' ? 'excl' : 'incl');
