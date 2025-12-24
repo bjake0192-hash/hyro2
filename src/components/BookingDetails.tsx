@@ -257,7 +257,8 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
   
   // Check if we can mark as complete (on or after end date)
   // Exclude maintenance bookings - they don't use AAR
-  const canMarkComplete = isVendor && 
+  // Allow both vendors and child accounts (assigned users) to mark as complete
+  const canMarkComplete = (isVendor || isChildAccount) && 
     !isMaintenance &&
     (localBooking.status === 'confirmed' || localBooking.status === 'active') &&
     !isCompleted &&
