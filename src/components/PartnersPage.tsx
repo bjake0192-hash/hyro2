@@ -1,6 +1,5 @@
-import { useState } from 'react';
-import { Handshake, CheckCircle, ArrowRight, Mail, Phone, Building2, Users, TrendingUp, Shield, Zap } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Handshake, ArrowRight, Mail, Building2, Users, TrendingUp, Shield, Zap } from 'lucide-react';
 
 export default function PartnersPage() {
   const [formData, setFormData] = useState({
@@ -67,12 +66,7 @@ export default function PartnersPage() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-cyan-50/30">
         {/* Hero Section */}
         <section className="relative overflow-hidden bg-gradient-to-r from-blue-600 via-cyan-600 to-teal-600 text-white">
-          <div className="absolute inset-0 opacity-10">
-            <div className="absolute top-0 left-0 w-full h-full" style={{
-              backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(255,255,255,0.05) 10px, rgba(255,255,255,0.05) 20px)'
-            }}></div>
-          </div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
           <div className="text-center max-w-3xl mx-auto">
             <div className="inline-flex items-center justify-center w-16 h-16 md:w-20 md:h-20 bg-white/20 rounded-2xl mb-6 backdrop-blur-sm">
               <Handshake className="w-8 h-8 md:w-10 md:h-10 text-white" />
