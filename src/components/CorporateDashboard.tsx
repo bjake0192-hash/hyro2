@@ -71,7 +71,7 @@ export default function CorporateDashboard(): JSX.Element {
         }
 
         const [lRes, pRes] = await Promise.all([
-          supabase.from("listings").select("*").eq("owner_id", userId).limit(200),
+          supabase.from("listings").select("*").eq("owner_id", userId).eq("is_deleted", false).limit(200),
           supabase.from("profiles").select("id, full_name, email, logo_url, is_admin").eq("parent_account_id", userId).limit(200),
         ]);
 
