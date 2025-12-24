@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase, Listing } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useVat } from '../contexts/VatContext';
+import { calculatePriceForListing, getVatLabelForListing } from '../utils/vatUtils';
 import { MapPin, Tag, Star, Building2, Calendar, ArrowRight, CheckCircle, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import DateRangeCalendar from './DateRangeCalendar';
 import BrandedLoader from './BrandedLoader';
@@ -21,7 +22,7 @@ export default function ListingDetail() {
   const { listingId } = useParams<{ listingId: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { calculatePrice, getVatLabel } = useVat();
+  const { vatPreference } = useVat();
 
   const [listing, setListing] = useState<Listing | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -62,7 +63,10 @@ export default function ListingDetail() {
             business_name,
             logo_url,
             average_vendor_rating,
-            total_vendor_ratings
+            total_vendor_ratings,
+            account_type,
+            is_vat_registered,
+            is_corporate_account
           )
         `)
         .eq('id', listingId);
@@ -134,8 +138,8 @@ export default function ListingDetail() {
     const msDiff = endDate.getTime() - startDate.getTime();
     const totalDays = Math.floor(msDiff / (1000 * 60 * 60 * 24)) + 1;
 
-    // Calculate total using VAT-adjusted daily rate
-    const dailyRateDisplay = calculatePrice(listing.daily_rate);
+    // Calculate total using VAT-adjusted daily rate based on listing owner's VAT status
+    const dailyRateDisplay = calculatePriceForListing(listing.daily_rate, listing.owner as any, vatPreference);
     return totalDays > 0 ? totalDays * dailyRateDisplay : 0;
   };
 
@@ -204,8 +208,8 @@ export default function ListingDetail() {
               {/* Prominent Price Display */}
               <div className="flex flex-col items-end bg-gradient-to-br from-teal-50 to-cyan-50 border-2 border-teal-200 rounded-xl px-4 sm:px-5 py-3 shadow-md w-auto flex-shrink-0">
                 <div className="flex items-baseline gap-1">
-                  <span className="text-2xl sm:text-3xl md:text-4xl font-bold text-teal-700">£{formatPrice(calculatePrice(listing.daily_rate))}</span>
-                  <span className="text-sm sm:text-base md:text-lg text-teal-600 font-medium">/day <span className="text-xs text-teal-500">{getVatLabel()}</span></span>
+                  <span className="text-2xl sm:text-3xl md:text-4xl font-bold text-teal-700">£{formatPrice(calculatePriceForListing(listing.daily_rate, listing.owner as any, vatPreference))}</span>
+                  <span className="text-sm sm:text-base md:text-lg text-teal-600 font-medium">/day <span className="text-xs text-teal-500">{getVatLabelForListing(listing.owner as any, vatPreference)}</span></span>
                 </div>
               </div>
             </div>
@@ -537,10 +541,10 @@ export default function ListingDetail() {
                 </div>
               </div>
               <div className="text-3xl font-bold text-slate-900">
-                £{formatPrice(calculateTotal(), 2)} ({getVatLabel()})
+                £{formatPrice(calculateTotal(), 2)} ({getVatLabelForListing(listing.owner as any, vatPreference)})
               </div>
               <p className="text-xs text-slate-600 mt-1">
-                {Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1} {Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1 === 1 ? 'day' : 'days'} × £{formatPrice(calculatePrice(listing.daily_rate))}/day ({getVatLabel()})
+                {Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1} {Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1 === 1 ? 'day' : 'days'} × £{formatPrice(calculatePriceForListing(listing.daily_rate, listing.owner as any, vatPreference))}/day ({getVatLabelForListing(listing.owner as any, vatPreference)})
               </p>
             </div>
           )}
