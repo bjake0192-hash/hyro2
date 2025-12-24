@@ -746,14 +746,46 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
     setFormData({ ...formData, imageUrls: newUrls });
   };
 
-  const handleLocationChange = (address: string, lat?: number, lng?: number) => {
-    // Extract town name from address (usually the last part after comma, or the address itself if no comma)
-    const addressParts = address.split(',').map(part => part.trim());
-    const townName = addressParts.length > 1 ? addressParts[addressParts.length - 1] : addressParts[0];
+  const handleLocationChange = (address: string, lat?: number, lng?: number, city?: string) => {
+    // Extract city/town name from address
+    let townName = '';
+    
+    if (city) {
+      // Use city from Google Places API if available
+      townName = city;
+    } else {
+      // Fallback: Extract city from address (typically second-to-last part before country)
+      const addressParts = address.split(',').map(part => part.trim());
+      if (addressParts.length > 1) {
+        // For addresses like "123, city road, edgeware, london, uk"
+        // We want "london" (second-to-last), not "uk" (last)
+        // But if only 2 parts, use the first part
+        if (addressParts.length >= 2) {
+          // Try to find city - usually second-to-last, but skip if last part is a country code
+          const lastPart = addressParts[addressParts.length - 1].toUpperCase();
+          const isCountryCode = lastPart.length <= 3 || 
+            ['UK', 'USA', 'US', 'GB', 'GBR'].includes(lastPart);
+          
+          if (isCountryCode && addressParts.length >= 3) {
+            // Last part is country, so city is second-to-last
+            townName = addressParts[addressParts.length - 2];
+          } else {
+            // Last part might be city, or use second-to-last
+            townName = addressParts.length >= 3 
+              ? addressParts[addressParts.length - 2] 
+              : addressParts[addressParts.length - 1];
+          }
+        } else {
+          townName = addressParts[0];
+        }
+      } else {
+        townName = addressParts[0];
+      }
+    }
     
     setFormData((prev) => ({ 
       ...prev, 
-      location: townName, // Store only town name for display
+      location: townName, // Store only town/city name for display
       fullAddress: address, // Store full address separately
       // If pickup is enabled, set pickup address to the full address
       pickupAddress: prev.pickupAvailable ? address : prev.pickupAddress
@@ -1389,8 +1421,8 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                 )}
                 <LocationAutocomplete
                   value={formData.location}
-                  onChange={(address, lat, lng) => {
-                    handleLocationChange(address, lat, lng);
+                  onChange={(address, lat, lng, city) => {
+                    handleLocationChange(address, lat, lng, city);
                     setLocationIsValid(!!lat && !!lng);
                   }}
                   isValid={locationIsValid}
@@ -2094,8 +2126,8 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
             )}
             <LocationAutocomplete
               value={formData.location}
-              onChange={(address, lat, lng) => {
-                handleLocationChange(address, lat, lng);
+              onChange={(address, lat, lng, city) => {
+                handleLocationChange(address, lat, lng, city);
                 setLocationIsValid(!!lat && !!lng);
               }}
               isValid={locationIsValid}
