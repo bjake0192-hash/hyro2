@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 
 type LocationAutocompleteProps = {
   value: string;
-  onChange: (address: string, lat?: number, lng?: number) => void;
+  onChange: (address: string, lat?: number, lng?: number, city?: string) => void;
   placeholder?: string;
   className?: string;
   required?: boolean;
@@ -171,7 +171,7 @@ export default function LocationAutocomplete({
 
     const options = {
       componentRestrictions: { country: userCountryCode },
-      fields: ['formatted_address', 'geometry', 'name'],
+      fields: ['formatted_address', 'geometry', 'name', 'address_components'],
       types: ['geocode'],
     };
 
@@ -200,8 +200,24 @@ export default function LocationAutocomplete({
         const lat = place.geometry.location.lat();
         const lng = place.geometry.location.lng();
 
+        // Extract city/town from address components
+        let cityName = '';
+        if (place.address_components) {
+          // Look for locality (city), administrative_area_level_2 (county), or postal_town
+          const cityComponent = place.address_components.find(
+            (component: any) =>
+              component.types.includes('locality') ||
+              component.types.includes('postal_town') ||
+              component.types.includes('administrative_area_level_2')
+          );
+          if (cityComponent) {
+            cityName = cityComponent.long_name;
+          }
+        }
+
         setIsValidSelection(true);
-        onChange(address, lat, lng);
+        // Pass city name as fourth parameter if available
+        onChange(address, lat, lng, cityName);
       } else {
         // If place doesn't have geometry, it's not a valid selection
         setIsValidSelection(false);
