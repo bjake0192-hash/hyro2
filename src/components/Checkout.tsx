@@ -4,6 +4,7 @@ import { supabase, Listing } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
 import { useLocale } from "../contexts/LocaleContext";
 import { useVat } from "../contexts/VatContext";
+import { calculatePriceForListing, getVatLabelForListing } from "../utils/vatUtils";
 import { Check, MapPin } from "lucide-react";
 import LocationAutocomplete from "./LocationAutocomplete";
 import MapView from "./MapView";
@@ -22,7 +23,7 @@ export default function Checkout() {
 
   const { user, profile } = useAuth();
   const { currencySymbol } = useLocale();
-  const { vatPreference, calculatePrice, getVatLabel, getVatAmount } = useVat();
+  const { vatPreference } = useVat();
 
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
@@ -67,7 +68,14 @@ export default function Checkout() {
       try {
         const { data, error } = await supabase
           .from("listings")
-          .select("*")
+          .select(`
+            *,
+            owner:profiles!listings_owner_id_fkey(
+              account_type,
+              is_vat_registered,
+              is_corporate_account
+            )
+          `)
           .eq("id", listingId)
           .single();
         if (error) throw error;
@@ -185,17 +193,29 @@ export default function Checkout() {
     return Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
   };
 
-  // --- Subtotal calculation based on VAT preference ---
+  // --- Subtotal calculation based on listing owner's VAT status and user preference ---
   const calculateSubtotal = () => {
     if (!listing) return 0;
-    // Use VAT-adjusted daily rate
-    const dailyRateDisplay = calculatePrice(listing.daily_rate);
+    // Use VAT-adjusted daily rate based on listing owner's VAT status
+    const listingOwner = (listing as any).owner;
+    const dailyRateDisplay = calculatePriceForListing(listing.daily_rate, listingOwner, vatPreference);
     return dailyRateDisplay * calculateDays();
   };
 
-  // --- Calculate VAT amount ---
+  // --- Calculate VAT amount based on listing owner's VAT status ---
   const calculateTax = () => {
     if (!listing) return 0;
+    const listingOwner = (listing as any).owner;
+    const ownerIsVatRegistered = listingOwner && (
+      (listingOwner.account_type === 'vendor' || listingOwner.account_type === 'corporate' || listingOwner.is_corporate_account) &&
+      listingOwner.is_vat_registered === true
+    );
+    
+    // If owner is not VAT registered, return 0
+    if (!ownerIsVatRegistered) {
+      return 0;
+    }
+    
     if (vatPreference === 'excl') {
       // If showing excl VAT, calculate VAT to add
       const subtotalExclVat = calculateSubtotal();
@@ -995,7 +1015,7 @@ export default function Checkout() {
                     </div>
                   )}
                   <div className="border-t border-slate-200 pt-2 mt-2 flex justify-between text-lg font-bold">
-                    <span className="text-slate-900">Total ({getVatLabel()})</span>
+                    <span className="text-slate-900">Total ({getVatLabelForListing((listing as any)?.owner, vatPreference)})</span>
                     <span className="text-slate-900">{currencySymbol}{(bookingData.total_amount || 0).toFixed(2)}</span>
                   </div>
                 </div>
@@ -1142,28 +1162,28 @@ export default function Checkout() {
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span>Daily Rate</span>
-              <span>{currencySymbol}{calculatePrice(listing.daily_rate).toFixed(2)} <span className="text-xs text-slate-500">{getVatLabel()}</span></span>
+              <span>{currencySymbol}{calculatePriceForListing(listing.daily_rate, (listing as any).owner, vatPreference).toFixed(2)} <span className="text-xs text-slate-500">{getVatLabelForListing((listing as any).owner, vatPreference)}</span></span>
             </div>
             <div className="flex justify-between text-sm">
               <span>Number of Days</span>
               <span>{calculateDays()}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span>Subtotal ({getVatLabel()})</span>
+              <span>Subtotal ({getVatLabelForListing((listing as any).owner, vatPreference)})</span>
               <span>{currencySymbol}{calculateSubtotal().toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span>Discount</span>
               <span>-{currencySymbol}{discountAmount.toFixed(2)}</span>
             </div>
-            {vatPreference === 'excl' && (
+            {vatPreference === 'excl' && calculateTax() > 0 && (
               <div className="flex justify-between text-sm">
                 <span>VAT (20%)</span>
                 <span>{currencySymbol}{calculateTax().toFixed(2)}</span>
               </div>
             )}
             <div className="border-t pt-3 flex justify-between font-bold text-lg">
-              <span>Total ({getVatLabel()})</span>
+              <span>Total ({getVatLabelForListing((listing as any).owner, vatPreference)})</span>
               <span>{currencySymbol}{calculateTotal().toFixed(2)}</span>
             </div>
           </div>
