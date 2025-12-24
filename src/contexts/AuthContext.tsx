@@ -11,6 +11,12 @@ type Profile = {
   is_master_admin: boolean;
   parent_account_id: string | null;
   country_code: string | null;
+  is_vat_registered?: boolean;
+  vat_registration_number?: string;
+  company_number?: string;
+  business_address?: string;
+  business_address_lat?: number;
+  business_address_lng?: number;
 };
 
 // Optional extended user profile
