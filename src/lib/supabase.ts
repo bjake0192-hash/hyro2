@@ -114,6 +114,13 @@ export type Profile = {
   stripe_connect_onboarding_complete?: boolean;
   stripe_connect_payouts_enabled?: boolean;
   stripe_connect_charges_enabled?: boolean;
+  // VAT Registration fields
+  is_vat_registered?: boolean;
+  vat_registration_number?: string;
+  company_number?: string;
+  business_address?: string;
+  business_address_lat?: number;
+  business_address_lng?: number;
   created_at: string;
   updated_at: string;
 };
