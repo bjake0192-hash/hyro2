@@ -3,29 +3,29 @@
               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
               xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
               http://www.sitemaps.org/schemas/sitemap/0.9/siteindex.xsd">
-   
+  
   <!-- Static Pages Sitemap -->
   <sitemap>
     <loc>https://usehyro.com/sitemap-static.xml</loc>
-    <lastmod>2025-12-12</lastmod>
+    <lastmod>2025-12-24</lastmod>
   </sitemap>
   
   <!-- Listings Sitemap (Dynamic) -->
   <sitemap>
     <loc>https://usehyro.com/sitemap-listings.xml</loc>
-    <lastmod>2025-12-12</lastmod>
+    <lastmod>2025-12-24</lastmod>
   </sitemap>
   
   <!-- Vendors Sitemap (Dynamic) -->
   <sitemap>
     <loc>https://usehyro.com/sitemap-vendors.xml</loc>
-    <lastmod>2025-12-12</lastmod>
+    <lastmod>2025-12-24</lastmod>
   </sitemap>
   
   <!-- Careers/Vacancies Sitemap (Dynamic) -->
   <sitemap>
     <loc>https://usehyro.com/sitemap-careers.xml</loc>
-    <lastmod>2025-12-12</lastmod>
+    <lastmod>2025-12-24</lastmod>
   </sitemap>
   
 </sitemapindex>

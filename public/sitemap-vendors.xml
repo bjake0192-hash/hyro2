@@ -4,6 +4,12 @@
         xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
         http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
   <url>
+    <loc>https://usehyro.com/vendor/39e2273a-5e6d-46f5-9727-f897cece79c2</loc>
+    <lastmod>2025-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://usehyro.com/vendor/01aba33b-ab67-49f2-a99b-e74993dc4550</loc>
     <lastmod>2025-11-01</lastmod>
     <changefreq>monthly</changefreq>
@@ -11,7 +17,7 @@
   </url>
   <url>
     <loc>https://usehyro.com/vendor/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02</loc>
-    <lastmod>2025-12-11</lastmod>
+    <lastmod>2025-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
