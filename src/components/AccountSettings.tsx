@@ -26,6 +26,9 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
     tax_id: '',
     logo_url: '',
     business_description: '',
+    is_vat_registered: false,
+    vat_registration_number: '',
+    company_number: '',
   });
   
   // Accreditations state
@@ -76,6 +79,9 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
         tax_id: profile.tax_id || '',
         logo_url: profile.logo_url || '',
         business_description: profile.business_description || '',
+        is_vat_registered: profile.is_vat_registered || false,
+        vat_registration_number: profile.vat_registration_number || '',
+        company_number: profile.company_number || '',
       });
       
       // Fetch accreditations if corporate/pro account
@@ -190,9 +196,16 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
 
   const handleSaveBusiness = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError('');
     setSuccess('');
+    
+    // Validate VAT registration number if VAT registered is checked
+    if (businessData.is_vat_registered && !businessData.vat_registration_number.trim()) {
+      setError('VAT registration number is required when VAT registered is checked');
+      return;
+    }
+    
+    setLoading(true);
 
     try {
       let logoUrl = businessData.logo_url;
@@ -213,6 +226,9 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
           tax_id: businessData.tax_id,
           business_description: businessData.business_description,
           logo_url: logoUrl,
+          is_vat_registered: businessData.is_vat_registered,
+          vat_registration_number: businessData.is_vat_registered ? businessData.vat_registration_number : null,
+          company_number: businessData.company_number || null,
         })
         .eq('id', user?.id);
 
@@ -594,6 +610,53 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                     placeholder="12-3456789"
                   />
                 </div>
+
+                {/* VAT Registration - Only show for vendors */}
+                {profile?.account_type === 'vendor' && (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        id="vat-registered"
+                        checked={businessData.is_vat_registered}
+                        onChange={(e) => setBusinessData({ ...businessData, is_vat_registered: e.target.checked })}
+                        className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
+                      />
+                      <label htmlFor="vat-registered" className="text-sm font-medium text-slate-700">
+                        Is your business VAT registered?
+                      </label>
+                    </div>
+
+                    {businessData.is_vat_registered && (
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                          VAT Registration Number <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={businessData.vat_registration_number}
+                          onChange={(e) => setBusinessData({ ...businessData, vat_registration_number: e.target.value })}
+                          className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                          placeholder="e.g., GB123456789"
+                          required={businessData.is_vat_registered}
+                        />
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">
+                        Company Number (if Ltd company)
+                      </label>
+                      <input
+                        type="text"
+                        value={businessData.company_number}
+                        onChange={(e) => setBusinessData({ ...businessData, company_number: e.target.value })}
+                        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                        placeholder="Optional"
+                      />
+                    </div>
+                  </>
+                )}
 
                 {/* Only show business description for corporate and pro accounts */}
                 {(profile?.account_type === 'corporate' || profile?.account_type === 'pro' || profile?.is_corporate_account) && (
@@ -1006,7 +1069,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                       <div className="text-sm text-slate-600">Receive daily email reminders about upcoming bookings</div>
                     </div>
                   </label>
- 
+
                   <label className="flex items-start space-x-3 p-4 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
                     <input
                       type="checkbox"
