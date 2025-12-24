@@ -35,8 +35,7 @@ export default function EmailBroadcastManager() {
         const { data: profiles, error: profilesError } = await supabase
           .from('profiles')
           .select('email')
-          .not('email', 'is', null)
-          .eq('is_deleted', false);
+          .not('email', 'is', null);
 
         if (profilesError) throw profilesError;
         recipientEmails = profiles?.map(p => p.email).filter(Boolean) || [];
@@ -46,8 +45,7 @@ export default function EmailBroadcastManager() {
           .from('profiles')
           .select('email')
           .eq('account_type', selectedAccountType)
-          .not('email', 'is', null)
-          .eq('is_deleted', false);
+          .not('email', 'is', null);
 
         if (profilesError) throw profilesError;
         recipientEmails = profiles?.map(p => p.email).filter(Boolean) || [];
