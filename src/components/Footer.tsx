@@ -85,6 +85,11 @@ export default function Footer() {
                   Hyro Team
                 </Link>
               </li>
+              <li>
+                <Link to="/partners" className="text-slate-400 hover:text-cyan-400 transition-colors text-sm block">
+                  Partners
+                </Link>
+              </li>
             </ul>
           </div>
 
