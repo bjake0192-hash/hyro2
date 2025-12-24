@@ -151,6 +151,8 @@ export default function SignUpPage() {
         const { error: updateError } = await supabase
           .from("profiles")
           .update({
+            account_type: "vendor",
+            is_business: true,
             business_name: businessName,
             business_address: businessAddress,
             business_address_lat: businessAddressLat,
