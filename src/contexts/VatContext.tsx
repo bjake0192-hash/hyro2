@@ -20,7 +20,7 @@ const VAT_RATE = 0.20; // 20% VAT
 export function VatProvider({ children }: { children: ReactNode }) {
   const { profile } = useAuth();
   
-  // Check if vendor is VAT registered
+  // Check if vendor is VAT registered (profile might be null during initial load)
   const isVatRegistered = profile?.account_type === 'vendor' && profile?.is_vat_registered === true;
   const showVatToggle = isVatRegistered; // Only show toggle for VAT registered vendors
   
