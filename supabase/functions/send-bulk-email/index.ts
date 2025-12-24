@@ -35,6 +35,36 @@ Deno.serve(async (req: Request) => {
       throw new Error("RESEND_API_KEY environment variable is not set");
     }
 
+    // Sanitize and process content
+    // If content contains HTML, use it as-is, otherwise convert newlines to <br>
+    let processedContent = content;
+    
+    // Check if content contains HTML tags
+    const hasHtmlTags = /<[a-z][\s\S]*>/i.test(content);
+    
+    if (!hasHtmlTags) {
+      // No HTML tags, so convert newlines to <br> and escape HTML special characters
+      processedContent = content
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;')
+        .replace(/\n/g, '<br>');
+    }
+    // If it has HTML tags, use it as-is (assuming it's already sanitized from the admin)
+
+    // Create plain text version (strip HTML tags for plain text)
+    const plainTextContent = content
+      .replace(/<[^>]*>/g, '') // Remove HTML tags
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#039;/g, "'")
+      .trim();
+
     // Create email HTML template
     const emailBody = `
 <!DOCTYPE html>
@@ -42,7 +72,8 @@ Deno.serve(async (req: Request) => {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${subject}</title>
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <title>${subject.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</title>
 </head>
 <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f8fafc;">
   <table role="presentation" style="width: 100%; border-collapse: collapse;">
@@ -51,15 +82,15 @@ Deno.serve(async (req: Request) => {
         <table role="presentation" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
           <!-- Logo -->
           <tr>
-            <td style="padding: 30px 40px 20px 40px; text-align: center;">
-              <img src="https://usehyro.com/logohyro-removebg-preview.png" alt="Hyro Logo" style="max-width: 200px; height: auto;" />
+            <td style="padding: 30px 40px 10px 40px; text-align: center; line-height: 0;">
+              <img src="https://usehyro.com/logohyro-removebg-preview.png" alt="Hyro Logo" style="max-width: 200px; height: auto; display: block; margin: 0 auto; border: 0;" />
             </td>
           </tr>
           <!-- Content -->
           <tr>
-            <td style="padding: 40px 40px 30px 40px;">
+            <td style="padding: 20px 40px 30px 40px;">
               <div style="color: #1e293b; line-height: 1.7; font-size: 16px;">
-                ${content.replace(/\n/g, '<br>')}
+                ${processedContent}
               </div>
             </td>
           </tr>
@@ -67,10 +98,11 @@ Deno.serve(async (req: Request) => {
           <tr>
             <td style="background-color: #f1f5f9; padding: 30px 40px; text-align: center; border-top: 1px solid #e2e8f0;">
               <p style="color: #64748b; font-size: 14px; margin: 0 0 10px 0;">
-                <a href="https://usehyro.com" style="color: #06b6d4; text-decoration: none; font-weight: 600;">Visit Hyro</a> | 
-                <a href="https://usehyro.com/account-settings" style="color: #06b6d4; text-decoration: none;">Email Preferences</a>
+                <a href="https://usehyro.com" style="color: #2563eb; text-decoration: none; font-weight: 600;">Visit Hyro</a> | 
+                <a href="https://usehyro.com/account/settings" style="color: #2563eb; text-decoration: none;">Email Preferences</a>
               </p>
               <p style="color: #94a3b8; font-size: 12px; margin: 10px 0 0 0;">
+                This is an automated email. Please do not reply directly to this message.<br>
                 © ${new Date().getFullYear()} Hyro. All rights reserved.
               </p>
             </td>
@@ -96,6 +128,7 @@ Deno.serve(async (req: Request) => {
           to: [email],
           subject,
           html: emailBody,
+          text: plainTextContent,
         }),
       })
     );
