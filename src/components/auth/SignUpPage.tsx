@@ -4,6 +4,7 @@ import { useLocale } from "../../contexts/LocaleContext";
 import { useNavigate, useLocation } from "react-router-dom";
 import BrandedLoader from "../BrandedLoader";
 import { supabase } from "../../lib/supabase";
+import LocationAutocomplete from "../LocationAutocomplete";
 
 export default function SignUpPage() {
   const navigate = useNavigate();
@@ -29,9 +30,19 @@ export default function SignUpPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [accountType, setAccountType] = useState<"vendor" | "client">("client");
+  const [step, setStep] = useState<1 | 2>(1); // Step 1: Basic info, Step 2: Vendor details
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // Vendor details (Step 2)
+  const [businessName, setBusinessName] = useState("");
+  const [businessAddress, setBusinessAddress] = useState("");
+  const [businessAddressLat, setBusinessAddressLat] = useState<number | undefined>();
+  const [businessAddressLng, setBusinessAddressLng] = useState<number | undefined>();
+  const [isVatRegistered, setIsVatRegistered] = useState(false);
+  const [vatRegistrationNumber, setVatRegistrationNumber] = useState("");
+  const [companyNumber, setCompanyNumber] = useState("");
 
   // Check if emails match
   const emailsMatch = email && confirmEmail && email === confirmEmail;
@@ -41,7 +52,7 @@ export default function SignUpPage() {
   const passwordsMatch = password && confirmPassword && password === confirmPassword;
   const passwordsMismatch = password && confirmPassword && password !== confirmPassword;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleStep1Next = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     
@@ -56,6 +67,47 @@ export default function SignUpPage() {
       setError("Passwords do not match");
       return;
     }
+    
+    // If vendor, go to step 2, otherwise proceed with signup
+    if (accountType === "vendor") {
+      setStep(2);
+    } else {
+      handleSubmit(e);
+    }
+  };
+
+  const handleSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setError("");
+    
+    // Validate email match
+    if (email !== confirmEmail) {
+      setError("Email addresses do not match");
+      return;
+    }
+    
+    // Validate password match
+    if (password !== confirmPassword) {
+      setError("Passwords do not match");
+      return;
+    }
+    
+    // Validate vendor details if vendor
+    if (accountType === "vendor") {
+      if (!businessName.trim()) {
+        setError("Business name is required");
+        return;
+      }
+      if (!businessAddress.trim()) {
+        setError("Business address is required");
+        return;
+      }
+      if (isVatRegistered && !vatRegistrationNumber.trim()) {
+        setError("VAT registration number is required if VAT registered");
+        return;
+      }
+    }
+    
     setLoading(true);
     console.log("SignUpPage: Starting signup, loading set to true");
 
@@ -73,11 +125,46 @@ export default function SignUpPage() {
       
       // Wait for signup to complete - don't cut it off early
       // The account must be created before we navigate
-      const result = await signUp(email, password, {
+      const metadata: Record<string, any> = {
         fullName,
         account_type: accountType,
         country: defaultCountry?.code || "GB",
-      });
+      };
+      
+      // Add vendor details if vendor
+      if (accountType === "vendor") {
+        metadata.business_name = businessName;
+        metadata.business_address = businessAddress;
+        metadata.is_vat_registered = isVatRegistered;
+        if (isVatRegistered) {
+          metadata.vat_registration_number = vatRegistrationNumber;
+        }
+        if (companyNumber.trim()) {
+          metadata.company_number = companyNumber;
+        }
+      }
+      
+      const result = await signUp(email, password, metadata);
+      
+      // After signup, update profile with vendor details if vendor
+      if (accountType === "vendor" && result?.data?.user) {
+        const { error: updateError } = await supabase
+          .from("profiles")
+          .update({
+            business_name: businessName,
+            business_address: businessAddress,
+            business_address_lat: businessAddressLat,
+            business_address_lng: businessAddressLng,
+            is_vat_registered: isVatRegistered,
+            vat_registration_number: isVatRegistered ? vatRegistrationNumber : null,
+            company_number: companyNumber.trim() || null,
+          })
+          .eq("id", result.data.user.id);
+        
+        if (updateError) {
+          console.error("Error updating vendor profile:", updateError);
+        }
+      }
       
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
@@ -181,16 +268,29 @@ export default function SignUpPage() {
     }
   };
 
+  const handleBusinessAddressChange = (address: string, lat?: number, lng?: number) => {
+    setBusinessAddress(address);
+    if (lat && lng) {
+      setBusinessAddressLat(lat);
+      setBusinessAddressLng(lng);
+    }
+  };
+
   return (
     <div className="w-full">
       <div className="flex flex-col gap-1.5 sm:gap-1 mb-4 sm:mb-6">
-        <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 leading-tight">Create your account</h2>
-        <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">Start listing and booking equipment with Hyro.</p>
+        <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 leading-tight">
+          {step === 1 ? "Create your account" : "Business details"}
+        </h2>
+        <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+          {step === 1 ? "Start listing and booking equipment with Hyro." : "Please provide your business information."}
+        </p>
       </div>
 
       {error && <div className="mt-3 sm:mt-4 p-3 sm:p-4 bg-red-50 text-red-700 rounded-lg text-xs sm:text-sm">{error}</div>}
 
-      <form onSubmit={handleSubmit} className="mt-5 sm:mt-6 space-y-4 sm:space-y-5">
+      {step === 1 ? (
+        <form onSubmit={handleStep1Next} className="mt-5 sm:mt-6 space-y-4 sm:space-y-5">
         <div>
           <label className="text-sm sm:text-base font-medium text-slate-700 mb-1.5 sm:mb-2 block">Full name</label>
           <input value={fullName} onChange={(e) => setFullName(e.target.value)} required className="w-full px-4 py-3.5 sm:py-3 text-base sm:text-base rounded-lg border-2 border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" />
@@ -215,7 +315,7 @@ export default function SignUpPage() {
               <p className="text-xs text-red-600 mt-1">✗ Emails do not match</p>
             )}
           </div>
-          <div>
+        <div>
             <label className="text-sm sm:text-base font-medium text-slate-700 mb-1.5 sm:mb-2 block">Confirm Email</label>
             <input 
               type="email" 
@@ -273,14 +373,104 @@ export default function SignUpPage() {
         </div>
 
         <button type="submit" disabled={loading} className="mt-2 w-full py-3.5 sm:py-3 rounded-lg text-base sm:text-base font-semibold text-white bg-gradient-to-r from-blue-600 to-cyan-500 active:from-blue-700 active:to-cyan-600 md:hover:from-blue-700 md:hover:to-cyan-600 flex items-center justify-center gap-3 shadow-lg active:shadow-md active:scale-[0.98] transition-all">
-          {loading ? (
+          {accountType === "vendor" ? "Next" : (loading ? (
             <>
               <BrandedLoader show={true} message="Creating account..." />
               Create account
             </>
-          ) : "Create account"}
+          ) : "Create account")}
         </button>
       </form>
+      ) : (
+        <form onSubmit={handleSubmit} className="mt-5 sm:mt-6 space-y-4 sm:space-y-5">
+          <div>
+            <label className="text-sm sm:text-base font-medium text-slate-700 mb-1.5 sm:mb-2 block">
+              Business Name <span className="text-red-500">*</span>
+            </label>
+            <input 
+              value={businessName} 
+              onChange={(e) => setBusinessName(e.target.value)} 
+              required 
+              className="w-full px-4 py-3.5 sm:py-3 text-base sm:text-base rounded-lg border-2 border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" 
+            />
+          </div>
+
+          <div>
+            <label className="text-sm sm:text-base font-medium text-slate-700 mb-1.5 sm:mb-2 block">
+              Business Address <span className="text-red-500">*</span>
+            </label>
+            <LocationAutocomplete
+              value={businessAddress}
+              onChange={handleBusinessAddressChange}
+              placeholder="Enter business address"
+              required
+              className="w-full"
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="vat-registered"
+              checked={isVatRegistered}
+              onChange={(e) => setIsVatRegistered(e.target.checked)}
+              className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
+            />
+            <label htmlFor="vat-registered" className="text-sm sm:text-base font-medium text-slate-700">
+              Is your business VAT registered?
+            </label>
+          </div>
+
+          {isVatRegistered && (
+            <div>
+              <label className="text-sm sm:text-base font-medium text-slate-700 mb-1.5 sm:mb-2 block">
+                VAT Registration Number <span className="text-red-500">*</span>
+              </label>
+              <input 
+                value={vatRegistrationNumber} 
+                onChange={(e) => setVatRegistrationNumber(e.target.value)} 
+                required={isVatRegistered}
+                placeholder="e.g., GB123456789"
+                className="w-full px-4 py-3.5 sm:py-3 text-base sm:text-base rounded-lg border-2 border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" 
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="text-sm sm:text-base font-medium text-slate-700 mb-1.5 sm:mb-2 block">
+              Company Number (if Ltd company)
+            </label>
+            <input 
+              value={companyNumber} 
+              onChange={(e) => setCompanyNumber(e.target.value)} 
+              placeholder="Optional"
+              className="w-full px-4 py-3.5 sm:py-3 text-base sm:text-base rounded-lg border-2 border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" 
+            />
+          </div>
+
+          <div className="flex gap-3">
+            <button 
+              type="button"
+              onClick={() => setStep(1)}
+              className="flex-1 py-3.5 sm:py-3 rounded-lg text-base sm:text-base font-semibold text-slate-700 bg-slate-100 active:bg-slate-200 md:hover:bg-slate-200 transition-all"
+            >
+              Back
+            </button>
+            <button 
+              type="submit" 
+              disabled={loading} 
+              className="flex-1 py-3.5 sm:py-3 rounded-lg text-base sm:text-base font-semibold text-white bg-gradient-to-r from-blue-600 to-cyan-500 active:from-blue-700 active:to-cyan-600 md:hover:from-blue-700 md:hover:to-cyan-600 flex items-center justify-center gap-3 shadow-lg active:shadow-md active:scale-[0.98] transition-all"
+            >
+              {loading ? (
+                <>
+                  <BrandedLoader show={true} message="Creating account..." />
+                  Create account
+                </>
+              ) : "Create account"}
+            </button>
+          </div>
+        </form>
+      )}
 
       <div className="mt-5 sm:mt-6 text-xs sm:text-sm text-slate-600 text-center sm:text-left">
         Already have an account? <a className="text-blue-600 font-medium active:text-blue-700" href="/signin">Sign in</a>
