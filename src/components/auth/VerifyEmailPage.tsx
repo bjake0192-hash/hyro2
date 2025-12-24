@@ -84,29 +84,13 @@ export default function VerifyEmailPage() {
     }
   }, [user, profile]);
 
-  // Get email from URL params if available (from signup redirect)
-  useEffect(() => {
-    const emailParam = searchParams.get('email');
-    if (emailParam) {
-      setEmail(emailParam);
-    } else {
-      // Try to get email from current user session
-      supabase.auth.getUser().then(({ data }) => {
-        if (data?.user?.email) {
-          setEmail(data.user.email);
-        }
-      });
-    }
-  }, [searchParams]);
-  
-
-  const handleResend = async () => {
+  const handleResend = async (emailToResend?: string) => {
     setLoading(true);
     setStatus("");
 
     try {
-      // Get email from state or try to get from user
-      let emailToUse = email;
+      // Use provided email, or get from state, or try to get from user
+      let emailToUse = emailToResend || email;
       if (!emailToUse) {
         const { data: userData } = await supabase.auth.getUser();
         emailToUse = userData?.user?.email || "";
@@ -139,6 +123,31 @@ export default function VerifyEmailPage() {
     
     setLoading(false);
   };
+
+  // Get email from URL params if available (from signup redirect)
+  useEffect(() => {
+    const emailParam = searchParams.get('email');
+    const autoResend = searchParams.get('autoResend') === 'true';
+    
+    if (emailParam) {
+      setEmail(emailParam);
+      
+      // Auto-resend if requested (e.g., from sign-in page)
+      if (autoResend) {
+        // Small delay to ensure email state is set
+        setTimeout(() => {
+          handleResend(emailParam);
+        }, 500);
+      }
+    } else {
+      // Try to get email from current user session
+      supabase.auth.getUser().then(({ data }) => {
+        if (data?.user?.email) {
+          setEmail(data.user.email);
+        }
+      });
+    }
+  }, [searchParams]);
 
   return (
     <div className="max-w-lg mx-auto text-center mt-16 px-6">
