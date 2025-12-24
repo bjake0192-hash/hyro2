@@ -11,6 +11,7 @@ import { supabase, isSupabaseConfigured } from "../lib/supabase";
 
 import { useAuth } from "../contexts/AuthContext";
 import { useVat } from "../contexts/VatContext";
+import { calculatePriceForListing, getVatLabelForListing } from "../utils/vatUtils";
 
 import HowItWorksStep from "./HowItWorksStep";
 
@@ -243,7 +244,7 @@ interface NearbyCarouselProps {
 
 function NearbyCarousel({ items, navigateTo }: NearbyCarouselProps): JSX.Element | null {
 
-  const { calculatePrice, getVatLabel } = useVat();
+  const { vatPreference } = useVat();
   const [index, setIndex] = useState(0);
 
   const [dir, setDir] = useState(1);
@@ -418,9 +419,9 @@ function NearbyCarousel({ items, navigateTo }: NearbyCarouselProps): JSX.Element
 
                 </div>
 
-                <div className="text-xl font-bold mt-2">£{Number(calculatePrice(item.daily_rate || 0)).toFixed(0)}</div>
+                <div className="text-xl font-bold mt-2">£{Number(calculatePriceForListing(item.daily_rate || 0, item.owner, vatPreference)).toFixed(0)}</div>
 
-                <div className="text-xs text-slate-400 -mt-1">per day <span className="text-slate-500">{getVatLabel()}</span></div>
+                <div className="text-xs text-slate-400 -mt-1">per day <span className="text-slate-500">{getVatLabelForListing(item.owner, vatPreference)}</span></div>
 
               </div>
 
@@ -455,7 +456,7 @@ interface DesktopRecentlyAddedCarouselProps {
 }
 
 function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAddedCarouselProps): JSX.Element | null {
-  const { calculatePrice, getVatLabel } = useVat();
+  const { vatPreference } = useVat();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const animationFrameRef = useRef<number | null>(null);
   const scrollPositionRef = useRef(0);
@@ -676,7 +677,7 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
                 )}
                 <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full shadow-lg">
                   <span className="text-sm font-bold text-teal-700">
-                    £{Number(calculatePrice(item.daily_rate || 0)).toFixed(0)}<span className="text-xs text-slate-600 font-normal">/day <span className="text-slate-500">{getVatLabel()}</span></span>
+                    £{Number(calculatePriceForListing(item.daily_rate || 0, item.owner, vatPreference)).toFixed(0)}<span className="text-xs text-slate-600 font-normal">/day <span className="text-slate-500">{getVatLabelForListing(item.owner, vatPreference)}</span></span>
                   </span>
                 </div>
               </div>
@@ -711,7 +712,7 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 }
 
 function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps): JSX.Element | null {
-  const { calculatePrice, getVatLabel } = useVat();
+  const { vatPreference } = useVat();
   const [index, setIndex] = useState(0);
   const touchStartX = useRef<number | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -795,7 +796,7 @@ function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps
                 />
                 <div className="absolute top-2 right-2 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-lg shadow-md">
                   <div className="text-xs font-bold text-teal-700">
-                    £{Number(calculatePrice(item.daily_rate || 0)).toFixed(0)}<span className="text-slate-500 font-normal">/day <span className="text-slate-400">{getVatLabel()}</span></span>
+                    £{Number(calculatePriceForListing(item.daily_rate || 0, item.owner, vatPreference)).toFixed(0)}<span className="text-slate-500 font-normal">/day <span className="text-slate-400">{getVatLabelForListing(item.owner, vatPreference)}</span></span>
               </div>
                 </div>
               </div>
@@ -1313,7 +1314,14 @@ export default function HomeWrapper(): JSX.Element {
 
           .from("listings")
 
-          .select("id,title,images,daily_rate")
+          .select(`
+            id,title,images,daily_rate,
+            owner:profiles!listings_owner_id_fkey(
+              account_type,
+              is_vat_registered,
+              is_corporate_account
+            )
+          `)
 
           .eq("status", "active")
 
@@ -1343,7 +1351,14 @@ export default function HomeWrapper(): JSX.Element {
 
           .from("listings")
 
-          .select("id,title,images,daily_rate,location,created_at,category,average_item_rating")
+          .select(`
+            id,title,images,daily_rate,location,created_at,category,average_item_rating,
+            owner:profiles!listings_owner_id_fkey(
+              account_type,
+              is_vat_registered,
+              is_corporate_account
+            )
+          `)
 
           .eq("status", "active")
 
@@ -1479,7 +1494,14 @@ export default function HomeWrapper(): JSX.Element {
 
           .from("listings")
 
-          .select("id,title,images,daily_rate,latitude,longitude,location")
+          .select(`
+            id,title,images,daily_rate,latitude,longitude,location,
+            owner:profiles!listings_owner_id_fkey(
+              account_type,
+              is_vat_registered,
+              is_corporate_account
+            )
+          `)
 
           .eq("status", "active")
 
