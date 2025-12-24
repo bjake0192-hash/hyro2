@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { useVat } from '../contexts/VatContext';
 import { supabase } from '../lib/supabase';
 import LocationAutocomplete from './LocationAutocomplete';
 import AvailabilityCalendar from './AvailabilityCalendar';
@@ -15,6 +16,7 @@ type CreateListingProps = {
 
 export default function CreateListing({ onNavigate, editingId, inModal = false }: CreateListingProps) {
   const { user, profile } = useAuth();
+  const { isVatRegistered } = useVat();
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(!!editingId);
   const [error, setError] = useState('');
@@ -1323,7 +1325,9 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">
                   Daily Rate (£) <span className="text-red-500">*</span>
-                  <span className="text-xs text-slate-500 font-normal ml-2">(not incl. VAT)</span>
+                  {isVatRegistered && (
+                    <span className="text-xs text-slate-500 font-normal ml-2">(not incl. VAT)</span>
+                  )}
                 </label>
                 <input
                   type="number"
@@ -1333,7 +1337,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                   value={formData.dailyRate}
                   onChange={(e) => setFormData({ ...formData, dailyRate: e.target.value })}
                   className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-slate-900"
-                  placeholder="50.00"
+                  placeholder={isVatRegistered ? "Enter price excl. VAT" : "50.00"}
                 />
               </div>
               {similarListings.length > 0 && (
@@ -2044,6 +2048,9 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-2">
                 Daily Rate (£) <span className="text-red-500">*</span>
+                {isVatRegistered && (
+                  <span className="text-xs text-slate-500 font-normal ml-2">(not incl. VAT)</span>
+                )}
               </label>
               <input
                 type="number"
@@ -2053,7 +2060,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                 value={formData.dailyRate}
                 onChange={(e) => setFormData({ ...formData, dailyRate: e.target.value })}
                 className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-slate-900"
-                placeholder="50.00"
+                placeholder={isVatRegistered ? "Enter price excl. VAT" : "50.00"}
               />
             </div>
           </div>
