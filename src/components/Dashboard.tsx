@@ -120,7 +120,8 @@ export default function Dashboard() {
       const { count, error } = await supabase
         .from('listings')
         .select('*', { count: 'exact', head: true })
-        .eq('owner_id', user!.id);
+        .eq('owner_id', user!.id)
+        .eq('is_deleted', false);
       
       if (error) {
         console.error('Error fetching listing count:', error);
@@ -141,7 +142,7 @@ export default function Dashboard() {
 
       // Fetch bookings where user is owner
       const [listingsRes, bookingsRes, bookingsWithDetailsRes] = await Promise.all([
-        supabase.from('listings').select('*').eq('owner_id', user!.id),
+        supabase.from('listings').select('*').eq('owner_id', user!.id).eq('is_deleted', false),
         supabase
           .from('bookings')
           .select(`
