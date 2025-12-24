@@ -47,7 +47,8 @@ export default function MyListings() {
       const { count, error } = await supabase
         .from('listings')
         .select('*', { count: 'exact', head: true })
-        .eq('owner_id', user!.id);
+        .eq('owner_id', user!.id)
+        .eq('is_deleted', false);
       
       if (error) {
         console.error('Error fetching listing count:', error);
