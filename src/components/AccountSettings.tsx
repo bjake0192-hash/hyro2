@@ -611,8 +611,8 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                   />
                 </div>
 
-                {/* VAT Registration - Only show for vendors */}
-                {profile?.account_type === 'vendor' && (
+                {/* VAT Registration - Show for vendors and corporate accounts */}
+                {(profile?.account_type === 'vendor' || profile?.account_type === 'corporate' || profile?.is_corporate_account) && (
                   <>
                     <div className="flex items-center gap-2">
                       <input
