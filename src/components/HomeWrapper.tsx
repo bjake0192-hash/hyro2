@@ -1315,11 +1315,13 @@ export default function HomeWrapper(): JSX.Element {
           .from("listings")
 
           .select(`
-            id,title,images,daily_rate,
+            id,title,images,daily_rate,average_item_rating,total_item_ratings,
             owner:profiles!listings_owner_id_fkey(
               account_type,
               is_vat_registered,
-              is_corporate_account
+              is_corporate_account,
+              average_vendor_rating,
+              total_vendor_ratings
             )
           `)
 
@@ -1352,11 +1354,13 @@ export default function HomeWrapper(): JSX.Element {
           .from("listings")
 
           .select(`
-            id,title,images,daily_rate,location,created_at,category,average_item_rating,
+            id,title,images,daily_rate,location,created_at,category,average_item_rating,total_item_ratings,
             owner:profiles!listings_owner_id_fkey(
               account_type,
               is_vat_registered,
-              is_corporate_account
+              is_corporate_account,
+              average_vendor_rating,
+              total_vendor_ratings
             )
           `)
 
@@ -1495,11 +1499,13 @@ export default function HomeWrapper(): JSX.Element {
           .from("listings")
 
           .select(`
-            id,title,images,daily_rate,latitude,longitude,location,
+            id,title,images,daily_rate,latitude,longitude,location,average_item_rating,total_item_ratings,
             owner:profiles!listings_owner_id_fkey(
               account_type,
               is_vat_registered,
-              is_corporate_account
+              is_corporate_account,
+              average_vendor_rating,
+              total_vendor_ratings
             )
           `)
 
