@@ -9,8 +9,12 @@ type StarRatingProps = {
 };
 
 export default function StarRating({ rating, totalRatings, size = 'md', showNumber = true, subtle = false }: StarRatingProps) {
-  // Don't show if rating is 0, null, undefined, or if totalRatings is 0 or undefined
-  if (!rating || rating === 0 || !totalRatings || totalRatings === 0) {
+  // Convert to numbers if they're strings (from database)
+  const ratingNum = typeof rating === 'string' ? parseFloat(rating) : rating;
+  const totalRatingsNum = typeof totalRatings === 'string' ? parseInt(totalRatings, 10) : totalRatings;
+  
+  // Don't show if rating is 0, null, undefined, NaN, or if totalRatings is 0, null, undefined, or NaN
+  if (!ratingNum || ratingNum === 0 || isNaN(ratingNum) || !totalRatingsNum || totalRatingsNum === 0 || isNaN(totalRatingsNum)) {
     return null;
   }
 
@@ -30,7 +34,7 @@ export default function StarRating({ rating, totalRatings, size = 'md', showNumb
   if (subtle) {
     return (
       <span className={`${textSizes[size]} text-slate-500`}>
-        {rating.toFixed(1)}* ({totalRatings})
+        {ratingNum.toFixed(1)}* ({totalRatingsNum})
       </span>
     );
   }
@@ -40,12 +44,12 @@ export default function StarRating({ rating, totalRatings, size = 'md', showNumb
       <Star className={`${sizeClasses[size]} fill-yellow-400 text-yellow-400`} />
       {showNumber && (
         <span className={`${textSizes[size]} font-semibold text-slate-700`}>
-          {rating.toFixed(1)}
+          {ratingNum.toFixed(1)}
         </span>
       )}
-      {totalRatings !== undefined && totalRatings > 0 && (
+      {totalRatingsNum !== undefined && totalRatingsNum > 0 && (
         <span className={`${textSizes[size]} text-slate-500`}>
-          ({totalRatings})
+          ({totalRatingsNum})
         </span>
       )}
     </div>
