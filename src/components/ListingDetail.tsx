@@ -207,13 +207,15 @@ export default function ListingDetail() {
                 </div>
               </div>
               {/* Prominent Price Display */}
-              <div className="flex flex-col items-end bg-gradient-to-br from-teal-50 to-cyan-50 border-2 border-teal-200 rounded-xl px-4 sm:px-5 py-3 shadow-md w-auto flex-shrink-0">
-                <div className="flex items-baseline gap-1">
-                  <span className="text-2xl sm:text-3xl md:text-4xl font-bold text-teal-700">£{formatPrice(calculatePriceForListing(listing.daily_rate, listing.owner as any, vatPreference))}</span>
-                  <span className="text-sm sm:text-base md:text-lg text-teal-600 font-medium">/day <span className="text-xs text-teal-500">{getVatLabelForListing(listing.owner as any, vatPreference)}</span></span>
+              <div className="flex flex-col items-end">
+                <div className="bg-gradient-to-br from-teal-50 to-cyan-50 border-2 border-teal-200 rounded-xl px-4 sm:px-5 py-3 shadow-md w-auto flex-shrink-0">
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-2xl sm:text-3xl md:text-4xl font-bold text-teal-700">£{formatPrice(calculatePriceForListing(listing.daily_rate, listing.owner as any, vatPreference))}</span>
+                    <span className="text-sm sm:text-base md:text-lg text-teal-600 font-medium">/day <span className="text-xs text-teal-500">{getVatLabelForListing(listing.owner as any, vatPreference)}</span></span>
+                  </div>
                 </div>
-                {listing.average_item_rating && listing.average_item_rating > 0 && listing.total_item_ratings && listing.total_item_ratings > 0 && (
-                  <div className="mt-2 px-2 py-1 bg-white/60 rounded-md">
+                {listing.average_item_rating != null && listing.average_item_rating > 0 && listing.total_item_ratings != null && listing.total_item_ratings > 0 && (
+                  <div className="mt-2">
                     <StarRating
                       rating={listing.average_item_rating}
                       totalRatings={listing.total_item_ratings}
@@ -246,7 +248,7 @@ export default function ListingDetail() {
                     <h3 className="text-base font-bold text-slate-900 truncate">
                       {listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
                     </h3>
-                    {listing.owner.average_vendor_rating && listing.owner.total_vendor_ratings && listing.owner.total_vendor_ratings > 0 && (
+                    {listing.owner.average_vendor_rating != null && listing.owner.average_vendor_rating > 0 && listing.owner.total_vendor_ratings != null && listing.owner.total_vendor_ratings > 0 && (
                       <StarRating
                         rating={listing.owner.average_vendor_rating}
                         totalRatings={listing.owner.total_vendor_ratings}
@@ -395,7 +397,7 @@ export default function ListingDetail() {
                     <h3 className="text-base font-bold text-slate-900 truncate">
                       {listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
                     </h3>
-                    {listing.owner.average_vendor_rating && listing.owner.total_vendor_ratings && listing.owner.total_vendor_ratings > 0 && (
+                    {listing.owner.average_vendor_rating != null && listing.owner.average_vendor_rating > 0 && listing.owner.total_vendor_ratings != null && listing.owner.total_vendor_ratings > 0 && (
                       <StarRating
                         rating={listing.owner.average_vendor_rating}
                         totalRatings={listing.owner.total_vendor_ratings}
