@@ -376,7 +376,7 @@ export default function VendorProfile() {
                 <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 break-words mb-2" style={{ fontSize: 'clamp(1.25rem, 4vw, 1.875rem)' }}>{displayName}</h1>
 
                 <div className="flex flex-wrap items-center gap-4 mb-4">
-                  <div className="flex flex-col gap-1">
+                  <div className="flex flex-col gap-2">
                     <div className="flex items-center gap-2 text-slate-600">
                       <Calendar className="w-4 h-4" />
                       <span className="text-sm">Member since {memberSince}</span>
@@ -389,6 +389,46 @@ export default function VendorProfile() {
                           size="sm"
                           subtle={true}
                         />
+                      </div>
+                    )}
+                    {/* Accreditations */}
+                    {accreditations.length > 0 && (
+                      <div className="mt-1">
+                        <div className="flex flex-wrap gap-2">
+                          {accreditations.map((acc) => {
+                            const accData = acc.accreditation || acc;
+                            return (
+                              <div
+                                key={acc.id}
+                                className="relative group"
+                              >
+                                {accData.icon_url ? (
+                                  <img
+                                    src={accData.icon_url}
+                                    alt={accData.name}
+                                    className="w-8 h-8 rounded-lg object-contain border border-slate-200 p-1 bg-white hover:border-teal-300 transition-colors cursor-help"
+                                  />
+                                ) : (
+                                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center border border-slate-200 hover:border-teal-300 transition-colors cursor-help">
+                                    <Award className="w-4 h-4 text-white" />
+                                  </div>
+                                )}
+                                {/* Tooltip */}
+                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block z-10">
+                                  <div className="bg-slate-900 text-white text-xs rounded-lg py-2 px-3 whitespace-nowrap shadow-lg">
+                                    <div className="font-semibold mb-1">{accData.name}</div>
+                                    {accData.description && (
+                                      <div className="text-slate-300">{accData.description}</div>
+                                    )}
+                                    <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1">
+                                      <div className="border-4 border-transparent border-t-slate-900"></div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -423,47 +463,6 @@ export default function VendorProfile() {
                 </div>
               )}
 
-              {/* Accreditations */}
-              {accreditations.length > 0 && (
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-700 mb-3">Accreditations</h3>
-                  <div className="flex flex-wrap gap-3">
-                    {accreditations.map((acc) => {
-                      const accData = acc.accreditation || acc;
-                      return (
-                        <div
-                          key={acc.id}
-                          className="relative group"
-                        >
-                          {accData.icon_url ? (
-                            <img
-                              src={accData.icon_url}
-                              alt={accData.name}
-                              className="w-10 h-10 rounded-lg object-contain border border-slate-200 p-1 bg-white hover:border-teal-300 transition-colors cursor-help"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center border border-slate-200 hover:border-teal-300 transition-colors cursor-help">
-                              <Award className="w-5 h-5 text-white" />
-                            </div>
-                          )}
-                          {/* Tooltip */}
-                          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block z-10">
-                            <div className="bg-slate-900 text-white text-xs rounded-lg py-2 px-3 shadow-xl whitespace-nowrap max-w-xs">
-                              <div className="font-semibold mb-1">{accData.name}</div>
-                              {accData.description && (
-                                <div className="text-slate-300 whitespace-normal max-w-xs">
-                                  {accData.description}
-                                </div>
-                              )}
-                              <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-full w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-slate-900"></div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         </div>
