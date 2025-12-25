@@ -556,33 +556,54 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
   const showCancelBtn = showCancelButton !== undefined ? showCancelButton : (isVendor && (localBooking.status === 'pending' || localBooking.status === 'confirmed'));
 
   const actionButtons = (
-    <div className="flex items-center flex-wrap gap-2 mb-4">
+    <div className="flex flex-wrap items-center gap-2 mb-4 sm:mb-6">
+      {showChatButton && (
+        <button
+          onClick={handleChatClick}
+          className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-blue-500 text-white rounded-lg text-sm font-medium hover:bg-blue-600 transition-colors shadow-sm"
+        >
+          <MessageCircle className="w-4 h-4" />
+          {isChildAccount ? 'Chat with Client' : 'Chat'}
+        </button>
+      )}
       {isCorporateAccount && isVendor && !isCompleted && !localBooking.assigned_to && (
         <button
           onClick={() => setShowAssignModal(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-purple-500 text-white rounded-lg font-medium hover:bg-purple-600 transition-colors"
+          className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-purple-500 text-white rounded-lg text-sm font-medium hover:bg-purple-600 transition-colors shadow-sm"
         >
           <Users className="w-4 h-4" />
-          Assign to Team
+          <span className="hidden sm:inline">Assign to Team</span>
+          <span className="sm:hidden">Assign</span>
         </button>
       )}
       {canMarkComplete && (
         <button
           onClick={handleMarkComplete}
           disabled={completing}
-          className="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg font-medium hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-green-500 text-white rounded-lg text-sm font-medium hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
         >
           {completing ? (
             <>
               <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              Completing...
+              <span className="hidden sm:inline">Completing...</span>
+              <span className="sm:hidden">Processing...</span>
             </>
           ) : (
             <>
               <CheckCircle className="w-4 h-4" />
-              Mark Complete
+              <span className="hidden sm:inline">Mark Complete</span>
+              <span className="sm:hidden">Complete</span>
             </>
           )}
+        </button>
+      )}
+      {showCancelBtn && (
+        <button
+          onClick={handleCancelClick}
+          className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-red-500 text-white rounded-lg text-sm font-medium hover:bg-red-600 transition-colors shadow-sm"
+        >
+          <AlertTriangle className="w-4 h-4" />
+          Cancel
         </button>
       )}
     </div>
@@ -591,45 +612,48 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
   const content = (
     <>
       {!noWrapper && (
-        <div className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-6 py-4 rounded-t-xl flex items-center justify-between sticky top-0">
-          <div>
-            <h3 className="text-lg font-semibold">Booking Details</h3>
-            <p className="text-sm text-blue-100">#{localBooking.id.slice(0, 8)}</p>
+        <div className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-4 sm:px-6 py-3 sm:py-4 rounded-t-xl flex items-center justify-between sticky top-0 z-10 shadow-lg">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-base sm:text-lg font-semibold truncate">Booking Details</h3>
+            <p className="text-xs sm:text-sm text-blue-100">#{localBooking.id.slice(0, 8)}</p>
           </div>
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 ml-2">
             {showChatButton && !noWrapper && (
               <button
                 onClick={handleChatClick}
-                className="flex items-center gap-2 px-4 py-2 bg-white text-blue-600 rounded-lg font-medium hover:bg-blue-50 transition-colors"
+                className="hidden sm:flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-white text-blue-600 rounded-lg text-xs sm:text-sm font-medium hover:bg-blue-50 transition-colors"
               >
-                <MessageCircle className="w-4 h-4" />
-                {isChildAccount ? 'Chat with Client' : 'Chat'}
+                <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <span className="hidden md:inline">{isChildAccount ? 'Chat with Client' : 'Chat'}</span>
+                <span className="md:hidden">Chat</span>
               </button>
             )}
             {isCorporateAccount && isVendor && !isCompleted && !localBooking.assigned_to && !noWrapper && (
               <button
                 onClick={() => setShowAssignModal(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-purple-500 text-white rounded-lg font-medium hover:bg-purple-600 transition-colors"
+                className="hidden sm:flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-purple-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-purple-600 transition-colors"
               >
-                <Users className="w-4 h-4" />
-                Assign to Team
+                <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <span className="hidden lg:inline">Assign to Team</span>
+                <span className="lg:hidden">Assign</span>
               </button>
             )}
             {canMarkComplete && !noWrapper && (
               <button
                 onClick={handleMarkComplete}
                 disabled={completing}
-                className="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg font-medium hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="hidden sm:flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-green-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {completing ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    Completing...
+                    <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span className="hidden md:inline">Completing...</span>
                   </>
                 ) : (
                   <>
-                    <CheckCircle className="w-4 h-4" />
-                    Mark Complete
+                    <CheckCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <span className="hidden md:inline">Mark Complete</span>
+                    <span className="md:hidden">Complete</span>
                   </>
                 )}
               </button>
@@ -637,30 +661,31 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
             {showCancelBtn && !noWrapper && (
               <button
                 onClick={handleCancelClick}
-                className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg font-medium hover:bg-red-600 transition-colors"
+                className="hidden sm:flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-red-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-red-600 transition-colors"
               >
-                <AlertTriangle className="w-4 h-4" />
-                Cancel
+                <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <span className="hidden md:inline">Cancel</span>
               </button>
             )}
             <button
               onClick={onClose}
-              className="p-2 hover:bg-white/20 rounded-lg transition-colors"
+              className="p-1.5 sm:p-2 hover:bg-white/20 rounded-lg transition-colors flex-shrink-0"
+              aria-label="Close"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           </div>
         </div>
       )}
 
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
         {noWrapper && actionButtons}
           {/* Show assigned user info at the top if booking is assigned */}
           {localBooking.assigned_to && (localBooking.assigned_user || assignedUserInfo) && (
-            <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-4 border-2 border-green-200">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 bg-green-200 rounded-full flex items-center justify-center overflow-hidden">
+            <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-4 sm:p-5 border-2 border-green-200 shadow-sm">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                  <div className="w-12 h-12 sm:w-16 sm:h-16 bg-green-200 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 shadow-md">
                     {(localBooking.assigned_user || assignedUserInfo)?.logo_url ? (
                       <img 
                         src={(localBooking.assigned_user || assignedUserInfo)?.logo_url} 
@@ -668,30 +693,31 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                         className="w-full h-full object-cover" 
                       />
                     ) : (
-                      <User className="w-8 h-8 text-green-700" />
+                      <User className="w-6 h-6 sm:w-8 sm:h-8 text-green-700" />
                     )}
                   </div>
-                  <div>
-                    <p className="text-xs font-medium text-green-700 uppercase">Assigned To</p>
-                    <h4 className="font-semibold text-slate-900 text-lg">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium text-green-700 uppercase tracking-wide">Assigned To</p>
+                    <h4 className="font-semibold text-slate-900 text-base sm:text-lg truncate">
                       {(localBooking.assigned_user || assignedUserInfo)?.full_name || 'Loading...'}
                     </h4>
                     {(localBooking.assigned_user || assignedUserInfo)?.email && (
-                      <p className="text-xs text-gray-600 mt-1">
+                      <p className="text-xs text-gray-600 mt-1 truncate">
                         {(localBooking.assigned_user || assignedUserInfo)?.email}
                       </p>
                     )}
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {isCorporateAccount && isVendor && !isCompleted && (
                     <>
                       <button
                         onClick={() => setShowAssignModal(true)}
-                        className="flex items-center gap-2 px-4 py-2 bg-purple-500 text-white rounded-lg font-medium hover:bg-purple-600 transition-colors"
+                        className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-purple-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-purple-600 transition-colors shadow-sm"
                       >
-                        <Users className="w-4 h-4" />
-                        Change Assignment
+                        <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                        <span className="hidden sm:inline">Change Assignment</span>
+                        <span className="sm:hidden">Change</span>
                       </button>
                       <button
                         onClick={async () => {
@@ -699,10 +725,11 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                             await handleUnassign();
                           }
                         }}
-                        className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg font-medium hover:bg-red-600 transition-colors"
+                        className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-red-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-red-600 transition-colors shadow-sm"
                       >
-                        <X className="w-4 h-4" />
-                        Remove Assignment
+                        <X className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                        <span className="hidden sm:inline">Remove</span>
+                        <span className="sm:hidden">Remove</span>
                       </button>
                     </>
                   )}
@@ -712,9 +739,9 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                         (localBooking.assigned_user || assignedUserInfo)!.id, 
                         (localBooking.assigned_user || assignedUserInfo)!.full_name
                       )}
-                      className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors"
+                      className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-green-600 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-green-700 transition-colors shadow-sm"
                     >
-                      <MessageCircle className="w-4 h-4" />
+                      <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                       Chat
                     </button>
                   )}
@@ -723,13 +750,13 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
             </div>
           )}
 
-          <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl p-4 border-2 border-blue-200">
-            <div className="flex items-center justify-between mb-4">
-              <h4 className="font-semibold text-slate-900 text-lg">
+          <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl p-4 sm:p-5 border-2 border-blue-200 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+              <h4 className="font-semibold text-slate-900 text-base sm:text-lg truncate">
                 {localBooking.listing?.title || 'Listing'}
               </h4>
               <span
-                className={`text-xs px-3 py-1 rounded-full font-semibold ${
+                className={`text-xs px-3 py-1.5 rounded-full font-semibold whitespace-nowrap ${
                   localBooking.status === 'confirmed'
                     ? 'bg-green-100 text-green-700'
                     : localBooking.status === 'pending'
@@ -743,25 +770,25 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex items-start space-x-2">
-                <Calendar className={`w-5 h-5 mt-0.5 ${isMaintenance ? 'text-amber-600' : 'text-blue-600'}`} />
-                <div>
-                  <p className="text-xs text-slate-600">{isMaintenance ? 'Maintenance date(s)' : 'Rental Period'}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="flex items-start gap-3 bg-white/60 rounded-lg p-3">
+                <Calendar className={`w-5 h-5 mt-0.5 flex-shrink-0 ${isMaintenance ? 'text-amber-600' : 'text-blue-600'}`} />
+                <div className="min-w-0">
+                  <p className="text-xs text-slate-600 mb-1">{isMaintenance ? 'Maintenance date(s)' : 'Rental Period'}</p>
                   <p className="text-sm font-semibold text-slate-900">
-                    {new Date(localBooking.start_date).toLocaleDateString('en-GB')}
+                    {new Date(localBooking.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </p>
                   <p className="text-sm font-semibold text-slate-900">
-                    {new Date(localBooking.end_date).toLocaleDateString('en-GB')}
+                    {new Date(localBooking.end_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-start space-x-2">
-                <DollarSign className={`w-5 h-5 mt-0.5 ${isMaintenance ? 'text-red-600' : 'text-green-600'}`} />
-                <div>
-                  <p className="text-xs text-slate-600">{isMaintenance ? 'Estimated cost' : 'Total Amount'}</p>
-                  <p className={`text-lg font-bold ${isMaintenance ? 'text-red-600' : 'text-slate-900'}`}>
+              <div className="flex items-start gap-3 bg-white/60 rounded-lg p-3">
+                <DollarSign className={`w-5 h-5 mt-0.5 flex-shrink-0 ${isMaintenance ? 'text-red-600' : 'text-green-600'}`} />
+                <div className="min-w-0">
+                  <p className="text-xs text-slate-600 mb-1">{isMaintenance ? 'Estimated cost' : 'Total Amount'}</p>
+                  <p className={`text-lg sm:text-xl font-bold ${isMaintenance ? 'text-red-600' : 'text-slate-900'}`}>
                     {isMaintenance ? '-' : ''}£{Number(localBooking.total_amount).toFixed(2)}
                   </p>
                 </div>
@@ -771,12 +798,12 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
 
           {/* Pricing Breakdown */}
           {!isMaintenance && (localBooking.subtotal !== undefined || localBooking.tax_amount !== undefined || localBooking.discount_amount !== undefined) && (
-            <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-xl border-2 border-slate-200 p-4">
-              <div className="flex items-center space-x-2 mb-4">
-                <DollarSign className="w-5 h-5 text-slate-700" />
-                <h4 className="font-semibold text-slate-900">Pricing Breakdown</h4>
+            <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-xl border-2 border-slate-200 p-4 sm:p-5 shadow-sm">
+              <div className="flex items-center gap-2 mb-4">
+                <DollarSign className="w-5 h-5 text-slate-700 flex-shrink-0" />
+                <h4 className="font-semibold text-slate-900 text-base sm:text-lg">Pricing Breakdown</h4>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-2.5 bg-white/60 rounded-lg p-3 sm:p-4">
                 {localBooking.subtotal !== undefined && (
                   <div className="flex justify-between items-center py-2 border-b border-slate-200">
                     <span className="text-sm text-slate-600">Subtotal</span>
@@ -791,22 +818,22 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                 )}
                 {localBooking.tax_amount !== undefined && Number(localBooking.tax_amount) > 0 && (
                   <div className="flex justify-between items-center py-2 border-b border-slate-200">
-                    <span className="text-sm text-slate-600">VAT (20% - included in price)</span>
+                    <span className="text-xs sm:text-sm text-slate-600">VAT (20% - included in price)</span>
                     <span className="text-sm font-semibold text-slate-900">£{Number(localBooking.tax_amount).toFixed(2)}</span>
                   </div>
                 )}
-                <div className="flex justify-between items-center pt-2">
-                  <span className="text-base font-semibold text-slate-900">Total Amount (incl. VAT)</span>
-                  <span className="text-lg font-bold text-slate-900">£{Number(localBooking.total_amount).toFixed(2)}</span>
+                <div className="flex justify-between items-center pt-2 mt-2">
+                  <span className="text-sm sm:text-base font-semibold text-slate-900">Total Amount (incl. VAT)</span>
+                  <span className="text-base sm:text-lg font-bold text-slate-900">£{Number(localBooking.total_amount).toFixed(2)}</span>
                 </div>
               </div>
             </div>
           )}
 
-          <div className="bg-white rounded-xl border-2 border-slate-200 p-4">
-            <div className="flex items-center space-x-2 mb-3">
-              <User className="w-5 h-5 text-slate-700" />
-              <h4 className="font-semibold text-slate-900">
+          <div className="bg-white rounded-xl border-2 border-slate-200 p-4 sm:p-5 shadow-sm">
+            <div className="flex items-center gap-2 mb-4">
+              <User className="w-5 h-5 text-slate-700 flex-shrink-0" />
+              <h4 className="font-semibold text-slate-900 text-base sm:text-lg">
                 {isMaintenance 
                   ? (isVendor ? 'Maintenance facilitator' : 'Maintenance facilitator')
                   : (isManualBooking && isVendor
@@ -815,7 +842,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                 }
               </h4>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-3 sm:space-y-2.5">
               <div>
                 <p className="text-xs text-slate-600">Name</p>
                 <div className="flex items-center gap-2">
@@ -942,22 +969,22 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
             </div>
           </div>
 
-          <div className={`bg-white rounded-xl border-2 p-4 ${isMaintenance ? 'border-amber-200' : 'border-blue-200'}`}>
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center space-x-2">
-                <MapPin className={`w-5 h-5 ${isMaintenance ? 'text-amber-600' : 'text-blue-600'}`} />
-                <h4 className="font-semibold text-slate-900">{isMaintenance ? 'Address of maintenance' : 'Delivery Location'}</h4>
+          <div className={`bg-white rounded-xl border-2 p-4 sm:p-5 shadow-sm ${isMaintenance ? 'border-amber-200' : 'border-blue-200'}`}>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+              <div className="flex items-center gap-2">
+                <MapPin className={`w-5 h-5 flex-shrink-0 ${isMaintenance ? 'text-amber-600' : 'text-blue-600'}`} />
+                <h4 className="font-semibold text-slate-900 text-base sm:text-lg">{isMaintenance ? 'Address of maintenance' : 'Delivery Location'}</h4>
               </div>
               {hasCoordinates && (
                 <button
                   onClick={openInGoogleMaps}
-                  className={`flex items-center space-x-1 px-3 py-1 rounded-lg transition-colors text-sm font-medium ${
+                  className={`flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 rounded-lg transition-colors text-xs sm:text-sm font-medium shadow-sm ${
                     isMaintenance 
                       ? 'bg-amber-100 text-amber-700 hover:bg-amber-200'
                       : 'bg-blue-100 text-blue-700 hover:bg-blue-200'
                   }`}
                 >
-                  <ExternalLink className="w-4 h-4" />
+                  <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   <span>Open in Maps</span>
                 </button>
               )}
@@ -983,7 +1010,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                 </div>
 
                 {hasCoordinates && (
-                  <div className={`h-64 rounded-lg overflow-hidden border-2 mb-4 ${isMaintenance ? 'border-amber-200' : 'border-blue-200'}`}>
+                  <div className={`h-48 sm:h-64 rounded-lg overflow-hidden border-2 mb-4 shadow-sm ${isMaintenance ? 'border-amber-200' : 'border-blue-200'}`}>
                     <MapView
                       listings={[]}
                       center={{
@@ -1016,20 +1043,20 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
           </div>
 
           {localBooking.status === 'cancelled' && localBooking.vendor_cancellation_reason && (
-            <div className="bg-red-50 rounded-xl border-2 border-red-200 p-4">
-              <div className="flex items-center space-x-2 mb-3">
-                <AlertTriangle className="w-5 h-5 text-red-600" />
-                <h4 className="font-semibold text-red-900">Booking Cancelled</h4>
+            <div className="bg-red-50 rounded-xl border-2 border-red-200 p-4 sm:p-5 shadow-sm">
+              <div className="flex items-center gap-2 mb-3 sm:mb-4">
+                <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0" />
+                <h4 className="font-semibold text-red-900 text-base sm:text-lg">Booking Cancelled</h4>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {localBooking.cancelled_at && (
-                  <p className="text-xs text-red-700">
+                  <p className="text-xs sm:text-sm text-red-700">
                     Cancelled on {new Date(localBooking.cancelled_at).toLocaleString('en-GB')}
                   </p>
                 )}
                 <div>
-                  <p className="text-xs text-red-700 font-medium mb-1">Vendor's Reason:</p>
-                  <p className="text-sm text-red-900 bg-white p-3 rounded-lg border border-red-200">
+                  <p className="text-xs sm:text-sm text-red-700 font-medium mb-2">Vendor's Reason:</p>
+                  <p className="text-sm sm:text-base text-red-900 bg-white p-3 sm:p-4 rounded-lg border border-red-200">
                     {localBooking.vendor_cancellation_reason}
                   </p>
                 </div>
@@ -1038,30 +1065,30 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
           )}
 
           {isCompleted && (canRateVendor || canRateClient || canRateItem || localBooking.vendor_rating || localBooking.client_rating || localBooking.item_rating) && (
-            <div className="bg-gradient-to-br from-yellow-50 to-amber-50 rounded-xl border-2 border-yellow-200 p-4">
-              <div className="flex items-center space-x-2 mb-4">
-                <Star className="w-5 h-5 text-yellow-600" />
-                <h4 className="font-semibold text-slate-900">Ratings & Reviews</h4>
+            <div className="bg-gradient-to-br from-yellow-50 to-amber-50 rounded-xl border-2 border-yellow-200 p-4 sm:p-5 shadow-sm">
+              <div className="flex items-center gap-2 mb-4 sm:mb-5">
+                <Star className="w-5 h-5 text-yellow-600 flex-shrink-0" />
+                <h4 className="font-semibold text-slate-900 text-base sm:text-lg">Ratings & Reviews</h4>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-3 sm:space-y-4">
                 {isClient && (
                   <>
                     {canRateVendor ? (
                       <button
                         onClick={() => handleOpenRating('vendor')}
-                        className="w-full py-3 px-4 bg-white border-2 border-yellow-300 text-slate-900 rounded-lg font-semibold hover:bg-yellow-50 transition-colors"
+                        className="w-full py-2.5 sm:py-3 px-3 sm:px-4 bg-white border-2 border-yellow-300 text-slate-900 rounded-lg text-sm sm:text-base font-semibold hover:bg-yellow-50 transition-colors shadow-sm"
                       >
                         Rate Vendor: {localBooking.owner?.company_name || localBooking.owner?.full_name || 'Vendor'}
                       </button>
                     ) : localBooking.vendor_rating ? (
-                      <div className="bg-white rounded-lg p-3 border border-yellow-200">
-                        <div className="flex items-center justify-between mb-2">
+                      <div className="bg-white rounded-lg p-3 sm:p-4 border border-yellow-200 shadow-sm">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
                           <span className="text-sm font-medium text-slate-700">Your Vendor Rating</span>
                           <StarRating rating={localBooking.vendor_rating} />
                         </div>
                         {localBooking.vendor_review && (
-                          <p className="text-sm text-slate-600 italic">"{localBooking.vendor_review}"</p>
+                          <p className="text-sm text-slate-600 italic mt-2">"{localBooking.vendor_review}"</p>
                         )}
                       </div>
                     ) : null}
@@ -1069,18 +1096,18 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                     {canRateItem ? (
                       <button
                         onClick={() => handleOpenRating('item')}
-                        className="w-full py-3 px-4 bg-white border-2 border-yellow-300 text-slate-900 rounded-lg font-semibold hover:bg-yellow-50 transition-colors"
+                        className="w-full py-2.5 sm:py-3 px-3 sm:px-4 bg-white border-2 border-yellow-300 text-slate-900 rounded-lg text-sm sm:text-base font-semibold hover:bg-yellow-50 transition-colors shadow-sm"
                       >
                         Rate Item: {booking.listing?.title || 'Item'}
                       </button>
                     ) : localBooking.item_rating ? (
-                      <div className="bg-white rounded-lg p-3 border border-yellow-200">
-                        <div className="flex items-center justify-between mb-2">
+                      <div className="bg-white rounded-lg p-3 sm:p-4 border border-yellow-200 shadow-sm">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
                           <span className="text-sm font-medium text-slate-700">Your Item Rating</span>
                           <StarRating rating={localBooking.item_rating} />
                         </div>
                         {localBooking.item_review && (
-                          <p className="text-sm text-slate-600 italic">"{localBooking.item_review}"</p>
+                          <p className="text-sm text-slate-600 italic mt-2">"{localBooking.item_review}"</p>
                         )}
                       </div>
                     ) : null}
@@ -1092,18 +1119,18 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                     {canRateClient ? (
                       <button
                         onClick={() => handleOpenRating('client')}
-                        className="w-full py-3 px-4 bg-white border-2 border-yellow-300 text-slate-900 rounded-lg font-semibold hover:bg-yellow-50 transition-colors"
+                        className="w-full py-2.5 sm:py-3 px-3 sm:px-4 bg-white border-2 border-yellow-300 text-slate-900 rounded-lg text-sm sm:text-base font-semibold hover:bg-yellow-50 transition-colors shadow-sm"
                       >
                         Rate Client: {booking.customer_name || booking.renter?.full_name || 'Client'}
                       </button>
                     ) : localBooking.client_rating ? (
-                      <div className="bg-white rounded-lg p-3 border border-yellow-200">
-                        <div className="flex items-center justify-between mb-2">
+                      <div className="bg-white rounded-lg p-3 sm:p-4 border border-yellow-200 shadow-sm">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
                           <span className="text-sm font-medium text-slate-700">Your Client Rating</span>
                           <StarRating rating={localBooking.client_rating} />
                         </div>
                         {localBooking.client_review && (
-                          <p className="text-sm text-slate-600 italic">"{localBooking.client_review}"</p>
+                          <p className="text-sm text-slate-600 italic mt-2">"{localBooking.client_review}"</p>
                         )}
                       </div>
                     ) : null}
@@ -1135,26 +1162,27 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
       )}
 
       {showCancelModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-[60] p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg">
-            <div className="bg-red-600 text-white px-6 py-4 rounded-t-xl flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <AlertTriangle className="w-6 h-6" />
-                <div>
-                  <h3 className="text-lg font-semibold">Cancel Booking - Step {cancelStep} of 3</h3>
-                  <p className="text-sm text-red-100">Extreme Circumstances Only</p>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div className="bg-red-600 text-white px-4 sm:px-6 py-3 sm:py-4 rounded-t-xl flex items-center justify-between sticky top-0">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                <AlertTriangle className="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
+                <div className="min-w-0">
+                  <h3 className="text-base sm:text-lg font-semibold">Cancel Booking - Step {cancelStep} of 3</h3>
+                  <p className="text-xs sm:text-sm text-red-100">Extreme Circumstances Only</p>
                 </div>
               </div>
               <button
                 onClick={resetCancelModal}
                 disabled={cancelling}
-                className="p-2 hover:bg-red-700 rounded-lg transition-colors disabled:opacity-50"
+                className="p-1.5 sm:p-2 hover:bg-red-700 rounded-lg transition-colors disabled:opacity-50 flex-shrink-0"
+                aria-label="Close"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
-            <div className="p-6 space-y-4">
+            <div className="p-4 sm:p-6 space-y-4">
               {cancelStep === 1 && (
                 <>
                   <div className="bg-red-50 border-2 border-red-200 rounded-lg p-4">
@@ -1281,7 +1309,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
       {/* Assign to Child Account Modal */}
       {showAssignModal && (
         <div 
-          className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-[100] p-4"
+          className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[100] p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget && !assigning) {
               setShowAssignModal(false);
@@ -1289,27 +1317,28 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
           }}
         >
           <div 
-            className="bg-white rounded-xl shadow-2xl w-full max-w-lg"
+            className="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-purple-600 text-white px-6 py-4 rounded-t-xl flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Users className="w-6 h-6" />
-                <div>
-                  <h3 className="text-lg font-semibold">Assign Booking to Team Member</h3>
-                  <p className="text-sm text-purple-100">Select a child account to assign this booking</p>
+            <div className="bg-purple-600 text-white px-4 sm:px-6 py-3 sm:py-4 rounded-t-xl flex items-center justify-between sticky top-0">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                <Users className="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
+                <div className="min-w-0">
+                  <h3 className="text-base sm:text-lg font-semibold">Assign Booking to Team Member</h3>
+                  <p className="text-xs sm:text-sm text-purple-100">Select a child account to assign this booking</p>
                 </div>
               </div>
               <button
                 onClick={() => setShowAssignModal(false)}
                 disabled={assigning}
-                className="p-2 hover:bg-purple-700 rounded-lg transition-colors disabled:opacity-50"
+                className="p-1.5 sm:p-2 hover:bg-purple-700 rounded-lg transition-colors disabled:opacity-50 flex-shrink-0"
+                aria-label="Close"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               {loadingChildren ? (
                 <div className="text-center py-8">
                   <div className="w-8 h-8 border-4 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
@@ -1402,8 +1431,8 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-0 sm:p-4">
+      <div className="bg-white rounded-none sm:rounded-xl shadow-2xl w-full h-full sm:h-auto sm:max-w-3xl sm:max-h-[90vh] overflow-y-auto">
         {content}
       </div>
       {modals}
