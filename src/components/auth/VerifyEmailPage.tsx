@@ -46,10 +46,24 @@ export default function VerifyEmailPage() {
     handleEmailConfirmation();
   }, []);
   
-  // Check if user is verified and redirect to intended destination
+  // Check if user is verified and redirect to email confirmed page
   useEffect(() => {
     if (user && profile && user.email_confirmed_at) {
-      // User is verified, check for stored redirect location
+      // Check if this is a fresh confirmation (from hash fragments)
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      const accessToken = hashParams.get('access_token');
+      const type = hashParams.get('type');
+      
+      // If user just confirmed via email link, redirect to email confirmed page
+      if (accessToken && type === 'signup') {
+        // Small delay to ensure session is set
+        setTimeout(() => {
+          navigate("/email-confirmed", { replace: true });
+        }, 500);
+        return;
+      }
+      
+      // Check for stored redirect location
       const redirectPath = localStorage.getItem("auth_redirect_after_verify");
       if (redirectPath) {
         localStorage.removeItem("auth_redirect_after_verify");
@@ -58,31 +72,10 @@ export default function VerifyEmailPage() {
         return;
       }
       
-      // Otherwise redirect to appropriate dashboard
-      let targetPath = "/dashboard";
-      if (profile.is_master_admin) {
-        targetPath = "/admin/crm";
-      } else {
-        switch (profile.account_type) {
-          case "client":
-            targetPath = "/client/dashboard";
-            break;
-          case "vendor":
-            targetPath = "/vendor/dashboard";
-            break;
-          case "corporate":
-            targetPath = "/corporate/dashboard";
-            break;
-          case "child":
-            targetPath = "/child/dashboard";
-            break;
-        }
-      }
-      
-      // Use window.location to replace current page (prevents new tab)
-      window.location.href = targetPath;
+      // Otherwise redirect to email confirmed page
+      navigate("/email-confirmed", { replace: true });
     }
-  }, [user, profile]);
+  }, [user, profile, navigate]);
 
   const handleResend = async (emailToResend?: string) => {
     setLoading(true);
