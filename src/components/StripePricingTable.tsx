@@ -287,11 +287,11 @@ export default function StripePricingTable() {
               <ArrowLeft className="w-5 h-5" />
               <span>Back</span>
             </button>
-            <div className="text-center mb-8">
-              <h1 className="text-4xl md:text-5xl font-bold text-slate-900 mb-3">
+            <div className="text-center mb-6 sm:mb-8 px-4">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-slate-900 mb-3">
                 Choose Your Plan
               </h1>
-              <p className="text-lg text-slate-600 max-w-2xl mx-auto mb-6">
+              <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto mb-4 sm:mb-6 px-4">
                 Select the perfect plan to grow your equipment rental business. All plans include a 14-day free trial.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-4 text-sm text-slate-600">
@@ -303,44 +303,40 @@ export default function StripePricingTable() {
                   <CheckCircle className="w-5 h-5 text-green-500" />
                   <span>Cancel anytime</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="w-5 h-5 text-green-500" />
-                  <span>No credit card required</span>
-                </div>
               </div>
             </div>
           </div>
 
           {/* Key Benefits Section */}
-          <div className="mb-12">
-            <h2 className="text-3xl font-bold text-slate-900 text-center mb-8">
+          <div className="mb-8 sm:mb-12 px-4 sm:px-0">
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 text-center mb-6 sm:mb-8">
               Why Upgrade?
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-white rounded-xl p-6 shadow-lg border border-slate-200">
-                <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center mb-4">
-                  <TrendingUp className="w-6 h-6 text-white" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+              <div className="bg-white rounded-xl p-4 sm:p-6 shadow-lg border border-slate-200">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center mb-3 sm:mb-4">
+                  <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                 </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-2">Scale Your Business</h3>
-                <p className="text-slate-600">
+                <h3 className="text-lg sm:text-xl font-bold text-slate-900 mb-2">Scale Your Business</h3>
+                <p className="text-sm sm:text-base text-slate-600">
                   Unlimited listings and advanced features help you grow without limits. Manage more equipment and reach more customers.
                 </p>
               </div>
-              <div className="bg-white rounded-xl p-6 shadow-lg border border-slate-200">
-                <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center mb-4">
-                  <Users className="w-6 h-6 text-white" />
+              <div className="bg-white rounded-xl p-4 sm:p-6 shadow-lg border border-slate-200">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center mb-3 sm:mb-4">
+                  <Users className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                 </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-2">Team Collaboration</h3>
-                <p className="text-slate-600">
+                <h3 className="text-lg sm:text-xl font-bold text-slate-900 mb-2">Team Collaboration</h3>
+                <p className="text-sm sm:text-base text-slate-600">
                   Manage your entire team from one dashboard. Create child accounts, assign roles, and streamline operations.
                 </p>
               </div>
-              <div className="bg-white rounded-xl p-6 shadow-lg border border-slate-200">
-                <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center mb-4">
-                  <HeadphonesIcon className="w-6 h-6 text-white" />
+              <div className="bg-white rounded-xl p-4 sm:p-6 shadow-lg border border-slate-200">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center mb-3 sm:mb-4">
+                  <HeadphonesIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                 </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-2">Priority Support</h3>
-                <p className="text-slate-600">
+                <h3 className="text-lg sm:text-xl font-bold text-slate-900 mb-2">Priority Support</h3>
+                <p className="text-sm sm:text-base text-slate-600">
                   Get faster response times and dedicated support. Pro users get 24/7 access and a dedicated account manager.
                 </p>
               </div>
@@ -349,10 +345,10 @@ export default function StripePricingTable() {
 
           {/* Plan Comparison Cards */}
           <div className="mb-12">
-            <h2 className="text-3xl font-bold text-slate-900 text-center mb-8">
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 text-center mb-6 sm:mb-8 px-4">
               Compare Plans
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-8 px-4 sm:px-0">
               {planBenefits.map((plan, index) => {
                 const isCorporate = plan.title.toLowerCase().includes('corporate');
                 const isPro = plan.title.toLowerCase().includes('pro');
@@ -362,53 +358,53 @@ export default function StripePricingTable() {
                 return (
                   <div
                     key={index}
-                    className={`relative bg-white rounded-2xl p-6 shadow-lg border-2 transition-all hover:shadow-xl ${
+                    className={`relative bg-white rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-lg border-2 transition-all hover:shadow-xl ${
                       isCurrentPlan
                         ? "border-slate-300 opacity-60"
                         : plan.popular
-                        ? "border-indigo-500 scale-105"
+                        ? "border-indigo-500 md:scale-105"
                         : "border-slate-200"
                     }`}
                   >
                   {plan.popular && (
-                    <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-indigo-600 to-sky-600 text-white px-4 py-1 rounded-full text-xs font-semibold">
+                    <div className="absolute -top-3 sm:-top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-indigo-600 to-sky-600 text-white px-3 sm:px-4 py-1 rounded-full text-xs font-semibold">
                       MOST POPULAR
                     </div>
                   )}
                   
-                  <div className={`inline-flex p-3 rounded-xl bg-gradient-to-br ${plan.color} text-white mb-4`}>
+                  <div className={`inline-flex p-2 sm:p-3 rounded-lg sm:rounded-xl bg-gradient-to-br ${plan.color} text-white mb-3 sm:mb-4`}>
                     {plan.icon}
                   </div>
                   
-                  <h3 className="text-2xl font-bold text-slate-900 mb-2">{plan.title}</h3>
+                  <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mb-2">{plan.title}</h3>
                   
-                  <div className="mb-6">
-                    <span className="text-4xl font-bold text-slate-900">{plan.price}</span>
+                  <div className="mb-4 sm:mb-6">
+                    <span className="text-3xl sm:text-4xl font-bold text-slate-900">{plan.price}</span>
                     {plan.price !== "Free" && (
-                      <span className="text-slate-600 text-sm ml-2">per month</span>
+                      <span className="text-slate-600 text-xs sm:text-sm ml-2">per month</span>
                     )}
                   </div>
 
-                  <div className="mb-6">
-                    <h4 className="font-semibold text-slate-900 mb-3">Key Features:</h4>
-                    <ul className="space-y-2">
+                  <div className="mb-4 sm:mb-6">
+                    <h4 className="font-semibold text-slate-900 mb-2 sm:mb-3 text-sm sm:text-base">Key Features:</h4>
+                    <ul className="space-y-1.5 sm:space-y-2">
                       {plan.features.map((feature, featureIndex) => (
                         <li key={featureIndex} className="flex items-start gap-2">
-                          <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                          <span className="text-sm text-slate-700">{feature}</span>
+                          <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-500 flex-shrink-0 mt-0.5" />
+                          <span className="text-xs sm:text-sm text-slate-700">{feature}</span>
                         </li>
                       ))}
                     </ul>
                   </div>
 
-                  <div className="bg-slate-50 rounded-lg p-4 mb-6">
-                    <h4 className="font-semibold text-slate-900 mb-2 flex items-center gap-2">
-                      <Star className="w-4 h-4 text-yellow-500" />
+                  <div className="bg-slate-50 rounded-lg p-3 sm:p-4 mb-4 sm:mb-6">
+                    <h4 className="font-semibold text-slate-900 mb-2 flex items-center gap-2 text-sm sm:text-base">
+                      <Star className="w-3 h-3 sm:w-4 sm:h-4 text-yellow-500" />
                       Key Benefits:
                     </h4>
                     <ul className="space-y-1">
                       {plan.benefits.map((benefit, benefitIndex) => (
-                        <li key={benefitIndex} className="text-sm text-slate-600 flex items-start gap-2">
+                        <li key={benefitIndex} className="text-xs sm:text-sm text-slate-600 flex items-start gap-2">
                           <span className="text-indigo-500 mt-1">•</span>
                           <span>{benefit}</span>
                         </li>
@@ -423,6 +419,8 @@ export default function StripePricingTable() {
                     const planType = isCorporate ? 'corporate' : (isPro ? 'pro' : 'vendor');
                     const isCurrentPlan = profile?.account_type === planType || (plan.price === "Free" && profile?.account_type === 'vendor');
                     const isUpgrading = upgradingPlan === planType;
+                    const isVendorPlan = profile?.account_type === 'vendor';
+                    const isProPlan = isPro;
                     
                     return (
                       <>
@@ -430,6 +428,8 @@ export default function StripePricingTable() {
                         {plan.price !== "Free" && !isCurrentPlan && (
                           <button
                             onClick={() => {
+                              if (isProPlan) return; // Disable Pro plan button
+                              
                               console.log('Button clicked:', {
                                 planTitle: plan.title,
                                 isCorporate,
@@ -439,26 +439,30 @@ export default function StripePricingTable() {
                               
                               handleUpgradeClick(planType);
                             }}
-                            disabled={upgradingPlan !== null}
-                            className={`w-full py-3 rounded-lg font-semibold transition-all ${
-                              plan.popular
+                            disabled={upgradingPlan !== null || isProPlan}
+                            className={`w-full py-2.5 sm:py-3 rounded-lg font-semibold transition-all text-sm sm:text-base ${
+                              isProPlan
+                                ? "bg-slate-300 text-slate-500 cursor-not-allowed"
+                                : plan.popular
                                 ? "bg-gradient-to-r from-indigo-600 to-sky-600 text-white hover:from-indigo-700 hover:to-sky-700 shadow-lg"
                                 : "bg-slate-900 text-white hover:bg-slate-800"
                             } disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2`}
                           >
                             {isUpgrading ? (
                               <span>Processing...</span>
+                            ) : isProPlan ? (
+                              <span>Coming Soon</span>
                             ) : (
                               <>
-                                <span>Upgrade to {plan.title}</span>
-                                <Sparkles className="w-4 h-4" />
+                                <span>{isCorporate && isVendorPlan ? 'Start 14 day trial' : `Upgrade to ${plan.title}`}</span>
+                                {!isProPlan && <Sparkles className="w-4 h-4" />}
                               </>
                             )}
                           </button>
                         )}
                         {/* Current Plan Indicator */}
                         {(plan.price === "Free" || isCurrentPlan) && (
-                          <div className={`w-full py-3 rounded-lg font-semibold text-center ${
+                          <div className={`w-full py-2.5 sm:py-3 rounded-lg font-semibold text-center text-sm sm:text-base ${
                             isCurrentPlan 
                               ? "text-slate-500 bg-slate-100 opacity-60" 
                               : "text-slate-500 bg-slate-100"
@@ -498,87 +502,87 @@ export default function StripePricingTable() {
           </div> */}
 
           {/* Feature Comparison Table */}
-          <div className="bg-white rounded-2xl p-8 shadow-lg border border-slate-200 mb-12">
-            <h2 className="text-2xl font-bold text-slate-900 mb-6 text-center">
+          <div className="bg-white rounded-xl sm:rounded-2xl p-4 sm:p-6 lg:p-8 shadow-lg border border-slate-200 mb-8 sm:mb-12 mx-4 sm:mx-0">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mb-4 sm:mb-6 text-center">
               Detailed Feature Comparison
             </h2>
-            <div className="overflow-x-auto">
-              <table className="w-full">
+            <div className="overflow-x-auto -mx-4 sm:mx-0">
+              <table className="w-full min-w-[600px]">
                 <thead>
                   <tr className="border-b-2 border-slate-200">
-                    <th className="text-left py-4 px-4 font-semibold text-slate-900">Feature</th>
-                    <th className="text-center py-4 px-4 font-semibold text-slate-900">Vendor</th>
-                    <th className="text-center py-4 px-4 font-semibold text-slate-900">Corporate</th>
-                    <th className="text-center py-4 px-4 font-semibold text-slate-900">Pro</th>
+                    <th className="text-left py-3 sm:py-4 px-2 sm:px-4 font-semibold text-slate-900 text-sm sm:text-base">Feature</th>
+                    <th className="text-center py-3 sm:py-4 px-2 sm:px-4 font-semibold text-slate-900 text-sm sm:text-base">Vendor</th>
+                    <th className="text-center py-3 sm:py-4 px-2 sm:px-4 font-semibold text-slate-900 text-sm sm:text-base">Corporate</th>
+                    <th className="text-center py-3 sm:py-4 px-2 sm:px-4 font-semibold text-slate-900 text-sm sm:text-base">Pro</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr className="border-b border-slate-100">
-                    <td className="py-4 px-4 text-slate-700 font-medium">Active Listings</td>
-                    <td className="py-4 px-4 text-center">Up to 10</td>
-                    <td className="py-4 px-4 text-center">
-                      <CheckCircle className="w-5 h-5 text-green-500 mx-auto" />
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-slate-700 font-medium text-sm sm:text-base">Active Listings</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center text-sm sm:text-base">Up to 10</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center">
+                      <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-500 mx-auto" />
                     </td>
-                    <td className="py-4 px-4 text-center">
-                      <CheckCircle className="w-5 h-5 text-green-500 mx-auto" />
-                    </td>
-                  </tr>
-                  <tr className="border-b border-slate-100">
-                    <td className="py-4 px-4 text-slate-700 font-medium">Team Management</td>
-                    <td className="py-4 px-4 text-center">—</td>
-                    <td className="py-4 px-4 text-center">
-                      <CheckCircle className="w-5 h-5 text-green-500 mx-auto" />
-                    </td>
-                    <td className="py-4 px-4 text-center">
-                      <CheckCircle className="w-5 h-5 text-green-500 mx-auto" />
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center">
+                      <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-500 mx-auto" />
                     </td>
                   </tr>
                   <tr className="border-b border-slate-100">
-                    <td className="py-4 px-4 text-slate-700 font-medium">Advanced Analytics</td>
-                    <td className="py-4 px-4 text-center">Basic</td>
-                    <td className="py-4 px-4 text-center">Enhanced</td>
-                    <td className="py-4 px-4 text-center">
-                      <CheckCircle className="w-5 h-5 text-green-500 mx-auto" />
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-slate-700 font-medium text-sm sm:text-base">Team Management</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center text-sm sm:text-base">—</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center">
+                      <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-500 mx-auto" />
+                    </td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center">
+                      <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-500 mx-auto" />
                     </td>
                   </tr>
                   <tr className="border-b border-slate-100">
-                    <td className="py-4 px-4 text-slate-700 font-medium">Support Level</td>
-                    <td className="py-4 px-4 text-center">Standard</td>
-                    <td className="py-4 px-4 text-center">Priority</td>
-                    <td className="py-4 px-4 text-center">24/7 Dedicated</td>
-                  </tr>
-                  <tr className="border-b border-slate-100">
-                    <td className="py-4 px-4 text-slate-700 font-medium">API Access</td>
-                    <td className="py-4 px-4 text-center">—</td>
-                    <td className="py-4 px-4 text-center">—</td>
-                    <td className="py-4 px-4 text-center">
-                      <CheckCircle className="w-5 h-5 text-green-500 mx-auto" />
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-slate-700 font-medium text-sm sm:text-base">Advanced Analytics</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center text-sm sm:text-base">Basic</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center text-sm sm:text-base">Enhanced</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center">
+                      <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-500 mx-auto" />
                     </td>
                   </tr>
                   <tr className="border-b border-slate-100">
-                    <td className="py-4 px-4 text-slate-700 font-medium">Custom Integrations</td>
-                    <td className="py-4 px-4 text-center">—</td>
-                    <td className="py-4 px-4 text-center">—</td>
-                    <td className="py-4 px-4 text-center">
-                      <CheckCircle className="w-5 h-4 text-green-500 mx-auto" />
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-slate-700 font-medium text-sm sm:text-base">Support Level</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center text-sm sm:text-base">Standard</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center text-sm sm:text-base">Priority</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center text-sm sm:text-base">24/7 Dedicated</td>
+                  </tr>
+                  <tr className="border-b border-slate-100">
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-slate-700 font-medium text-sm sm:text-base">API Access</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center text-sm sm:text-base">—</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center text-sm sm:text-base">—</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center">
+                      <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-500 mx-auto" />
                     </td>
                   </tr>
                   <tr className="border-b border-slate-100">
-                    <td className="py-4 px-4 text-slate-700 font-medium">Custom Branding</td>
-                    <td className="py-4 px-4 text-center">—</td>
-                    <td className="py-4 px-4 text-center">
-                      <CheckCircle className="w-5 h-5 text-green-500 mx-auto" />
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-slate-700 font-medium text-sm sm:text-base">Custom Integrations</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center text-sm sm:text-base">—</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center text-sm sm:text-base">—</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center">
+                      <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-500 mx-auto" />
                     </td>
-                    <td className="py-4 px-4 text-center">
-                      <CheckCircle className="w-5 h-5 text-green-500 mx-auto" />
+                  </tr>
+                  <tr className="border-b border-slate-100">
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-slate-700 font-medium text-sm sm:text-base">Custom Branding</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center text-sm sm:text-base">—</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center">
+                      <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-500 mx-auto" />
+                    </td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center">
+                      <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-500 mx-auto" />
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-4 px-4 text-slate-700 font-medium">Account Manager</td>
-                    <td className="py-4 px-4 text-center">—</td>
-                    <td className="py-4 px-4 text-center">—</td>
-                    <td className="py-4 px-4 text-center">
-                      <CheckCircle className="w-5 h-5 text-green-500 mx-auto" />
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-slate-700 font-medium text-sm sm:text-base">Account Manager</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center text-sm sm:text-base">—</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center text-sm sm:text-base">—</td>
+                    <td className="py-3 sm:py-4 px-2 sm:px-4 text-center">
+                      <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-500 mx-auto" />
                     </td>
                   </tr>
                 </tbody>
@@ -587,57 +591,51 @@ export default function StripePricingTable() {
           </div>
 
           {/* Trust Indicators */}
-          <div className="bg-gradient-to-br from-indigo-600 to-sky-600 rounded-2xl p-8 md:p-12 text-white text-center shadow-xl mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">Join Thousands of Happy Customers</h2>
-            <p className="text-lg text-sky-100 mb-8 max-w-2xl mx-auto">
-              Start your upgrade today. All plans include a 14-day free trial. No credit card required. Cancel anytime.
+          <div className="bg-gradient-to-br from-indigo-600 to-sky-600 rounded-xl sm:rounded-2xl p-6 sm:p-8 md:p-12 text-white text-center shadow-xl mb-8 sm:mb-12 mx-4 sm:mx-0">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-3 sm:mb-4 px-4">Join Thousands of Happy Customers</h2>
+            <p className="text-base sm:text-lg text-sky-100 mb-6 sm:mb-8 max-w-2xl mx-auto px-4">
+              Start your upgrade today. All plans include a 14-day free trial. Cancel anytime.
             </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mt-6 sm:mt-8">
               <div className="flex flex-col items-center">
-                <Shield className="w-8 h-8 mb-2" />
-                <p className="font-semibold">Secure Payments</p>
-                <p className="text-sm text-sky-100">Powered by Stripe</p>
+                <Shield className="w-6 h-6 sm:w-8 sm:h-8 mb-2" />
+                <p className="font-semibold text-sm sm:text-base">Secure Payments</p>
+                <p className="text-xs sm:text-sm text-sky-100">Powered by Stripe</p>
               </div>
               <div className="flex flex-col items-center">
-                <Clock className="w-8 h-8 mb-2" />
-                <p className="font-semibold">14-Day Trial</p>
-                <p className="text-sm text-sky-100">No credit card required</p>
+                <Clock className="w-6 h-6 sm:w-8 sm:h-8 mb-2" />
+                <p className="font-semibold text-sm sm:text-base">14-Day Trial</p>
+                <p className="text-xs sm:text-sm text-sky-100">Try before you commit</p>
               </div>
               <div className="flex flex-col items-center">
-                <Zap className="w-8 h-8 mb-2" />
-                <p className="font-semibold">Cancel Anytime</p>
-                <p className="text-sm text-sky-100">No long-term contracts</p>
+                <Zap className="w-6 h-6 sm:w-8 sm:h-8 mb-2" />
+                <p className="font-semibold text-sm sm:text-base">Cancel Anytime</p>
+                <p className="text-xs sm:text-sm text-sky-100">No long-term contracts</p>
               </div>
             </div>
           </div>
 
           {/* FAQ Section */}
-          <div className="bg-white rounded-2xl p-8 shadow-lg border border-slate-200">
-            <h2 className="text-2xl font-bold text-slate-900 mb-6 text-center">
+          <div className="bg-white rounded-xl sm:rounded-2xl p-4 sm:p-6 lg:p-8 shadow-lg border border-slate-200 mx-4 sm:mx-0">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mb-4 sm:mb-6 text-center">
               Frequently Asked Questions
             </h2>
-            <div className="space-y-6 max-w-3xl mx-auto">
+            <div className="space-y-4 sm:space-y-6 max-w-3xl mx-auto">
               <div>
-                <h3 className="font-semibold text-slate-900 mb-2">Can I change plans later?</h3>
-                <p className="text-slate-600">
+                <h3 className="font-semibold text-slate-900 mb-2 text-sm sm:text-base">Can I change plans later?</h3>
+                <p className="text-sm sm:text-base text-slate-600">
                   Yes! You can upgrade or downgrade your plan at any time. Changes take effect immediately, and we'll prorate any charges.
                 </p>
               </div>
               <div>
-                <h3 className="font-semibold text-slate-900 mb-2">What happens after my free trial?</h3>
-                <p className="text-slate-600">
+                <h3 className="font-semibold text-slate-900 mb-2 text-sm sm:text-base">What happens after my free trial?</h3>
+                <p className="text-sm sm:text-base text-slate-600">
                   After your 14-day free trial, your subscription will automatically continue. You can cancel anytime before the trial ends with no charges.
                 </p>
               </div>
               <div>
-                <h3 className="font-semibold text-slate-900 mb-2">Do I need a credit card to start?</h3>
-                <p className="text-slate-600">
-                  No credit card is required to start your free trial. You'll only be charged after the trial period ends if you choose to continue.
-                </p>
-              </div>
-              <div>
-                <h3 className="font-semibold text-slate-900 mb-2">What payment methods do you accept?</h3>
-                <p className="text-slate-600">
+                <h3 className="font-semibold text-slate-900 mb-2 text-sm sm:text-base">What payment methods do you accept?</h3>
+                <p className="text-sm sm:text-base text-slate-600">
                   We accept all major credit cards, debit cards, and other payment methods supported by Stripe. All payments are secure and encrypted.
                 </p>
               </div>
