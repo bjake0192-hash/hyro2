@@ -7,6 +7,7 @@ import { calculatePriceForListing, getVatLabelForListing } from '../utils/vatUti
 import { MapPin, Tag, Star, Building2, Calendar, ArrowRight, CheckCircle, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import DateRangeCalendar from './DateRangeCalendar';
 import BrandedLoader from './BrandedLoader';
+import StarRating from './StarRating';
 
 type Booking = {
   start_date: string;
@@ -211,6 +212,16 @@ export default function ListingDetail() {
                   <span className="text-2xl sm:text-3xl md:text-4xl font-bold text-teal-700">£{formatPrice(calculatePriceForListing(listing.daily_rate, listing.owner as any, vatPreference))}</span>
                   <span className="text-sm sm:text-base md:text-lg text-teal-600 font-medium">/day <span className="text-xs text-teal-500">{getVatLabelForListing(listing.owner as any, vatPreference)}</span></span>
                 </div>
+                {listing.average_item_rating && listing.average_item_rating > 0 && listing.total_item_ratings && listing.total_item_ratings > 0 && (
+                  <div className="mt-2 px-2 py-1 bg-white/60 rounded-md">
+                    <StarRating
+                      rating={listing.average_item_rating}
+                      totalRatings={listing.total_item_ratings}
+                      size="sm"
+                      subtle={true}
+                    />
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -231,20 +242,19 @@ export default function ListingDetail() {
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-base font-bold text-slate-900 truncate">
-                    {listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
-                  </h3>
-                  {listing.owner.average_vendor_rating && listing.owner.total_vendor_ratings ? (
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 flex-shrink-0" />
-                      <span className="font-semibold text-slate-900 text-xs">
-                        {listing.owner.average_vendor_rating.toFixed(1)}
-                      </span>
-                      <span className="text-xs text-slate-600">
-                        ({listing.owner.total_vendor_ratings} {listing.owner.total_vendor_ratings === 1 ? 'rating' : 'ratings'})
-                      </span>
-                    </div>
-                  ) : null}
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-bold text-slate-900 truncate">
+                      {listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
+                    </h3>
+                    {listing.owner.average_vendor_rating && listing.owner.total_vendor_ratings && listing.owner.total_vendor_ratings > 0 && (
+                      <StarRating
+                        rating={listing.owner.average_vendor_rating}
+                        totalRatings={listing.owner.total_vendor_ratings}
+                        size="sm"
+                        subtle={true}
+                      />
+                    )}
+                  </div>
                 </div>
               </div>
               <button
@@ -381,20 +391,19 @@ export default function ListingDetail() {
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-base font-bold text-slate-900 truncate">
-                    {listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
-                  </h3>
-                  {listing.owner.average_vendor_rating && listing.owner.total_vendor_ratings ? (
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 flex-shrink-0" />
-                      <span className="font-semibold text-slate-900 text-xs">
-                        {listing.owner.average_vendor_rating.toFixed(1)}
-                      </span>
-                      <span className="text-xs text-slate-600">
-                        ({listing.owner.total_vendor_ratings} {listing.owner.total_vendor_ratings === 1 ? 'rating' : 'ratings'})
-                      </span>
-                    </div>
-                  ) : null}
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-bold text-slate-900 truncate">
+                      {listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
+                    </h3>
+                    {listing.owner.average_vendor_rating && listing.owner.total_vendor_ratings && listing.owner.total_vendor_ratings > 0 && (
+                      <StarRating
+                        rating={listing.owner.average_vendor_rating}
+                        totalRatings={listing.owner.total_vendor_ratings}
+                        size="sm"
+                        subtle={true}
+                      />
+                    )}
+                  </div>
                 </div>
               </div>
               <button
