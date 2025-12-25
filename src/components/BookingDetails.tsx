@@ -621,7 +621,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
             {showChatButton && !noWrapper && (
               <button
                 onClick={handleChatClick}
-                className="hidden sm:flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-white text-blue-600 rounded-lg text-xs sm:text-sm font-medium hover:bg-blue-50 transition-colors"
+                className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-white text-blue-600 rounded-lg text-xs sm:text-sm font-medium hover:bg-blue-50 transition-colors"
               >
                 <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span className="hidden md:inline">{isChildAccount ? 'Chat with Client' : 'Chat'}</span>
@@ -631,7 +631,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
             {isCorporateAccount && isVendor && !isCompleted && !localBooking.assigned_to && !noWrapper && (
               <button
                 onClick={() => setShowAssignModal(true)}
-                className="hidden sm:flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-purple-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-purple-600 transition-colors"
+                className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-purple-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-purple-600 transition-colors"
               >
                 <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span className="hidden lg:inline">Assign to Team</span>
@@ -642,12 +642,13 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
               <button
                 onClick={handleMarkComplete}
                 disabled={completing}
-                className="hidden sm:flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-green-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-green-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {completing ? (
                   <>
                     <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                     <span className="hidden md:inline">Completing...</span>
+                    <span className="md:hidden">...</span>
                   </>
                 ) : (
                   <>
@@ -661,10 +662,11 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
             {showCancelBtn && !noWrapper && (
               <button
                 onClick={handleCancelClick}
-                className="hidden sm:flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-red-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-red-600 transition-colors"
+                className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-red-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-red-600 transition-colors"
               >
                 <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span className="hidden md:inline">Cancel</span>
+                <span className="md:hidden">Cancel</span>
               </button>
             )}
             <button
