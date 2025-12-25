@@ -160,7 +160,14 @@ export default function VendorProfile() {
       try {
         const { data: listingsData, error: listingsError } = await supabase
           .from('listings')
-          .select('id, title, daily_rate, city, country_code, images, average_item_rating, total_item_ratings, category')
+          .select(`
+            id, title, daily_rate, city, country_code, images, average_item_rating, total_item_ratings, category,
+            owner:profiles!listings_owner_id_fkey(
+              account_type,
+              is_vat_registered,
+              is_corporate_account
+            )
+          `)
           .eq('owner_id', vendorId)
           .eq('status', 'active')
           .order('created_at', { ascending: false })
@@ -369,16 +376,20 @@ export default function VendorProfile() {
                 <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 break-words mb-2" style={{ fontSize: 'clamp(1.25rem, 4vw, 1.875rem)' }}>{displayName}</h1>
 
                 <div className="flex flex-wrap items-center gap-4 mb-4">
-                  <div className="flex items-center gap-2 text-slate-600">
-                    <Calendar className="w-4 h-4" />
-                    <span className="text-sm">Member since {memberSince}</span>
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2 text-slate-600">
+                      <Calendar className="w-4 h-4" />
+                      <span className="text-sm">Member since {memberSince}</span>
+                    </div>
                     {vendor.average_vendor_rating != null && vendor.average_vendor_rating > 0 && vendor.total_vendor_ratings != null && vendor.total_vendor_ratings > 0 && (
-                      <StarRating
-                        rating={vendor.average_vendor_rating}
-                        totalRatings={vendor.total_vendor_ratings}
-                        size="sm"
-                        subtle={true}
-                      />
+                      <div>
+                        <StarRating
+                          rating={vendor.average_vendor_rating}
+                          totalRatings={vendor.total_vendor_ratings}
+                          size="sm"
+                          subtle={true}
+                        />
+                      </div>
                     )}
                   </div>
                 </div>
@@ -559,27 +570,27 @@ export default function VendorProfile() {
               <Star className="w-6 h-6 text-amber-500" />
               Ratings & Reviews ({reviews.length})
             </h2>
-            <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {reviews.map((review) => (
-                <div key={review.id} className="bg-white border border-slate-200 rounded-xl shadow-md p-6">
-                  <div className="flex items-start justify-between mb-3">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
+                <div key={review.id} className="bg-white border border-slate-200 rounded-xl shadow-md p-4">
+                  <div className="flex flex-col gap-2 mb-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
                         <StarRating rating={review.vendor_rating} />
                         <span className="font-semibold text-slate-900">
                           {review.vendor_rating.toFixed(1)}
                         </span>
                       </div>
-                      <p className="text-sm text-slate-600">
-                        by {review.renter?.full_name || 'Anonymous'}
-                      </p>
+                      <span className="text-xs text-slate-500">
+                        {new Date(review.created_at).toLocaleDateString('en-GB')}
+                      </span>
                     </div>
-                    <span className="text-xs text-slate-500">
-                      {new Date(review.created_at).toLocaleDateString('en-GB')}
-                    </span>
+                    <p className="text-sm font-medium text-slate-900">
+                      {review.renter?.full_name || 'Anonymous'}
+                    </p>
                   </div>
                   {review.vendor_review && (
-                    <p className="text-slate-700 italic">"{review.vendor_review}"</p>
+                    <p className="text-slate-700 text-sm italic line-clamp-3">"{review.vendor_review}"</p>
                   )}
                 </div>
               ))}
