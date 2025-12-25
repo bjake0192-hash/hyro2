@@ -356,7 +356,7 @@ export default function VendorProfile() {
                   <img
                     src={displayPhoto}
                     alt={displayName}
-                    className="w-24 h-24 rounded-full object-cover border-4 border-teal-200 shadow-lg" 
+                    className="w-24 h-24 rounded-full object-cover border-4 border-teal-200 shadow-lg"
                   />
                 ) : (
                   <div className="w-24 h-24 rounded-full bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center border-4 border-teal-200 shadow-lg">
@@ -382,14 +382,15 @@ export default function VendorProfile() {
                   <div className="flex items-center gap-2 text-slate-600">
                     <Calendar className="w-4 h-4" />
                     <span className="text-sm">Member since {memberSince}</span>
+                    {vendor.average_vendor_rating && vendor.total_vendor_ratings && vendor.total_vendor_ratings > 0 && (
+                      <StarRating
+                        rating={vendor.average_vendor_rating}
+                        totalRatings={vendor.total_vendor_ratings}
+                        size="sm"
+                        subtle={true}
+                      />
+                    )}
                   </div>
-                  {vendor.average_vendor_rating && vendor.total_vendor_ratings && vendor.total_vendor_ratings > 0 && (
-                    <div className="flex items-center gap-2 text-slate-600">
-                      <span className="text-sm">
-                        {vendor.total_vendor_ratings} {vendor.total_vendor_ratings === 1 ? 'review' : 'reviews'}
-                      </span>
-                    </div>
-                  )}
                 </div>
               </div>
             </div>
