@@ -82,7 +82,7 @@ export default function ListingCard({ listing, onClick }: ListingCardProps) {
             {listing.category}
           </span>
 
-          {listing.average_item_rating && listing.average_item_rating > 0 && listing.total_item_ratings && listing.total_item_ratings > 0 && (
+          {listing.average_item_rating != null && listing.average_item_rating > 0 && listing.total_item_ratings != null && listing.total_item_ratings > 0 && (
             <StarRating
               rating={listing.average_item_rating}
               totalRatings={listing.total_item_ratings}
