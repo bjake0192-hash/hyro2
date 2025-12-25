@@ -25,16 +25,16 @@ export default function StarRating({ rating, totalRatings, size = 'md', showNumb
   };
 
   const textSizes = {
-    sm: 'text-xs',
-    md: 'text-sm',
-    lg: 'text-base'
+    sm: 'text-sm',
+    md: 'text-base',
+    lg: 'text-lg'
   };
 
-  // Subtle format: "4.7* (6)"
+  // Subtle format: "4.7⭐ (6)" with larger, black, bold text
   if (subtle) {
     return (
-      <span className={`${textSizes[size]} text-slate-500`}>
-        {ratingNum.toFixed(1)}* ({totalRatingsNum})
+      <span className={`${textSizes[size]} font-bold text-slate-900`}>
+        {ratingNum.toFixed(1)}⭐ ({totalRatingsNum})
       </span>
     );
   }
