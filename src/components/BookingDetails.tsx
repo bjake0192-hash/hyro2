@@ -420,9 +420,13 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
     }
   };
 
-  const canRateVendor = isClient && isCompleted && !localBooking.vendor_rating;
-  const canRateClient = isVendor && isCompleted && !localBooking.client_rating;
-  const canRateItem = isClient && isCompleted && !localBooking.item_rating;
+  // Rating permissions:
+  // - Only client (not child account) can rate vendor and item
+  // - Only owner (not child account) can rate client
+  // - Child accounts cannot view or rate anyone
+  const canRateVendor = isClient && !isChildAccount && isCompleted && !localBooking.vendor_rating;
+  const canRateClient = isVendor && !isChildAccount && isCompleted && !localBooking.client_rating;
+  const canRateItem = isClient && !isChildAccount && isCompleted && !localBooking.item_rating;
 
   const handleOpenRating = (type: 'vendor' | 'client' | 'item') => {
     setRatingType(type);
@@ -1066,7 +1070,8 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
             </div>
           )}
 
-          {isCompleted && (canRateVendor || canRateClient || canRateItem || localBooking.vendor_rating || localBooking.client_rating || localBooking.item_rating) && (
+          {/* Ratings & Reviews - Only show for owner and client, not child accounts */}
+          {!isChildAccount && isCompleted && (canRateVendor || canRateClient || canRateItem || localBooking.vendor_rating || localBooking.client_rating || localBooking.item_rating) && (
             <div className="bg-gradient-to-br from-yellow-50 to-amber-50 rounded-xl border-2 border-yellow-200 p-4 sm:p-5 shadow-sm">
               <div className="flex items-center gap-2 mb-4 sm:mb-5">
                 <Star className="w-5 h-5 text-yellow-600 flex-shrink-0" />
@@ -1074,6 +1079,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
               </div>
 
               <div className="space-y-3 sm:space-y-4">
+                {/* Client can rate vendor and item */}
                 {isClient && (
                   <>
                     {canRateVendor ? (
@@ -1116,6 +1122,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                   </>
                 )}
 
+                {/* Owner (not child account) can rate client */}
                 {isVendor && (
                   <>
                     {canRateClient ? (
