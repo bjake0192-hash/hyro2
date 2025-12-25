@@ -123,34 +123,61 @@ export default function NotificationPanel({ onClose, onNavigateToBooking }: Noti
 
   const unreadCount = notifications.filter(n => !n.is_read).length;
 
+  const formatNotificationTime = (timestamp: string) => {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffInMs = now.getTime() - date.getTime();
+    const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
+    const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60));
+    const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
+
+    if (diffInMinutes < 1) return 'Just now';
+    if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
+    if (diffInHours < 24) return `${diffInHours}h ago`;
+    if (diffInDays < 7) return `${diffInDays}d ago`;
+    return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  };
+
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-30 z-50 flex justify-end">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex justify-end">
       <div className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col animate-slide-in-right">
-        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold">Notifications</h2>
-            {unreadCount > 0 && (
-              <p className="text-sm text-slate-300">{unreadCount} unread</p>
-            )}
+        {/* Mobile-optimized header */}
+        <div className="bg-gradient-to-r from-slate-900 to-slate-800 text-white px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between flex-shrink-0">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <button
+              onClick={onClose}
+              className="sm:hidden p-1.5 hover:bg-white/20 rounded-lg transition-colors flex-shrink-0"
+              aria-label="Close notifications"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg sm:text-xl font-bold">Notifications</h2>
+              {unreadCount > 0 && (
+                <p className="text-xs sm:text-sm text-slate-300">{unreadCount} unread</p>
+              )}
+            </div>
           </div>
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2">
             {unreadCount > 0 && (
               <button
                 onClick={markAllAsRead}
-                className="text-sm px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg transition-colors"
+                className="text-xs sm:text-sm px-2 sm:px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg transition-colors whitespace-nowrap"
               >
                 Mark all read
               </button>
             )}
             <button
               onClick={onClose}
-              className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
+              className="hidden sm:block p-2 hover:bg-slate-700 rounded-lg transition-colors"
+              aria-label="Close notifications"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
 
+        {/* Notifications list - mobile optimized */}
         <div className="flex-1 overflow-y-auto">
           {loading ? (
             <div className="flex items-center justify-center h-full">
@@ -158,42 +185,44 @@ export default function NotificationPanel({ onClose, onNavigateToBooking }: Noti
             </div>
           ) : notifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-center px-6">
-              <Bell className="w-16 h-16 text-slate-300 mb-4" />
-              <h3 className="text-lg font-semibold text-slate-900 mb-2">No notifications</h3>
-              <p className="text-slate-600">You're all caught up!</p>
+              <Bell className="w-12 h-12 sm:w-16 sm:h-16 text-slate-300 mb-4" />
+              <h3 className="text-base sm:text-lg font-semibold text-slate-900 mb-2">No notifications</h3>
+              <p className="text-sm text-slate-600">You're all caught up!</p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-200">
+            <div className="divide-y divide-slate-100">
               {notifications.map((notification) => (
                 <div
                   key={notification.id}
                   onClick={() => handleNotificationClick(notification)}
-                  className={`p-4 cursor-pointer transition-colors ${
+                  className={`p-3 sm:p-4 cursor-pointer transition-colors active:bg-slate-100 ${
                     notification.is_read
                       ? 'bg-white hover:bg-slate-50'
-                      : 'bg-blue-50 hover:bg-blue-100'
+                      : 'bg-blue-50/50 hover:bg-blue-50 border-l-4 border-l-blue-500'
                   }`}
                 >
-                  <div className="flex items-start space-x-3">
-                    <div className={`p-2 rounded-lg ${
-                      notification.is_read ? 'bg-slate-100' : 'bg-white'
+                  <div className="flex items-start gap-2 sm:gap-3">
+                    <div className={`p-1.5 sm:p-2 rounded-lg flex-shrink-0 ${
+                      notification.is_read ? 'bg-slate-100' : 'bg-white shadow-sm'
                     }`}>
                       {getIcon(notification.type)}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between mb-1">
-                        <h4 className="font-semibold text-slate-900 text-sm">
+                      <div className="flex items-start justify-between gap-2 mb-1">
+                        <h4 className={`font-semibold text-slate-900 text-sm sm:text-base ${
+                          !notification.is_read ? 'font-bold' : ''
+                        }`}>
                           {notification.title}
                         </h4>
                         {!notification.is_read && (
-                          <div className="w-2 h-2 bg-blue-600 rounded-full flex-shrink-0 ml-2 mt-1.5"></div>
+                          <div className="w-2 h-2 bg-blue-600 rounded-full flex-shrink-0 mt-1.5"></div>
                         )}
                       </div>
-                      <p className="text-sm text-slate-600 mb-2">
+                      <p className="text-sm text-slate-600 mb-1.5 sm:mb-2 line-clamp-2">
                         {notification.message}
                       </p>
                       <p className="text-xs text-slate-500">
-                        {new Date(notification.created_at).toLocaleString()}
+                        {formatNotificationTime(notification.created_at)}
                       </p>
                     </div>
                   </div>
