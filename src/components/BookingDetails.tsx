@@ -836,7 +836,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                     })()}
                   </p>
                   {/* Show client rating next to name for vendors only */}
-                  {isVendor && !isClient && localBooking.renter?.average_client_rating && localBooking.renter?.total_client_ratings && localBooking.renter.total_client_ratings > 0 && (
+                  {isVendor && !isClient && localBooking.renter?.average_client_rating != null && localBooking.renter.average_client_rating > 0 && localBooking.renter?.total_client_ratings != null && localBooking.renter.total_client_ratings > 0 && (
                     <StarRating
                       rating={localBooking.renter.average_client_rating}
                       totalRatings={localBooking.renter.total_client_ratings}
