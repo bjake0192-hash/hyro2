@@ -82,11 +82,14 @@ export default function ListingCard({ listing, onClick }: ListingCardProps) {
             {listing.category}
           </span>
 
-          <StarRating
-            rating={listing.average_item_rating || 0}
-            totalRatings={listing.total_item_ratings}
-            size="sm"
-          />
+          {listing.average_item_rating && listing.average_item_rating > 0 && listing.total_item_ratings && listing.total_item_ratings > 0 && (
+            <StarRating
+              rating={listing.average_item_rating}
+              totalRatings={listing.total_item_ratings}
+              size="sm"
+              subtle={true}
+            />
+          )}
         </div>
       </div>
     </button>
