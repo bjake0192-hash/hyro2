@@ -31,12 +31,34 @@ type MonthlyBookingsProps = {
 export default function MonthlyBookings({ bookings = [] }: MonthlyBookingsProps) {
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [showDetails, setShowDetails] = useState(false);
+  const [filter, setFilter] = useState<'all' | 'active' | 'completed'>('all');
 
   // Calculate stats
   const activeBookings = bookings.filter(
     (b) => b.status !== "completed" && b.status !== "cancelled"
   );
   const completedBookings = bookings.filter((b) => b.status === "completed");
+
+  // Filter bookings based on active filter
+  const filteredBookings = (() => {
+    if (filter === 'active') {
+      return activeBookings;
+    } else if (filter === 'completed') {
+      return completedBookings;
+    }
+    return bookings;
+  })();
+
+  // Handle filter toggle
+  const handleFilterClick = (filterType: 'active' | 'completed') => {
+    if (filter === filterType) {
+      // If clicking the same filter, reset to 'all'
+      setFilter('all');
+    } else {
+      // Otherwise, set the new filter
+      setFilter(filterType);
+    }
+  };
 
   // Helper to get client name
   const getClientName = (booking: Booking): string => {
@@ -110,34 +132,75 @@ export default function MonthlyBookings({ bookings = [] }: MonthlyBookingsProps)
   return (
     <>
       <div className="space-y-4">
-        {/* Summary Stats */}
+        {/* Summary Stats - Clickable filters on mobile */}
         <div className="grid grid-cols-2 gap-4">
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <button
+            onClick={() => handleFilterClick('active')}
+            className={`bg-blue-50 border-2 rounded-lg p-4 transition-all text-left ${
+              filter === 'active'
+                ? 'border-blue-500 shadow-md ring-2 ring-blue-200'
+                : 'border-blue-200 hover:border-blue-300 sm:border-blue-200'
+            }`}
+          >
             <div className="flex items-center gap-2 mb-1">
               <Package className="w-5 h-5 text-blue-600" />
               <div className="text-sm text-gray-600">Active / Not Completed</div>
             </div>
             <div className="text-2xl font-bold text-blue-900">{activeBookings.length}</div>
-          </div>
+            {filter === 'active' && (
+              <div className="text-xs text-blue-600 mt-1 font-medium">Filtered</div>
+            )}
+          </button>
 
-          <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+          <button
+            onClick={() => handleFilterClick('completed')}
+            className={`bg-green-50 border-2 rounded-lg p-4 transition-all text-left ${
+              filter === 'completed'
+                ? 'border-green-500 shadow-md ring-2 ring-green-200'
+                : 'border-green-200 hover:border-green-300 sm:border-green-200'
+            }`}
+          >
             <div className="flex items-center gap-2 mb-1">
               <Package className="w-5 h-5 text-green-600" />
               <div className="text-sm text-gray-600">Completed</div>
             </div>
             <div className="text-2xl font-bold text-green-900">{completedBookings.length}</div>
-          </div>
+            {filter === 'completed' && (
+              <div className="text-xs text-green-600 mt-1 font-medium">Filtered</div>
+            )}
+          </button>
         </div>
 
+        {/* Filter indicator */}
+        {filter !== 'all' && (
+          <div className="flex items-center justify-between bg-slate-100 rounded-lg p-3 border border-slate-200">
+            <span className="text-sm font-medium text-slate-700">
+              Showing {filter === 'active' ? 'active' : 'completed'} bookings only
+            </span>
+            <button
+              onClick={() => setFilter('all')}
+              className="text-xs text-blue-600 hover:text-blue-700 font-medium underline"
+            >
+              Show all
+            </button>
+          </div>
+        )}
+
         {/* Bookings List */}
-        {bookings.length === 0 ? (
+        {filteredBookings.length === 0 ? (
           <div className="text-center text-gray-500 py-10">
             <Package className="w-12 h-12 mx-auto mb-2 text-gray-400" />
-            <p>No bookings found for this month.</p>
+            <p>
+              {filter === 'all'
+                ? 'No bookings found for this month.'
+                : filter === 'active'
+                ? 'No active bookings found.'
+                : 'No completed bookings found.'}
+            </p>
           </div>
         ) : (
           <div className="space-y-3">
-            {bookings.map((booking) => (
+            {filteredBookings.map((booking) => (
               <div
                 key={booking.id}
                 onClick={() => handleBookingClick(booking)}
