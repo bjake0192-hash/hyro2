@@ -366,23 +366,13 @@ export default function VendorProfile() {
               </div>
 
               <div className="flex-1 min-w-0">
-                <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-3 mb-2">
-                  <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 break-words" style={{ fontSize: 'clamp(1.25rem, 4vw, 1.875rem)' }}>{displayName}</h1>
-                  {vendor.average_vendor_rating && vendor.total_vendor_ratings && vendor.total_vendor_ratings > 0 && (
-                    <div className="flex items-center gap-2 bg-amber-50 px-3 py-1.5 rounded-full border border-amber-200">
-                      <Star className="w-5 h-5 fill-amber-400 text-amber-400" />
-                      <span className="font-semibold text-slate-900">
-                        {vendor.average_vendor_rating.toFixed(1)}
-                      </span>
-                    </div>
-                  )}
-                </div>
+                <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 break-words mb-2" style={{ fontSize: 'clamp(1.25rem, 4vw, 1.875rem)' }}>{displayName}</h1>
 
                 <div className="flex flex-wrap items-center gap-4 mb-4">
                   <div className="flex items-center gap-2 text-slate-600">
                     <Calendar className="w-4 h-4" />
                     <span className="text-sm">Member since {memberSince}</span>
-                    {vendor.average_vendor_rating && vendor.total_vendor_ratings && vendor.total_vendor_ratings > 0 && (
+                    {vendor.average_vendor_rating != null && vendor.average_vendor_rating > 0 && vendor.total_vendor_ratings != null && vendor.total_vendor_ratings > 0 && (
                       <StarRating
                         rating={vendor.average_vendor_rating}
                         totalRatings={vendor.total_vendor_ratings}
