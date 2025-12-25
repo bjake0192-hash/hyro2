@@ -171,14 +171,10 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
 
   useEffect(() => {
     scrollToBottom();
-    markMessagesAsRead();
-  }, [messages, markMessagesAsRead]);
+  }, [messages]);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const markMessagesAsRead = useCallback(async () => {
+  // Mark messages as read when they change
+  useEffect(() => {
     if (!user) return;
     
     const unreadMessages = messages.filter(
@@ -195,23 +191,29 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
 
     // Update all unread messages at once
     const messageIds = unreadMessages.map(msg => msg.id);
-    const { error } = await supabase
+    supabase
       .from('messages')
       .update({ read: true })
-      .in('id', messageIds);
+      .in('id', messageIds)
+      .then(() => {
+        // Update state after successful update
+        setMessages((prev) =>
+          prev.map((msg) =>
+            messageIds.includes(msg.id) ? { ...msg, read: true } : msg
+          )
+        );
+      })
+      .catch((error) => {
+        console.error('Error marking messages as read:', error);
+        // If error, remove from processed set so we can retry
+        messageIds.forEach(id => processedMessageIdsRef.current.delete(id));
+      });
+  }, [messages, user]);
 
-    if (!error) {
-      // Update state after successful update
-      setMessages((prev) =>
-        prev.map((msg) =>
-          messageIds.includes(msg.id) ? { ...msg, read: true } : msg
-        )
-      );
-    } else {
-      // If error, remove from processed set so we can retry
-      messageIds.forEach(id => processedMessageIdsRef.current.delete(id));
-    }
-  }, [user, messages]);
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
 
   const fetchBookingInfo = async () => {
     try {
