@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
-import { Send, X } from 'lucide-react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Send, X, ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import BrandedLoader from './BrandedLoader';
 import { useAuth } from '../contexts/AuthContext';
@@ -30,13 +30,62 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
   const [sending, setSending] = useState(false);
   const [bookingInfo, setBookingInfo] = useState<{ listing_title?: string }>({});
   const [otherUserPhoto, setOtherUserPhoto] = useState<string | null>(null);
+  const [isOtherUserTyping, setIsOtherUserTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { user } = useAuth();
+
+  // Update typing status
+  const updateTypingStatus = useCallback(async (isTyping: boolean) => {
+    if (!user || !bookingId) return;
+    
+    try {
+      const { error } = await supabase
+        .from('typing_status')
+        .upsert({
+          booking_id: bookingId,
+          user_id: user.id,
+          is_typing: isTyping,
+          updated_at: new Date().toISOString(),
+        }, {
+          onConflict: 'booking_id,user_id'
+        });
+
+      if (error) {
+        // If table doesn't exist yet, silently fail
+        if (error.code !== '42P01') {
+          console.error('Error updating typing status:', error);
+        }
+      }
+    } catch (error) {
+      // Silently fail if typing_status table doesn't exist
+    }
+  }, [user, bookingId]);
+
+  // Handle typing indicator
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setNewMessage(e.target.value);
+    
+    // Clear existing timeout
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+    }
+    
+    // Set typing to true
+    updateTypingStatus(true);
+    
+    // Set typing to false after 2 seconds of no typing
+    typingTimeoutRef.current = setTimeout(() => {
+      updateTypingStatus(false);
+    }, 2000);
+  };
 
   useEffect(() => {
     fetchMessages();
     fetchBookingInfo();
-    const channel = supabase
+    
+    // Subscribe to messages
+    const messagesChannel = supabase
       .channel(`messages:${bookingId}`)
       .on(
         'postgres_changes',
@@ -58,10 +107,54 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
       )
       .subscribe();
 
+    // Subscribe to typing status
+    const typingChannel = supabase
+      .channel(`typing:${bookingId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'typing_status',
+          filter: `booking_id=eq.${bookingId}`,
+        },
+        (payload) => {
+          const typingData = payload.new as { user_id: string; is_typing: boolean };
+          if (typingData.user_id === otherUserId) {
+            setIsOtherUserTyping(typingData.is_typing);
+          }
+        }
+      )
+      .subscribe();
+
+    // Poll typing status (fallback if realtime doesn't work)
+    const typingInterval = setInterval(async () => {
+      try {
+        const { data } = await supabase
+          .from('typing_status')
+          .select('is_typing, user_id')
+          .eq('booking_id', bookingId)
+          .eq('user_id', otherUserId)
+          .single();
+        
+        if (data) {
+          setIsOtherUserTyping(data.is_typing);
+        }
+      } catch (error) {
+        // Silently fail if table doesn't exist
+      }
+    }, 1000);
+
     return () => {
-      supabase.removeChannel(channel);
+      supabase.removeChannel(messagesChannel);
+      supabase.removeChannel(typingChannel);
+      clearInterval(typingInterval);
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+      updateTypingStatus(false);
     };
-  }, [bookingId]);
+  }, [bookingId, otherUserId, updateTypingStatus]);
 
   useEffect(() => {
     scrollToBottom();
@@ -149,6 +242,13 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
 
     try {
       setSending(true);
+      
+      // Clear typing status
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+      updateTypingStatus(false);
+      
       const { data, error } = await supabase.from('messages').insert({
         booking_id: bookingId,
         sender_id: user.id,
@@ -184,93 +284,125 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100] p-4">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl flex flex-col h-[600px] max-h-[90vh]">
-        <div className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-6 py-4 rounded-t-xl flex items-center justify-between">
-          <div className="flex items-center gap-3">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-0 sm:p-4">
+      <div className="bg-white w-full h-full sm:h-[600px] sm:max-h-[90vh] sm:rounded-xl shadow-2xl flex flex-col sm:max-w-2xl">
+        {/* Mobile-optimized header */}
+        <div className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-4 sm:px-6 py-3 sm:py-4 sm:rounded-t-xl flex items-center justify-between flex-shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
+            <button
+              onClick={onClose}
+              className="sm:hidden p-1.5 hover:bg-white/20 rounded-lg transition-colors flex-shrink-0"
+              aria-label="Close chat"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
             {otherUserPhoto && (
               <img 
                 src={otherUserPhoto} 
                 alt={otherUserName} 
-                className="w-10 h-10 rounded-full object-cover border-2 border-white/30"
+                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover border-2 border-white/30 flex-shrink-0"
               />
             )}
-            <div>
-              <h3 className="text-lg font-semibold">{otherUserName}</h3>
-              <p className="text-sm text-blue-100">{listingTitle || bookingInfo.listing_title || 'Loading...'}</p>
-              <p className="text-xs text-blue-200">Booking #{bookingId.slice(0, 8)}</p>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-base sm:text-lg font-semibold truncate">{otherUserName}</h3>
+              <p className="text-xs sm:text-sm text-blue-100 truncate">{listingTitle || bookingInfo.listing_title || 'Loading...'}</p>
+              {isOtherUserTyping && (
+                <p className="text-xs text-blue-200 italic mt-0.5">typing...</p>
+              )}
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-white/20 rounded-lg transition-colors"
+            className="hidden sm:block p-2 hover:bg-white/20 rounded-lg transition-colors flex-shrink-0"
+            aria-label="Close chat"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-slate-50">
+        {/* Messages area - optimized for mobile */}
+        <div className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-3 sm:space-y-4 bg-slate-50">
           {loading ? (
             <>
               <BrandedLoader show={true} message="Loading messages..." />
               <div className="h-full" />
             </>
           ) : messages.length === 0 ? (
-            <div className="flex items-center justify-center h-full text-slate-500">
+            <div className="flex items-center justify-center h-full text-slate-500 text-sm sm:text-base px-4 text-center">
               No messages yet. Start the conversation!
             </div>
           ) : (
-            messages.map((message) => {
-              const isOwnMessage = message.sender_id === user?.id;
-              return (
-                <div
-                  key={message.id}
-                  className={`flex ${isOwnMessage ? 'justify-end' : 'justify-start'}`}
-                >
+            <>
+              {messages.map((message) => {
+                const isOwnMessage = message.sender_id === user?.id;
+                return (
                   <div
-                    className={`max-w-[70%] rounded-lg px-4 py-2 ${
-                      isOwnMessage
-                        ? 'bg-gradient-to-r from-blue-500 to-cyan-500 text-white'
-                        : 'bg-white text-slate-900 border border-slate-200'
-                    }`}
+                    key={message.id}
+                    className={`flex ${isOwnMessage ? 'justify-end' : 'justify-start'}`}
                   >
-                    <p className="text-sm break-words">{message.content}</p>
-                    <p
-                      className={`text-xs mt-1 ${
-                        isOwnMessage ? 'text-blue-100' : 'text-slate-500'
+                    <div
+                      className={`max-w-[85%] sm:max-w-[70%] rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 ${
+                        isOwnMessage
+                          ? 'bg-gradient-to-r from-blue-500 to-cyan-500 text-white'
+                          : 'bg-white text-slate-900 border border-slate-200 shadow-sm'
                       }`}
                     >
-                      {formatTime(message.created_at)}
-                    </p>
+                      <p className="text-sm sm:text-base break-words leading-relaxed">{message.content}</p>
+                      <p
+                        className={`text-xs mt-1 ${
+                          isOwnMessage ? 'text-blue-100' : 'text-slate-500'
+                        }`}
+                      >
+                        {formatTime(message.created_at)}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+              {/* Typing indicator */}
+              {isOtherUserTyping && (
+                <div className="flex justify-start">
+                  <div className="bg-white text-slate-900 border border-slate-200 rounded-2xl px-4 py-3 shadow-sm">
+                    <div className="flex items-center gap-1">
+                      <div className="flex gap-1">
+                        <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                        <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                        <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+                      </div>
+                      <span className="text-xs text-slate-500 ml-2">typing...</span>
+                    </div>
                   </div>
                 </div>
-              );
-            })
+              )}
+            </>
           )}
           <div ref={messagesEndRef} />
         </div>
 
-        <form onSubmit={handleSendMessage} className="p-4 bg-white border-t border-slate-200 rounded-b-xl">
+        {/* Input area - mobile optimized */}
+        <form onSubmit={handleSendMessage} className="p-3 sm:p-4 bg-white border-t border-slate-200 sm:rounded-b-xl flex-shrink-0">
           {bookingStatus === 'completed' ? (
-            <div className="text-center py-2 text-sm text-slate-500 bg-slate-50 rounded-lg border border-slate-200">
+            <div className="text-center py-2 text-xs sm:text-sm text-slate-500 bg-slate-50 rounded-lg border border-slate-200">
               This booking is completed. Chat is now read-only.
             </div>
           ) : (
-            <div className="flex items-center space-x-2">
+            <div className="flex items-end gap-2">
               <input
                 type="text"
                 value={newMessage}
-                onChange={(e) => setNewMessage(e.target.value)}
+                onChange={handleInputChange}
                 placeholder="Type your message..."
                 disabled={sending}
-                className="flex-1 px-4 py-3 border-2 border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-900 placeholder-slate-400 disabled:opacity-50"
+                className="flex-1 px-3 py-2.5 sm:px-4 sm:py-3 border-2 border-blue-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-900 placeholder-slate-400 disabled:opacity-50 text-sm sm:text-base"
+                autoFocus
               />
               <button
                 type="submit"
                 disabled={sending || !newMessage.trim()}
-                className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white p-3 rounded-lg font-semibold hover:from-blue-600 hover:to-cyan-600 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white p-2.5 sm:p-3 rounded-xl font-semibold hover:from-blue-600 hover:to-cyan-600 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+                aria-label="Send message"
               >
-                <Send className="w-5 h-5" />
+                <Send className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
           )}
