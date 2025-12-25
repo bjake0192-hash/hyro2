@@ -202,6 +202,18 @@ export default function Checkout() {
     return dailyRateDisplay * calculateDays();
   };
 
+  // --- Get base subtotal excl VAT (before discount) ---
+  const getBaseSubtotalExclVat = () => {
+    if (!listing) return 0;
+    return listing.daily_rate * calculateDays();
+  };
+
+  // --- Get discount amount applied to excl VAT ---
+  // Discounts are now always calculated on excl VAT amount, so return as-is
+  const getDiscountOnExclVat = () => {
+    return discountAmount;
+  };
+
   // --- Calculate VAT amount based on listing owner's VAT status ---
   const calculateTax = () => {
     if (!listing) return 0;
@@ -216,25 +228,38 @@ export default function Checkout() {
       return 0;
     }
     
-    if (vatPreference === 'excl') {
-      // If showing excl VAT, calculate VAT to add
-      const subtotalExclVat = calculateSubtotal();
-      return subtotalExclVat * TAX_RATE;
-    } else {
-      // If showing incl VAT, extract VAT from inclusive price
-      const totalAfterDiscount = listing.daily_rate * calculateDays() - discountAmount;
-      return totalAfterDiscount * (TAX_RATE / (1 + TAX_RATE));
-    }
+    // For VAT-registered vendors, the stored daily_rate is EXCLUDING VAT
+    // Calculate subtotal excl VAT after discount
+    const baseSubtotalExclVat = getBaseSubtotalExclVat();
+    const discountOnExclVat = getDiscountOnExclVat();
+    const subtotalExclVatAfterDiscount = Math.max(0, baseSubtotalExclVat - discountOnExclVat);
+    
+    // Calculate VAT on the discounted excl VAT amount
+    return subtotalExclVatAfterDiscount * TAX_RATE;
   };
 
   // --- Total calculation based on VAT preference ---
   const calculateTotal = () => {
+    if (!listing) return 0;
+    
+    // Base subtotal excl VAT
+    const baseSubtotalExclVat = getBaseSubtotalExclVat();
+    
+    // Get discount applied to excl VAT
+    const discountOnExclVat = getDiscountOnExclVat();
+    
+    // Subtotal excl VAT after discount
+    const subtotalExclVatAfterDiscount = Math.max(0, baseSubtotalExclVat - discountOnExclVat);
+    
+    // Calculate VAT on discounted amount
+    const taxAmount = calculateTax();
+    
     if (vatPreference === 'excl') {
-      // Excl VAT: subtotal + VAT - discount
-      return calculateSubtotal() + calculateTax() - discountAmount;
+      // Excl VAT: show discounted subtotal excl VAT + VAT
+      return subtotalExclVatAfterDiscount + taxAmount;
     } else {
-      // Incl VAT: subtotal - discount (VAT already included)
-      return calculateSubtotal() - discountAmount;
+      // Incl VAT: discounted subtotal excl VAT + VAT = subtotalExclVatAfterDiscount * 1.2
+      return subtotalExclVatAfterDiscount * (1 + TAX_RATE);
     }
   };
 
@@ -275,18 +300,20 @@ export default function Checkout() {
         return;
       }
 
-      // Check minimum spend requirement
-      const subtotal = calculateSubtotal();
-      if (codeData.min_order_value && subtotal < codeData.min_order_value) {
+      // Check minimum spend requirement (use excl VAT amount for consistency)
+      const baseSubtotalExclVat = getBaseSubtotalExclVat();
+      const subtotalDisplay = calculateSubtotal(); // For display/validation purposes
+      if (codeData.min_order_value && subtotalDisplay < codeData.min_order_value) {
         setDiscountError(`Minimum order value of £${codeData.min_order_value} required`);
         return;
       }
 
-      // Calculate discount
+      // Calculate discount - always apply to excl VAT amount
+      // This ensures VAT is calculated on the discounted amount
       const amount =
         codeData.discount_type === "percentage"
-          ? subtotal * (codeData.discount_value / 100)
-          : codeData.discount_value;
+          ? baseSubtotalExclVat * (codeData.discount_value / 100)
+          : codeData.discount_value; // Fixed amounts are treated as excl VAT
 
       setDiscountAmount(amount);
       setDiscountCodeId(codeData.id); // store UUID for booking
