@@ -215,11 +215,11 @@ export default function ListingDetail() {
                   </div>
                 </div>
                 {listing.average_item_rating != null && listing.average_item_rating > 0 && listing.total_item_ratings != null && listing.total_item_ratings > 0 && (
-                  <div className="mt-2">
+                  <div className="mt-3">
                     <StarRating
                       rating={listing.average_item_rating}
                       totalRatings={listing.total_item_ratings}
-                      size="sm"
+                      size="md"
                       subtle={true}
                     />
                   </div>
@@ -244,19 +244,20 @@ export default function ListingDetail() {
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-base font-bold text-slate-900 truncate">
-                      {listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
-                    </h3>
-                    {listing.owner.average_vendor_rating != null && listing.owner.average_vendor_rating > 0 && listing.owner.total_vendor_ratings != null && listing.owner.total_vendor_ratings > 0 && (
+                  <h3 className="text-base font-bold text-slate-900 truncate mb-1">
+                    {listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
+                  </h3>
+                  {listing.owner.average_vendor_rating != null && listing.owner.average_vendor_rating > 0 && listing.owner.total_vendor_ratings != null && listing.owner.total_vendor_ratings > 0 && (
+                    <div>
                       <StarRating
                         rating={listing.owner.average_vendor_rating}
                         totalRatings={listing.owner.total_vendor_ratings}
                         size="sm"
                         subtle={true}
+                        bold={false}
                       />
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
               </div>
               <button
@@ -393,19 +394,20 @@ export default function ListingDetail() {
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-base font-bold text-slate-900 truncate">
-                      {listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
-                    </h3>
-                    {listing.owner.average_vendor_rating != null && listing.owner.average_vendor_rating > 0 && listing.owner.total_vendor_ratings != null && listing.owner.total_vendor_ratings > 0 && (
+                  <h3 className="text-base font-bold text-slate-900 truncate mb-1">
+                    {listing.owner.company_name || listing.owner.business_name || listing.owner.full_name || 'Vendor'}
+                  </h3>
+                  {listing.owner.average_vendor_rating != null && listing.owner.average_vendor_rating > 0 && listing.owner.total_vendor_ratings != null && listing.owner.total_vendor_ratings > 0 && (
+                    <div>
                       <StarRating
                         rating={listing.owner.average_vendor_rating}
                         totalRatings={listing.owner.total_vendor_ratings}
                         size="sm"
                         subtle={true}
+                        bold={false}
                       />
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
               </div>
               <button
