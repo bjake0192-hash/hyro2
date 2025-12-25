@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Send, X, ArrowLeft } from 'lucide-react';
+import { Send, X, ArrowLeft, Check, CheckCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import BrandedLoader from './BrandedLoader';
 import { useAuth } from '../contexts/AuthContext';
@@ -11,6 +11,7 @@ type Message = {
   receiver_id: string;
   content: string;
   read: boolean;
+  delivered: boolean;
   created_at: string;
 };
 
@@ -33,6 +34,7 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
   const [isOtherUserTyping, setIsOtherUserTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const processedMessageIdsRef = useRef<Set<string>>(new Set());
   const { user } = useAuth();
 
   // Update typing status
@@ -90,19 +92,30 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
       .on(
         'postgres_changes',
         {
-          event: 'INSERT',
+          event: '*',
           schema: 'public',
           table: 'messages',
           filter: `booking_id=eq.${bookingId}`,
         },
         (payload) => {
-          setMessages((prev) => {
-            // Check if message already exists to prevent duplicates
-            const newMessage = payload.new as Message;
-            const exists = prev.some(msg => msg.id === newMessage.id);
-            if (exists) return prev;
-            return [...prev, newMessage];
-          });
+          if (payload.eventType === 'INSERT') {
+            setMessages((prev) => {
+              // Check if message already exists to prevent duplicates
+              const newMessage = payload.new as Message;
+              const exists = prev.some(msg => msg.id === newMessage.id);
+              if (exists) return prev;
+              return [...prev, newMessage];
+            });
+          } else if (payload.eventType === 'UPDATE') {
+            // Update message when read/delivered status changes
+            setMessages((prev) =>
+              prev.map((msg) =>
+                msg.id === (payload.new as Message).id
+                  ? { ...msg, ...(payload.new as Partial<Message>) }
+                  : msg
+              )
+            );
+          }
         }
       )
       .subscribe();
@@ -159,25 +172,46 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
   useEffect(() => {
     scrollToBottom();
     markMessagesAsRead();
-  }, [messages]);
+  }, [messages, markMessagesAsRead]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const markMessagesAsRead = async () => {
+  const markMessagesAsRead = useCallback(async () => {
     if (!user) return;
+    
     const unreadMessages = messages.filter(
-      (msg) => msg.receiver_id === user.id && !msg.read
+      (msg) => 
+        msg.receiver_id === user.id && 
+        !msg.read && 
+        !processedMessageIdsRef.current.has(msg.id)
     );
 
-    for (const msg of unreadMessages) {
-      await supabase
-        .from('messages')
-        .update({ read: true })
-        .eq('id', msg.id);
+    if (unreadMessages.length === 0) return;
+
+    // Mark these messages as being processed
+    unreadMessages.forEach(msg => processedMessageIdsRef.current.add(msg.id));
+
+    // Update all unread messages at once
+    const messageIds = unreadMessages.map(msg => msg.id);
+    const { error } = await supabase
+      .from('messages')
+      .update({ read: true })
+      .in('id', messageIds);
+
+    if (!error) {
+      // Update state after successful update
+      setMessages((prev) =>
+        prev.map((msg) =>
+          messageIds.includes(msg.id) ? { ...msg, read: true } : msg
+        )
+      );
+    } else {
+      // If error, remove from processed set so we can retry
+      messageIds.forEach(id => processedMessageIdsRef.current.delete(id));
     }
-  };
+  }, [user, messages]);
 
   const fetchBookingInfo = async () => {
     try {
@@ -255,6 +289,7 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
         receiver_id: otherUserId,
         content: newMessage.trim(),
         read: false,
+        delivered: true, // Messages are delivered immediately when inserted
       }).select();
 
       if (error) throw error;
@@ -286,8 +321,8 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-0 sm:p-4">
       <div className="bg-white w-full h-full sm:h-[600px] sm:max-h-[90vh] sm:rounded-xl shadow-2xl flex flex-col sm:max-w-2xl">
-        {/* Mobile-optimized header */}
-        <div className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-4 sm:px-6 py-3 sm:py-4 sm:rounded-t-xl flex items-center justify-between flex-shrink-0">
+        {/* Mobile-optimized header - fixed on mobile */}
+        <div className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-4 sm:px-6 py-3 sm:py-4 sm:rounded-t-xl flex items-center justify-between flex-shrink-0 sticky top-0 z-10 sm:relative sm:z-auto">
           <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
             <button
               onClick={onClose}
@@ -321,7 +356,7 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
         </div>
 
         {/* Messages area - optimized for mobile */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-3 sm:space-y-4 bg-slate-50">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-3 sm:space-y-4 bg-slate-50 min-h-0">
           {loading ? (
             <>
               <BrandedLoader show={true} message="Loading messages..." />
@@ -348,13 +383,24 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
                       }`}
                     >
                       <p className="text-sm sm:text-base break-words leading-relaxed">{message.content}</p>
-                      <p
-                        className={`text-xs mt-1 ${
-                          isOwnMessage ? 'text-blue-100' : 'text-slate-500'
-                        }`}
-                      >
-                        {formatTime(message.created_at)}
-                      </p>
+                      <div className={`flex items-center justify-end gap-1.5 mt-1 ${
+                        isOwnMessage ? 'text-blue-100' : 'text-slate-500'
+                      }`}>
+                        <p className="text-xs">
+                          {formatTime(message.created_at)}
+                        </p>
+                        {isOwnMessage && (
+                          <div className="flex items-center">
+                            {message.read ? (
+                              <CheckCheck className="w-3.5 h-3.5 text-blue-100" />
+                            ) : message.delivered ? (
+                              <Check className="w-3.5 h-3.5 text-blue-100" />
+                            ) : (
+                              <Check className="w-3.5 h-3.5 text-blue-100/50" />
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
