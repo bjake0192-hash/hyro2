@@ -24,6 +24,7 @@ import SignUpPage from "./components/auth/SignUpPage";
 import ForgotPasswordPage from "./components/auth/ForgotPasswordPage";
 import ResetPasswordPage from "./components/auth/ResetPasswordPage";
 import VerifyEmailPage from "./components/auth/VerifyEmailPage";
+import EmailConfirmedPage from "./components/auth/EmailConfirmedPage";
 
 // Marketplace
 import MyListings from "./components/MyListings";
@@ -179,6 +180,7 @@ export const router = createBrowserRouter([
       { path: "forgot-password", element: <AuthLayout><ForgotPasswordPage /></AuthLayout> },
       { path: "reset-password", element: <AuthLayout><ResetPasswordPage /></AuthLayout> },
       { path: "verify-email", element: <AuthLayout><VerifyEmailPage /></AuthLayout> },
+      { path: "email-confirmed", element: <EmailConfirmedPage /> },
 
       // Marketplace Public
       { path: "search", element: <SearchResults /> },
