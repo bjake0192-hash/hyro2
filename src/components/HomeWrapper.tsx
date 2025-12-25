@@ -12,6 +12,7 @@ import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
 import { useVat } from "../contexts/VatContext";
 import { calculatePriceForListing, getVatLabelForListing } from "../utils/vatUtils";
+import StarRating from "./StarRating";
 
 import HowItWorksStep from "./HowItWorksStep";
 
@@ -693,13 +694,13 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
                   <span className="inline-block px-2.5 py-1 bg-slate-100 text-slate-700 text-xs font-medium rounded-full capitalize">
                     {item.category || item.category_name || 'Equipment'}
                   </span>
-                  {item.average_item_rating > 0 && (
-                    <div className="flex items-center gap-1">
-                      <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                      <span className="text-sm font-semibold text-slate-700">
-                        {item.average_item_rating.toFixed(1)}
-                      </span>
-                    </div>
+                  {item.average_item_rating != null && item.average_item_rating > 0 && item.total_item_ratings != null && item.total_item_ratings > 0 && (
+                    <StarRating
+                      rating={item.average_item_rating}
+                      totalRatings={item.total_item_ratings}
+                      size="sm"
+                      subtle={true}
+                    />
                   )}
                 </div>
               </div>
@@ -802,13 +803,23 @@ function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps
               </div>
               <div className="p-4 flex flex-col flex-1">
                 <div className="font-bold text-base text-slate-900 line-clamp-2 mb-1 leading-tight">{item.title}</div>
-                <div className="text-xs text-slate-500 truncate mt-auto">
+                <div className="text-xs text-slate-500 truncate mb-2">
                   {item.location || "United Kingdom"}
                 </div>
-                <div className="text-base font-bold mt-2 bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent hidden">
-                  £{Number(item.daily_rate || 0).toFixed(0)} <span className="text-xs text-slate-500 font-normal">/day incl. VAT</span>
+                <div className="flex items-center justify-between mt-auto">
+                  <span className="inline-block px-2.5 py-1 bg-slate-100 text-slate-700 text-xs font-medium rounded-full capitalize">
+                    {item.category || 'Equipment'}
+                  </span>
+                  {item.average_item_rating != null && item.average_item_rating > 0 && item.total_item_ratings != null && item.total_item_ratings > 0 && (
+                    <StarRating
+                      rating={item.average_item_rating}
+                      totalRatings={item.total_item_ratings}
+                      size="sm"
+                      subtle={true}
+                    />
+                  )}
+                </div>
               </div>
-            </div>
       </div>
           </div>
           ))}
