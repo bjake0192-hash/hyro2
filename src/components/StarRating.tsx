@@ -9,7 +9,8 @@ type StarRatingProps = {
 };
 
 export default function StarRating({ rating, totalRatings, size = 'md', showNumber = true, subtle = false }: StarRatingProps) {
-  if (rating === 0 || !rating) {
+  // Don't show if rating is 0, null, undefined, or if totalRatings is 0 or undefined
+  if (!rating || rating === 0 || !totalRatings || totalRatings === 0) {
     return null;
   }
 
@@ -29,7 +30,7 @@ export default function StarRating({ rating, totalRatings, size = 'md', showNumb
   if (subtle) {
     return (
       <span className={`${textSizes[size]} text-slate-500`}>
-        {rating.toFixed(1)}*{totalRatings !== undefined && totalRatings > 0 ? ` (${totalRatings})` : ''}
+        {rating.toFixed(1)}* ({totalRatings})
       </span>
     );
   }
