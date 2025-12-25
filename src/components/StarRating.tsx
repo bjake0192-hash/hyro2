@@ -6,9 +6,10 @@ type StarRatingProps = {
   size?: 'sm' | 'md' | 'lg';
   showNumber?: boolean;
   subtle?: boolean; // New prop for subtle styling
+  bold?: boolean; // Control bold styling for subtle mode
 };
 
-export default function StarRating({ rating, totalRatings, size = 'md', showNumber = true, subtle = false }: StarRatingProps) {
+export default function StarRating({ rating, totalRatings, size = 'md', showNumber = true, subtle = false, bold = true }: StarRatingProps) {
   // Convert to numbers if they're strings (from database)
   const ratingNum = typeof rating === 'string' ? parseFloat(rating) : rating;
   const totalRatingsNum = typeof totalRatings === 'string' ? parseInt(totalRatings, 10) : totalRatings;
@@ -30,10 +31,10 @@ export default function StarRating({ rating, totalRatings, size = 'md', showNumb
     lg: 'text-lg'
   };
 
-  // Subtle format: "4.7⭐ (6)" with larger, black, bold text
+  // Subtle format: "4.7⭐ (6)" with larger, black text (bold by default)
   if (subtle) {
     return (
-      <span className={`${textSizes[size]} font-bold text-slate-900`}>
+      <span className={`${textSizes[size]} ${bold ? 'font-bold' : 'font-normal'} text-slate-900`}>
         {ratingNum.toFixed(1)}⭐ ({totalRatingsNum})
       </span>
     );
