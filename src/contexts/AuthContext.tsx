@@ -215,8 +215,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         password,
         options: { 
           data: metadata,
-          // Use hash-based redirect to ensure it opens in same tab
-          emailRedirectTo: `${window.location.origin}/verify-email#confirmed=true`
+          // Redirect to email confirmed page after clicking confirmation link
+          emailRedirectTo: `${window.location.origin}/email-confirmed`
         },
       });
 
