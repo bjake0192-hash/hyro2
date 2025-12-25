@@ -396,7 +396,7 @@ export default function CorporateDashboard(): JSX.Element {
       tabIndex={0}
       onClick={onClick}
       onKeyDown={(e) => e.key === "Enter" && onClick()}
-      className="rounded-xl p-2 md:p-3 lg:p-4 bg-white shadow-sm border border-slate-200 cursor-pointer flex flex-col justify-between hover:shadow-lg transition-all h-full min-h-0"
+      className="rounded-xl p-3 md:p-3 lg:p-4 bg-white shadow-sm border border-slate-200 cursor-pointer flex flex-col justify-between hover:shadow-lg transition-all h-full min-h-0 aspect-square md:aspect-auto"
     >
       <div className="flex flex-col items-center justify-center flex-shrink-0">
         <div className="mb-1 flex-shrink-0">{icon}</div>
@@ -514,7 +514,7 @@ export default function CorporateDashboard(): JSX.Element {
       )}
 
       {/* MOBILE CARDS */}
-      <div className="block md:hidden mb-4 space-y-2">
+      <div className="block md:hidden mb-4 grid grid-cols-2 gap-3">
         <MetricCard
           icon={<DollarSign className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-emerald-500" />}
           label="Total Income"
