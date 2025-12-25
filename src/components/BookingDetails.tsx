@@ -818,22 +818,33 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
             <div className="space-y-2">
               <div>
                 <p className="text-xs text-slate-600">Name</p>
-                <p className="text-sm font-medium text-slate-900">
-                  {(() => {
-                    // For manual bookings viewed by vendor, ALWAYS show customer_name, never renter
-                    if (isManualBooking && isVendor) {
-                      const customerName = localBooking.customer_name;
-                      console.log('Manual booking name check:', { customerName, isManualBooking, isVendor });
-                      return customerName || 'Customer name not provided';
-                    }
-                    // For clients, show vendor info
-                    if (isClient) {
-                      return localBooking.owner?.company_name || localBooking.owner?.full_name || 'N/A';
-                    }
-                    // For regular bookings, show customer_name or renter name
-                    return localBooking.customer_name || localBooking.renter?.full_name || 'N/A';
-                  })()}
-                </p>
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-medium text-slate-900">
+                    {(() => {
+                      // For manual bookings viewed by vendor, ALWAYS show customer_name, never renter
+                      if (isManualBooking && isVendor) {
+                        const customerName = localBooking.customer_name;
+                        console.log('Manual booking name check:', { customerName, isManualBooking, isVendor });
+                        return customerName || 'Customer name not provided';
+                      }
+                      // For clients, show vendor info
+                      if (isClient) {
+                        return localBooking.owner?.company_name || localBooking.owner?.full_name || 'N/A';
+                      }
+                      // For regular bookings, show customer_name or renter name
+                      return localBooking.customer_name || localBooking.renter?.full_name || 'N/A';
+                    })()}
+                  </p>
+                  {/* Show client rating next to name for vendors only */}
+                  {isVendor && !isClient && localBooking.renter?.average_client_rating && localBooking.renter?.total_client_ratings && localBooking.renter.total_client_ratings > 0 && (
+                    <StarRating
+                      rating={localBooking.renter.average_client_rating}
+                      totalRatings={localBooking.renter.total_client_ratings}
+                      size="sm"
+                      subtle={true}
+                    />
+                  )}
+                </div>
               </div>
               {isClient ? (
                 <>
