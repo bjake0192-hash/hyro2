@@ -5,9 +5,10 @@ type StarRatingProps = {
   totalRatings?: number;
   size?: 'sm' | 'md' | 'lg';
   showNumber?: boolean;
+  subtle?: boolean; // New prop for subtle styling
 };
 
-export default function StarRating({ rating, totalRatings, size = 'md', showNumber = true }: StarRatingProps) {
+export default function StarRating({ rating, totalRatings, size = 'md', showNumber = true, subtle = false }: StarRatingProps) {
   if (rating === 0 || !rating) {
     return null;
   }
@@ -23,6 +24,15 @@ export default function StarRating({ rating, totalRatings, size = 'md', showNumb
     md: 'text-sm',
     lg: 'text-base'
   };
+
+  // Subtle format: "4.7* (6)"
+  if (subtle) {
+    return (
+      <span className={`${textSizes[size]} text-slate-500`}>
+        {rating.toFixed(1)}*{totalRatings !== undefined && totalRatings > 0 ? ` (${totalRatings})` : ''}
+      </span>
+    );
+  }
 
   return (
     <div className="flex items-center space-x-1">
