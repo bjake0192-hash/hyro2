@@ -26,12 +26,12 @@ export function isOwnerVatRegistered(owner?: OwnerProfile | null): boolean {
 
 /**
  * Calculate price based on owner VAT status and user preference
- * @param priceInclVat - The stored price (VAT-inclusive for VAT registered owners)
+ * @param priceExclVat - The stored price (EXCLUDING VAT for VAT registered owners)
  * @param owner - The listing owner's profile
  * @param vatPreference - User's VAT preference ('incl' or 'excl')
  */
 export function calculatePriceForListing(
-  priceInclVat: number,
+  priceExclVat: number,
   owner?: OwnerProfile | null,
   vatPreference: 'incl' | 'excl' = 'incl'
 ): number {
@@ -39,24 +39,26 @@ export function calculatePriceForListing(
   
   // If owner is not VAT registered, always return price as-is (no VAT)
   if (!ownerIsVatRegistered) {
-    return priceInclVat;
+    return priceExclVat;
   }
   
-  // For VAT registered owners, apply user preference
+  // For VAT registered owners, the stored price is EXCLUDING VAT
   if (vatPreference === 'excl') {
-    // Extract VAT from inclusive price
-    return priceInclVat / (1 + VAT_RATE);
+    // User wants to see excl VAT, return as-is
+    return priceExclVat;
   }
   
-  // Return inclusive price
-  return priceInclVat;
+  // User wants to see incl VAT, add VAT to the excl VAT price
+  return priceExclVat * (1 + VAT_RATE);
 }
 
 /**
- * Get VAT amount for a given inclusive price
+ * Get VAT amount for a given price
+ * @param priceExclVat - The stored price (EXCLUDING VAT for VAT registered owners)
+ * @param owner - The listing owner's profile
  */
 export function getVatAmountForListing(
-  priceInclVat: number,
+  priceExclVat: number,
   owner?: OwnerProfile | null
 ): number {
   const ownerIsVatRegistered = isOwnerVatRegistered(owner);
@@ -66,7 +68,8 @@ export function getVatAmountForListing(
     return 0;
   }
   
-  return priceInclVat * (VAT_RATE / (1 + VAT_RATE));
+  // For VAT registered owners, stored price is excl VAT, so VAT = price * VAT_RATE
+  return priceExclVat * VAT_RATE;
 }
 
 /**
