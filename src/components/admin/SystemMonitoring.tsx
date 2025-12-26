@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Activity, AlertCircle, TrendingUp, Server, Users, Clock, Database, Zap } from 'lucide-react';
+import { Activity, AlertCircle, TrendingUp, Server, Users, Clock, Database, Zap, X, Circle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
 interface SystemMetrics {
@@ -13,10 +13,88 @@ interface SystemMetrics {
   avgResponseTime: number;
 }
 
+interface ActiveUser {
+  id: string;
+  email: string;
+  full_name: string | null;
+  business_name: string | null;
+  account_type: string;
+  last_activity: string;
+  is_online: boolean;
+}
+
 export default function SystemMonitoring() {
   const [metrics, setMetrics] = useState<SystemMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [healthStatus, setHealthStatus] = useState<'healthy' | 'warning' | 'critical'>('healthy');
+  const [showActiveUsersModal, setShowActiveUsersModal] = useState(false);
+  const [activeUsersList, setActiveUsersList] = useState<ActiveUser[]>([]);
+  const [loadingActiveUsers, setLoadingActiveUsers] = useState(false);
+
+  const fetchActiveUsers = async () => {
+    setLoadingActiveUsers(true);
+    try {
+      const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+
+      // Fetch users with activity in last 24 hours
+      const { data: activityData, error: activityError } = await supabase
+        .from('user_activity_logs')
+        .select('user_id, created_at')
+        .eq('activity_type', 'login')
+        .gte('created_at', twentyFourHoursAgo)
+        .order('created_at', { ascending: false });
+
+      if (activityError) throw activityError;
+
+      // Get unique user IDs
+      const activeUserIds = [...new Set(activityData?.map(a => a.user_id) || [])];
+
+      if (activeUserIds.length === 0) {
+        setActiveUsersList([]);
+        setLoadingActiveUsers(false);
+        return;
+      }
+
+      // Fetch user profiles
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('profiles')
+        .select('id, email, full_name, business_name, account_type')
+        .in('id', activeUserIds);
+
+      if (profilesError) throw profilesError;
+
+      // Map users with their last activity time and online status
+      const usersWithActivity: ActiveUser[] = (profilesData || []).map(profile => {
+        const userActivities = activityData?.filter(a => a.user_id === profile.id) || [];
+        const lastActivity = userActivities[0]?.created_at || '';
+        const isOnline = lastActivity >= fiveMinutesAgo;
+
+        return {
+          id: profile.id,
+          email: profile.email,
+          full_name: profile.full_name,
+          business_name: profile.business_name,
+          account_type: profile.account_type,
+          last_activity: lastActivity,
+          is_online: isOnline
+        };
+      });
+
+      // Sort: online users first, then by last activity
+      usersWithActivity.sort((a, b) => {
+        if (a.is_online !== b.is_online) return a.is_online ? -1 : 1;
+        return new Date(b.last_activity).getTime() - new Date(a.last_activity).getTime();
+      });
+
+      setActiveUsersList(usersWithActivity);
+    } catch (error) {
+      console.error('Error fetching active users:', error);
+      setActiveUsersList([]);
+    } finally {
+      setLoadingActiveUsers(false);
+    }
+  };
 
   useEffect(() => {
     fetchMetrics();
@@ -175,6 +253,11 @@ export default function SystemMonitoring() {
           value={metrics?.activeUsers || 0}
           subtitle={`of ${metrics?.totalUsers || 0} total`}
           color="blue"
+          onClick={() => {
+            setShowActiveUsersModal(true);
+            fetchActiveUsers();
+          }}
+          clickable
         />
         <MetricCard
           icon={<Activity className="w-6 h-6" />}
@@ -245,6 +328,83 @@ export default function SystemMonitoring() {
           </div>
         </div>
       </div>
+
+      {/* Active Users Modal */}
+      {showActiveUsersModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] flex flex-col">
+            <div className="flex items-center justify-between p-6 border-b border-slate-200">
+              <h2 className="text-2xl font-bold text-slate-900">Active Users</h2>
+              <button
+                onClick={() => setShowActiveUsersModal(false)}
+                className="text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-6">
+              {loadingActiveUsers ? (
+                <div className="text-center py-12">
+                  <p className="text-slate-600">Loading active users...</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="mb-6">
+                    <h3 className="text-lg font-semibold text-slate-900 mb-2">Currently Online</h3>
+                    <div className="space-y-2">
+                      {activeUsersList.filter(u => u.is_online).length > 0 ? (
+                        activeUsersList.filter(u => u.is_online).map(user => (
+                          <div key={user.id} className="bg-green-50 border border-green-200 rounded-lg p-4 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <Circle className="w-3 h-3 text-green-600 fill-green-600" />
+                              <div>
+                                <p className="font-medium text-slate-900">{user.full_name || user.business_name || 'No Name'}</p>
+                                <p className="text-sm text-slate-600">{user.email}</p>
+                                <p className="text-xs text-slate-500">{user.account_type}</p>
+                              </div>
+                            </div>
+                            <span className="text-xs text-green-600 font-medium">Online</span>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-slate-500 text-sm">No users currently online</p>
+                      )}
+                    </div>
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-slate-900 mb-2">Active in Last 24 Hours</h3>
+                    <div className="space-y-2">
+                      {activeUsersList.length > 0 ? (
+                        activeUsersList.map(user => (
+                          <div key={user.id} className="bg-white border border-slate-200 rounded-lg p-4 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              {user.is_online ? (
+                                <Circle className="w-3 h-3 text-green-600 fill-green-600" />
+                              ) : (
+                                <Circle className="w-3 h-3 text-slate-400" />
+                              )}
+                              <div>
+                                <p className="font-medium text-slate-900">{user.full_name || user.business_name || 'No Name'}</p>
+                                <p className="text-sm text-slate-600">{user.email}</p>
+                                <p className="text-xs text-slate-500">{user.account_type} • Last active: {new Date(user.last_activity).toLocaleString()}</p>
+                              </div>
+                            </div>
+                            {user.is_online && (
+                              <span className="text-xs text-green-600 font-medium">Online</span>
+                            )}
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-slate-500 text-sm">No active users in the last 24 hours</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -255,9 +415,11 @@ interface MetricCardProps {
   value: string | number;
   subtitle?: string;
   color: 'blue' | 'green' | 'purple' | 'red' | 'yellow';
+  onClick?: () => void;
+  clickable?: boolean;
 }
 
-function MetricCard({ icon, title, value, subtitle, color }: MetricCardProps) {
+function MetricCard({ icon, title, value, subtitle, color, onClick, clickable }: MetricCardProps) {
   const colorClasses = {
     blue: 'bg-blue-50 text-blue-600',
     green: 'bg-green-50 text-green-600',
@@ -267,7 +429,10 @@ function MetricCard({ icon, title, value, subtitle, color }: MetricCardProps) {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-sm p-6">
+    <div 
+      className={`bg-white rounded-lg shadow-sm p-6 ${clickable ? 'cursor-pointer hover:shadow-md transition-shadow' : ''}`}
+      onClick={clickable ? onClick : undefined}
+    >
       <div className={`w-12 h-12 rounded-lg ${colorClasses[color]} flex items-center justify-center mb-4`}>
         {icon}
       </div>
