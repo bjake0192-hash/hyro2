@@ -64,7 +64,7 @@ export default function EmailConfirmedPage() {
     };
     
     handleEmailConfirmation();
-  }, [navigate, refreshProfile]);
+  }, [navigate, refreshProfile, user]);
 
   // Check welcome email status and trigger if needed
   useEffect(() => {
