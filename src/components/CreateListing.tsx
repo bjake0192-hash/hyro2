@@ -2261,17 +2261,32 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                       return;
                     }
                     
-                    if (!canProceedToStep(currentStep)) {
-                      return;
+                    // For step 8, check ref value directly to avoid React state timing issues
+                    const commissionCheck = currentStep === 8 
+                      ? commissionAcceptedRef.current 
+                      : commissionAccepted;
+                    
+                    // Validate step (for step 8, skip canProceedToStep and check commission directly)
+                    if (currentStep === 8) {
+                      if (!commissionCheck) {
+                        console.log('[Step 8 Mobile] Blocked: commission not accepted', { commissionCheck });
+                        setValidationErrors(prev => ({ ...prev, [currentStep]: 'You must accept the commission terms to create the listing' }));
+                        return;
+                      }
+                      console.log('[Step 8 Mobile] Commission check passed, proceeding to submit');
+                    } else {
+                      if (!canProceedToStep(currentStep)) {
+                        console.log('[Step 8 Mobile] Blocked: canProceedToStep returned false');
+                        return;
+                      }
                     }
-                    if (!commissionAccepted) {
-                      setValidationErrors(prev => ({ ...prev, [currentStep]: 'You must accept the commission terms to create the listing' }));
-                      return;
-                    }
+                    
+                    console.log('[Step 8 Mobile] Calling handleSubmit...');
                     
                     // Call handleSubmit - wrap to catch React errors
                     // Use setTimeout to ensure it runs outside React's render cycle
                     setTimeout(() => {
+                      console.log('[Step 8 Mobile] Inside setTimeout, calling handleSubmit');
                       handleSubmit().catch((error: any) => {
                         console.error('Submit error:', error);
                         
