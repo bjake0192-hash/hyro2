@@ -73,6 +73,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   const [isMobile, setIsMobile] = useState(false);
   const [similarListings, setSimilarListings] = useState<any[]>([]);
   const [loadingSimilarListings, setLoadingSimilarListings] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<Record<number, string>>({});
 
   // Check if user is a vendor account (not corporate/pro/master)
   const isVendorAccount = profile && 
@@ -1128,28 +1129,111 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
 
   // Step validation functions
   const canProceedToStep = (step: number): boolean => {
+    const maxStep = formData.category === 'Vehicles' ? 8 : 7;
+    if (step >= maxStep) return false;
+    
     switch (step) {
       case 1:
-        return !!(formData.title.trim() && formData.category);
+        if (!formData.title.trim()) {
+          setValidationErrors(prev => ({ ...prev, [step]: 'Title is required' }));
+          return false;
+        }
+        if (!formData.category) {
+          setValidationErrors(prev => ({ ...prev, [step]: 'Category is required' }));
+          return false;
+        }
+        setValidationErrors(prev => {
+          const newErrors = { ...prev };
+          delete newErrors[step];
+          return newErrors;
+        });
+        return true;
       case 2:
         return true; // DVLA is optional
       case 3:
-        return !!(formData.description.trim() && formData.tags.length > 0);
+        if (!formData.description.trim()) {
+          setValidationErrors(prev => ({ ...prev, [step]: 'Description is required' }));
+          return false;
+        }
+        if (formData.tags.length === 0) {
+          setValidationErrors(prev => ({ ...prev, [step]: 'At least one tag is required' }));
+          return false;
+        }
+        setValidationErrors(prev => {
+          const newErrors = { ...prev };
+          delete newErrors[step];
+          return newErrors;
+        });
+        return true;
       case 4:
-        return !!(formData.dailyRate && parseFloat(formData.dailyRate) > 0);
+        if (!formData.dailyRate || parseFloat(formData.dailyRate) <= 0) {
+          setValidationErrors(prev => ({ ...prev, [step]: 'Daily rate must be greater than 0' }));
+          return false;
+        }
+        setValidationErrors(prev => {
+          const newErrors = { ...prev };
+          delete newErrors[step];
+          return newErrors;
+        });
+        return true;
       case 5:
-        return !!(locationCoords && formData.location.trim() && (!formData.pickupAvailable || formData.fullAddress.trim() || formData.pickupAddress.trim()));
+        if (!locationCoords || !formData.location.trim()) {
+          setValidationErrors(prev => ({ ...prev, [step]: 'Please select a valid location from the dropdown' }));
+          return false;
+        }
+        if (formData.pickupAvailable && !formData.pickupAddress.trim()) {
+          setValidationErrors(prev => ({ ...prev, [step]: 'Pickup address is required when pickup is enabled' }));
+          return false;
+        }
+        setValidationErrors(prev => {
+          const newErrors = { ...prev };
+          delete newErrors[step];
+          return newErrors;
+        });
+        return true;
       case 6:
-        return !!(uploadedImages.length > 0 || formData.imageUrls.some(url => url.trim() !== ''));
+        if (uploadedImages.length === 0 && !formData.imageUrls.some(url => url.trim() !== '')) {
+          setValidationErrors(prev => ({ ...prev, [step]: 'At least one image is required' }));
+          return false;
+        }
+        setValidationErrors(prev => {
+          const newErrors = { ...prev };
+          delete newErrors[step];
+          return newErrors;
+        });
+        return true;
       case 7:
-        return true; // Booking options are optional
+        // Booking options are optional, but if certification is selected, it must be chosen
+        if (formData.requiresSpecialCircumstances && formData.specialCircumstancesType === 'certification' && !selectedCertificationId) {
+          setValidationErrors(prev => ({ ...prev, [step]: 'Please select a certification' }));
+          return false;
+        }
+        setValidationErrors(prev => {
+          const newErrors = { ...prev };
+          delete newErrors[step];
+          return newErrors;
+        });
+        return true;
+      case 8:
+        // Commission acceptance is required
+        if (!commissionAccepted) {
+          setValidationErrors(prev => ({ ...prev, [step]: 'You must accept the commission terms to continue' }));
+          return false;
+        }
+        setValidationErrors(prev => {
+          const newErrors = { ...prev };
+          delete newErrors[step];
+          return newErrors;
+        });
+        return true;
       default:
         return false;
     }
   };
 
   const goToNextStep = () => {
-    if (currentStep < 7 && canProceedToStep(currentStep)) {
+    const maxStep = formData.category === 'Vehicles' ? 8 : 7;
+    if (currentStep < maxStep && canProceedToStep(currentStep)) {
       let nextStep = currentStep + 1;
       // Skip step 2 (DVLA check) if category is not 'Vehicles'
       if (nextStep === 2 && formData.category !== 'Vehicles') {
@@ -1166,6 +1250,12 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       if (prevStep === 2 && formData.category !== 'Vehicles') {
         prevStep = 1;
       }
+      // Clear validation errors when going back
+      setValidationErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[currentStep];
+        return newErrors;
+      });
       setCurrentStep(prevStep);
     }
   };
@@ -1181,8 +1271,8 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
           </h2>
           <div className="flex items-center gap-2 mt-2">
             {(() => {
-              const totalSteps = formData.category === 'Vehicles' ? 7 : 6;
-              const steps = formData.category === 'Vehicles' ? [1, 2, 3, 4, 5, 6, 7] : [1, 3, 4, 5, 6, 7];
+              const totalSteps = formData.category === 'Vehicles' ? 8 : 7;
+              const steps = formData.category === 'Vehicles' ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 3, 4, 5, 6, 7, 8];
               return steps.map((step) => {
                 // For non-vehicles, map step numbers: 1->1, 3->2, 4->3, etc.
                 const displayStep = formData.category === 'Vehicles' ? step : (step === 1 ? 1 : step - 1);
@@ -1204,7 +1294,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
             Step {(() => {
               if (formData.category === 'Vehicles') return currentStep;
               return currentStep > 2 ? currentStep - 1 : currentStep;
-            })()} of {formData.category === 'Vehicles' ? 7 : 6}
+            })()} of {formData.category === 'Vehicles' ? 8 : 7}
           </p>
         </div>
 
@@ -1219,7 +1309,14 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                 <select
                   required
                   value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, category: e.target.value });
+                    setValidationErrors(prev => {
+                      const newErrors = { ...prev };
+                      delete newErrors[1];
+                      return newErrors;
+                    });
+                  }}
                   className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-slate-900"
                 >
                   {categories.map((cat) => (
@@ -1236,7 +1333,14 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                     type="text"
                     required
                     value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({ ...formData, title: e.target.value });
+                      setValidationErrors(prev => {
+                        const newErrors = { ...prev };
+                        delete newErrors[1];
+                        return newErrors;
+                      });
+                    }}
                     className="flex-1 px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-slate-900"
                     placeholder="e.g., Valtra T180"
                   />
@@ -1264,6 +1368,14 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                   </button>
                 </div>
               </div>
+              {validationErrors[1] && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                  <p className="text-sm text-red-800 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                    {validationErrors[1]}
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
@@ -1424,6 +1536,14 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                   </div>
                 )}
               </div>
+              {validationErrors[3] && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                  <p className="text-sm text-red-800 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                    {validationErrors[3]}
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
@@ -1464,6 +1584,14 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
               )}
               {loadingSimilarListings && (
                 <div className="text-sm text-slate-500">Loading similar listings...</div>
+              )}
+              {validationErrors[4] && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                  <p className="text-sm text-red-800 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                    {validationErrors[4]}
+                  </p>
+                </div>
               )}
             </div>
           )}
@@ -1540,6 +1668,14 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                   </div>
                 )}
               </div>
+              {validationErrors[5] && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                  <p className="text-sm text-red-800 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                    {validationErrors[5]}
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
@@ -1586,6 +1722,14 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                   </div>
                 )}
               </div>
+              {validationErrors[6] && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                  <p className="text-sm text-red-800 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                    {validationErrors[6]}
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
@@ -1717,8 +1861,102 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                             ))}
                           </div>
                         )}
+                        {formData.specialCircumstancesType === 'certification' && !selectedCertificationId && (
+                          <p className="text-xs text-red-500 mt-1">Please select a certification</p>
+                        )}
                       </div>
                     )}
+                  </div>
+                )}
+              </div>
+              {validationErrors[7] && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                  <p className="text-sm text-red-800">{validationErrors[7]}</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {currentStep === 8 && (
+            <div className="space-y-6">
+              <div>
+                <h3 className="text-lg font-semibold text-slate-900 mb-4">Commission & Terms</h3>
+                {formData.dailyRate && parseFloat(formData.dailyRate) > 0 ? (
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 space-y-4">
+                    <p className="text-sm text-slate-700">
+                      This listing will be subject to{' '}
+                      <span className="font-semibold text-slate-900">
+                        {(() => {
+                          const pct = (commissionRate * 100);
+                          const formatted = pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(2);
+                          return formatted.replace(/\.?0+$/, '');
+                        })()}%
+                      </span>{' '}
+                      commission. Please review the breakdown below:
+                    </p>
+                    <div className="space-y-3 text-sm bg-white rounded-lg p-4 border border-blue-300">
+                      <div className="flex justify-between items-center">
+                        <span className="text-slate-600">Your Charge (Per Day):</span>
+                        <span className="font-semibold text-slate-900">
+                          £{parseFloat(formData.dailyRate).toFixed(2)}
+                          {isVatRegistered && <span className="text-xs text-slate-500 font-normal ml-1">(Excl. VAT)</span>}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-slate-600">Platform Commission:</span>
+                        <span className="font-semibold text-red-600">
+                          £{(parseFloat(formData.dailyRate) * commissionRate).toFixed(2)}
+                        </span>
+                      </div>
+                      <div className="border-t border-blue-300 pt-3 flex justify-between items-center">
+                        <span className="text-slate-900 font-semibold">Total Payable to You:</span>
+                        <span className="font-bold text-green-600 text-lg">
+                          £{(parseFloat(formData.dailyRate) * (1 - commissionRate)).toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="bg-white border border-blue-300 rounded-lg p-4">
+                      <label className="flex items-start gap-3 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={commissionAccepted}
+                          onChange={(e) => {
+                            setCommissionAccepted(e.target.checked);
+                            setValidationErrors(prev => {
+                              const newErrors = { ...prev };
+                              delete newErrors[8];
+                              return newErrors;
+                            });
+                          }}
+                          className="mt-1 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-2 focus:ring-blue-500"
+                        />
+                        <span className="text-sm text-slate-700">
+                          I confirm that I understand and accept the{' '}
+                          <span className="font-semibold text-slate-900">
+                            {(() => {
+                              const pct = (commissionRate * 100);
+                              const formatted = pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(2);
+                              return formatted.replace(/\.?0+$/, '');
+                            })()}%
+                          </span>{' '}
+                          commission rate for this listing. I understand that this commission will be deducted from each booking payment.
+                        </span>
+                      </label>
+                    </div>
+                    {validationErrors[8] && (
+                      <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                        <p className="text-sm text-red-800 flex items-center gap-2">
+                          <AlertCircle className="w-4 h-4" />
+                          {validationErrors[8]}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                    <p className="text-sm text-yellow-800">
+                      Please go back and set a daily rate to see commission details.
+                    </p>
                   </div>
                 )}
               </div>
@@ -1726,12 +1964,29 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
           )}
         </div>
 
+        {/* Validation Error Display */}
+        {validationErrors[currentStep] && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-4">
+            <p className="text-sm text-red-800 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              {validationErrors[currentStep]}
+            </p>
+          </div>
+        )}
+
         {/* Navigation Footer */}
         <div className="flex-shrink-0 border-t border-slate-200 pt-4 mt-4 flex gap-3">
           {currentStep > 1 && (
             <button
               type="button"
-              onClick={goToPreviousStep}
+              onClick={() => {
+                setValidationErrors(prev => {
+                  const newErrors = { ...prev };
+                  delete newErrors[currentStep];
+                  return newErrors;
+                });
+                goToPreviousStep();
+              }}
               className="px-4 py-3 border border-slate-300 text-slate-700 rounded-lg font-semibold hover:bg-slate-50 flex items-center justify-center gap-2"
             >
               <ChevronLeft className="w-5 h-5" />
@@ -1746,36 +2001,56 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
           >
             {loading ? 'Saving...' : 'Save and Close'}
           </button>
-          {currentStep < 7 ? (
-            <button
-              type="button"
-              onClick={goToNextStep}
-              disabled={!canProceedToStep(currentStep)}
-              className="flex-1 px-4 py-3 bg-slate-900 text-white rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              <span>Next</span>
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                handleSubmit(e);
-              }}
-              disabled={loading || !canProceedToStep(7)}
-              className="flex-1 px-4 py-3 bg-slate-900 text-white rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? (
-                <>
-                  <BrandedLoader show={true} message="Creating..." />
-                  <span>Creating...</span>
-                </>
-              ) : (
-                'Create Listing'
-              )}
-            </button>
-          )}
+          {(() => {
+            const maxStep = formData.category === 'Vehicles' ? 8 : 7;
+            if (currentStep < maxStep) {
+              return (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!canProceedToStep(currentStep)) {
+                      // Error already set in canProceedToStep
+                      return;
+                    }
+                    goToNextStep();
+                  }}
+                  disabled={!canProceedToStep(currentStep)}
+                  className="flex-1 px-4 py-3 bg-slate-900 text-white rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              );
+            } else {
+              return (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (!canProceedToStep(currentStep)) {
+                      return;
+                    }
+                    if (!commissionAccepted) {
+                      setValidationErrors(prev => ({ ...prev, [currentStep]: 'You must accept the commission terms to create the listing' }));
+                      return;
+                    }
+                    handleSubmit(e);
+                  }}
+                  disabled={loading || !canProceedToStep(currentStep) || !commissionAccepted}
+                  className="flex-1 px-4 py-3 bg-slate-900 text-white rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {loading ? (
+                    <>
+                      <BrandedLoader show={true} message="Creating..." />
+                      <span>Creating...</span>
+                    </>
+                  ) : (
+                    'Create Listing'
+                  )}
+                </button>
+              );
+            }
+          })()}
         </div>
       </div>
     );
