@@ -19,8 +19,34 @@ Deno.serve(async (req: Request) => {
     console.log(`[Welcome Email] Function called at ${new Date().toISOString()}`);
     
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    
+    // Create admin client for database operations
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+      },
+    });
+    
+    // Also create a client from the request auth header (if provided)
+    // This allows the function to be called from the frontend with user token
+    const authHeader = req.headers.get("Authorization");
+    let supabase = supabaseAdmin; // Default to admin client
+    
+    if (authHeader) {
+      // Extract token from Authorization header
+      const token = authHeader.replace("Bearer ", "");
+      if (token && token !== supabaseServiceKey) {
+        // Create user client if token is provided and it's not the service key
+        supabase = createClient(supabaseUrl, token, {
+          auth: {
+            autoRefreshToken: false,
+            persistSession: false,
+          },
+        });
+      }
+    }
 
     const { userId, email, fullName } = await req.json();
     
@@ -37,8 +63,8 @@ Deno.serve(async (req: Request) => {
     }
 
     // Fetch user profile to get account type and other details
-    // Use a transaction-like approach: check and update atomically
-    const { data: profile, error: profileError } = await supabase
+    // Use admin client for database operations (bypasses RLS)
+    const { data: profile, error: profileError } = await supabaseAdmin
       .from("profiles")
       .select("full_name, account_type, country, welcome_email_sent, welcome_email_sent_at")
       .eq("id", userId)
@@ -367,7 +393,7 @@ This is an automated message — please don't reply.
         
         // Mark as attempted but not sent, with a timestamp for retry logic
         // This prevents immediate retries while allowing later retries
-        await supabase
+        await supabaseAdmin
           .from("profiles")
           .update({
             welcome_email_sent_at: new Date().toISOString(), // Track attempt time
@@ -395,7 +421,7 @@ This is an automated message — please don't reply.
       
       console.error("Welcome email sending failed:", errorMessage, responseData);
       // Don't mark as sent on error - allow retry, but log the attempt
-      await supabase
+      await supabaseAdmin
         .from("profiles")
         .update({
           welcome_email_sent_at: new Date().toISOString(), // Track attempt time for debugging
@@ -415,7 +441,7 @@ This is an automated message — please don't reply.
     }
 
     // Mark welcome email as sent in the database
-    const { error: updateError } = await supabase
+    const { error: updateError } = await supabaseAdmin
       .from("profiles")
       .update({
         welcome_email_sent: true,
