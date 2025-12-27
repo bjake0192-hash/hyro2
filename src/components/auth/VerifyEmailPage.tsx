@@ -95,6 +95,22 @@ export default function VerifyEmailPage() {
         return;
       }
 
+      // First, try to fix orphaned user (user exists but profile doesn't)
+      try {
+        const { data: fixData, error: fixError } = await supabase.functions.invoke('fix-orphaned-user', {
+          body: { email: emailToUse }
+        });
+        
+        if (!fixError && fixData?.success) {
+          setStatus("Profile fixed! Verification email sent! Please check your inbox.");
+          setLoading(false);
+          return;
+        }
+      } catch (fixErr) {
+        console.error('Error fixing orphaned user:', fixErr);
+        // Continue to try resending email anyway
+      }
+
       const { error } = await supabase.auth.resend({
         type: "signup", // indicates resend confirmation
         email: emailToUse
