@@ -132,6 +132,7 @@ export type Listing = {
   description: string;
   category: string;
   daily_rate: number;
+  commission_rate?: number;
   location: string;
   latitude?: number;
   longitude?: number;
