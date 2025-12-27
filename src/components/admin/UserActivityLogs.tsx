@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Search, Download, User, Clock, MapPin, Monitor, RefreshCw, Eye, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Download, User, Clock, MapPin, Monitor, RefreshCw, Eye, X, ChevronLeft, ChevronRight, TestTube } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import { logUserActivity } from '../../utils/activityLogger';
 
 interface ActivityLog {
   id: string;
@@ -81,7 +82,7 @@ export default function UserActivityLogs() {
     setError('');
     try {
       // First, verify we can access the table by checking if it exists
-      const { data: testData, error: testError } = await supabase
+      const { error: testError } = await supabase
         .from('user_activity_logs')
         .select('id')
         .limit(1);
@@ -263,6 +264,25 @@ export default function UserActivityLogs() {
     URL.revokeObjectURL(url);
   };
 
+  const createTestLog = async () => {
+    if (!profile?.id) return;
+    
+    try {
+      await logUserActivity(profile.id, 'settings_updated', {
+        test: true,
+        message: 'Test activity log created from AdminCRM',
+        timestamp: new Date().toISOString(),
+      });
+      
+      // Refresh logs after a short delay
+      setTimeout(() => {
+        fetchLogs();
+      }, 500);
+    } catch (error) {
+      console.error('Failed to create test log:', error);
+    }
+  };
+
   const activityTypes = [
     'all',
     'login',
@@ -408,6 +428,15 @@ export default function UserActivityLogs() {
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               Refresh
+            </button>
+            <button
+              onClick={createTestLog}
+              disabled={!profile?.is_master_admin}
+              className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Create a test activity log entry"
+            >
+              <TestTube className="w-4 h-4" />
+              Test Log
             </button>
             <button
               onClick={exportLogs}
