@@ -412,8 +412,8 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
   }, [otherUserId]);
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-[100] sm:flex sm:items-center sm:justify-center p-0 sm:p-4">
-      {/* Mobile header - fixed to viewport top */}
+    <>
+      {/* Mobile header - fixed to viewport top, outside main container */}
       <div className="fixed top-0 left-0 right-0 bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-3 py-2.5 flex items-center justify-between flex-shrink-0 sm:hidden safe-area-inset-top shadow-lg z-[110]">
         <div className="flex items-center gap-2 flex-1 min-w-0">
           <button
@@ -442,8 +442,9 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
         </div>
       </div>
       
-      <div 
-        className="bg-white w-full h-[100dvh] sm:h-[600px] sm:max-h-[90vh] sm:rounded-xl shadow-2xl flex flex-col sm:max-w-2xl relative overflow-hidden pt-[60px] sm:pt-0"
+      <div className="fixed inset-0 bg-black/50 z-[100] sm:flex sm:items-center sm:justify-center p-0 sm:p-4">
+        <div 
+          className="bg-white w-full h-[100dvh] sm:h-[600px] sm:max-h-[90vh] sm:rounded-xl shadow-2xl flex flex-col sm:max-w-2xl relative overflow-hidden pt-[60px] sm:pt-0"
         onClick={(e: React.MouseEvent<HTMLDivElement>) => {
           // Dismiss keyboard when clicking on messages area (but not on input)
           if (e.target === e.currentTarget || (e.target as HTMLElement).closest('.messages-area')) {
@@ -601,7 +602,8 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
             </div>
           )}
         </form>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
