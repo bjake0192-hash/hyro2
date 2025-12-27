@@ -32,6 +32,7 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
   const [bookingInfo, setBookingInfo] = useState<{ listing_title?: string }>({});
   const [otherUserPhoto, setOtherUserPhoto] = useState<string | null>(null);
   const [isOtherUserTyping, setIsOtherUserTyping] = useState(false);
+  const [lastSeenStatus, setLastSeenStatus] = useState<string>('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const processedMessageIdsRef = useRef<Set<string>>(new Set());
@@ -320,6 +321,54 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
     }
   };
 
+  const formatLastSeen = (timestamp: string | null) => {
+    if (!timestamp) return 'Never seen';
+    
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffInMs = now.getTime() - date.getTime();
+    const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
+    const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60));
+    const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
+
+    // If last seen within 5 minutes, consider them online
+    if (diffInMinutes < 5) {
+      return 'Online';
+    } else if (diffInMinutes < 60) {
+      return `Seen ${diffInMinutes} ${diffInMinutes === 1 ? 'minute' : 'minutes'} ago`;
+    } else if (diffInHours < 24) {
+      return `Seen ${diffInHours} ${diffInHours === 1 ? 'hour' : 'hours'} ago`;
+    } else if (diffInDays < 7) {
+      return `Seen ${diffInDays} ${diffInDays === 1 ? 'day' : 'days'} ago`;
+    } else {
+      return `Seen ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+    }
+  };
+
+  // Update last seen status based on messages
+  useEffect(() => {
+    const updateStatus = () => {
+      if (!messages.length || !otherUserId) {
+        setLastSeenStatus('');
+        return;
+      }
+
+      // Find the last message sent by the other user
+      const otherUserMessages = messages.filter(msg => msg.sender_id === otherUserId);
+      if (otherUserMessages.length > 0) {
+        const lastMessage = otherUserMessages[otherUserMessages.length - 1];
+        setLastSeenStatus(formatLastSeen(lastMessage.created_at));
+      } else {
+        setLastSeenStatus('Never seen');
+      }
+    };
+
+    updateStatus();
+    // Update every minute to keep status current
+    const interval = setInterval(updateStatus, 60000);
+    return () => clearInterval(interval);
+  }, [messages, otherUserId]);
+
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-0 sm:p-4">
       <div className="bg-white w-full h-full sm:h-[600px] sm:max-h-[90vh] sm:rounded-xl shadow-2xl flex flex-col sm:max-w-2xl">
@@ -343,18 +392,27 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
             <div className="min-w-0 flex-1">
               <h3 className="text-base sm:text-lg font-semibold truncate">{otherUserName}</h3>
               <p className="text-xs sm:text-sm text-blue-100 truncate">{listingTitle || bookingInfo.listing_title || 'Loading...'}</p>
-              {isOtherUserTyping && (
+              {isOtherUserTyping ? (
                 <p className="text-xs text-blue-200 italic mt-0.5">typing...</p>
-              )}
+              ) : lastSeenStatus ? (
+                <p className="text-xs text-blue-200 mt-0.5">{lastSeenStatus}</p>
+              ) : null}
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="hidden sm:block p-2 hover:bg-white/20 rounded-lg transition-colors flex-shrink-0"
-            aria-label="Close chat"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-3">
+            {lastSeenStatus && (
+              <span className="hidden sm:block text-xs text-blue-100 whitespace-nowrap">
+                {lastSeenStatus}
+              </span>
+            )}
+            <button
+              onClick={onClose}
+              className="hidden sm:block p-2 hover:bg-white/20 rounded-lg transition-colors flex-shrink-0"
+              aria-label="Close chat"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Messages area - optimized for mobile */}
