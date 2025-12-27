@@ -345,29 +345,56 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
     }
   };
 
-  // Update last seen status based on messages
+  // Fetch and update last seen status based on user's last login
   useEffect(() => {
-    const updateStatus = () => {
-      if (!messages.length || !otherUserId) {
-        setLastSeenStatus('');
-        return;
-      }
+    if (!otherUserId) {
+      setLastSeenStatus('');
+      return;
+    }
 
-      // Find the last message sent by the other user
-      const otherUserMessages = messages.filter(msg => msg.sender_id === otherUserId);
-      if (otherUserMessages.length > 0) {
-        const lastMessage = otherUserMessages[otherUserMessages.length - 1];
-        setLastSeenStatus(formatLastSeen(lastMessage.created_at));
-      } else {
-        setLastSeenStatus('Never seen');
+    const fetchLastLogin = async () => {
+      try {
+        // Use database function to get last login time (bypasses RLS)
+        const { data, error } = await supabase
+          .rpc('get_user_last_login', { p_user_id: otherUserId });
+
+        if (error) {
+          // If function doesn't exist yet, fall back to trying direct query
+          console.warn('get_user_last_login function error:', error);
+          const { data: activityData, error: activityError } = await supabase
+            .from('user_activity_logs')
+            .select('created_at')
+            .eq('user_id', otherUserId)
+            .eq('activity_type', 'login')
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .single();
+
+          if (activityError || !activityData?.created_at) {
+            setLastSeenStatus('Never seen');
+            return;
+          }
+
+          setLastSeenStatus(formatLastSeen(activityData.created_at));
+          return;
+        }
+
+        if (data) {
+          setLastSeenStatus(formatLastSeen(data));
+        } else {
+          setLastSeenStatus('Never seen');
+        }
+      } catch (error) {
+        console.error('Error fetching last login:', error);
+        setLastSeenStatus('');
       }
     };
 
-    updateStatus();
+    fetchLastLogin();
     // Update every minute to keep status current
-    const interval = setInterval(updateStatus, 60000);
+    const interval = setInterval(fetchLastLogin, 60000);
     return () => clearInterval(interval);
-  }, [messages, otherUserId]);
+  }, [otherUserId]);
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-0 sm:p-4">
