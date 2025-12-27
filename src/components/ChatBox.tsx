@@ -406,44 +406,66 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
   }, [otherUserId]);
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="bg-white w-full h-[100dvh] sm:h-[600px] sm:max-h-[90vh] sm:rounded-xl shadow-2xl flex flex-col sm:max-w-2xl relative overflow-hidden">
-        {/* Mobile-optimized header - fixed on mobile */}
-        <div className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-3 sm:px-6 py-2.5 sm:py-4 sm:rounded-t-xl flex items-center justify-between flex-shrink-0 absolute top-0 left-0 right-0 z-20 sm:relative sm:z-auto safe-area-inset-top shadow-lg sm:shadow-none">
-          <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
-            <button
-              onClick={onClose}
-              className="sm:hidden p-2 -ml-1 active:bg-white/20 rounded-lg transition-colors flex-shrink-0 touch-manipulation"
-              aria-label="Close chat"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
+    <div className="fixed inset-0 bg-black/50 z-[100] flex flex-col sm:items-center sm:justify-center p-0 sm:p-4">
+      {/* Mobile header - fixed to viewport top */}
+      <div className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-3 py-2.5 flex items-center justify-between flex-shrink-0 sm:hidden safe-area-inset-top shadow-lg z-30">
+        <div className="flex items-center gap-2 flex-1 min-w-0">
+          <button
+            onClick={onClose}
+            className="p-2 -ml-1 active:bg-white/20 rounded-lg transition-colors flex-shrink-0 touch-manipulation"
+            aria-label="Close chat"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          {otherUserPhoto && (
+            <img 
+              src={otherUserPhoto} 
+              alt={otherUserName} 
+              className="w-9 h-9 rounded-full object-cover border-2 border-white/30 flex-shrink-0"
+            />
+          )}
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm font-semibold truncate">{otherUserName}</h3>
+            <p className="text-[10px] text-blue-100 truncate leading-tight">{listingTitle || bookingInfo.listing_title || 'Loading...'}</p>
+            {isOtherUserTyping ? (
+              <p className="text-[10px] text-blue-200 italic mt-0.5">typing...</p>
+            ) : lastSeenStatus ? (
+              <p className="text-[10px] text-blue-200 mt-0.5 leading-tight">{lastSeenStatus}</p>
+            ) : null}
+          </div>
+        </div>
+      </div>
+      
+      <div className="bg-white w-full flex-1 sm:h-[600px] sm:max-h-[90vh] sm:rounded-xl shadow-2xl flex flex-col sm:max-w-2xl relative overflow-hidden">
+        {/* Desktop header */}
+        <div className="hidden sm:flex bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-6 py-4 rounded-t-xl items-center justify-between flex-shrink-0 relative z-auto">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
             {otherUserPhoto && (
               <img 
                 src={otherUserPhoto} 
                 alt={otherUserName} 
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover border-2 border-white/30 flex-shrink-0"
+                className="w-10 h-10 rounded-full object-cover border-2 border-white/30 flex-shrink-0"
               />
             )}
             <div className="min-w-0 flex-1">
-              <h3 className="text-sm sm:text-lg font-semibold truncate">{otherUserName}</h3>
-              <p className="text-[10px] sm:text-sm text-blue-100 truncate leading-tight">{listingTitle || bookingInfo.listing_title || 'Loading...'}</p>
+              <h3 className="text-lg font-semibold truncate">{otherUserName}</h3>
+              <p className="text-sm text-blue-100 truncate leading-tight">{listingTitle || bookingInfo.listing_title || 'Loading...'}</p>
               {isOtherUserTyping ? (
-                <p className="text-[10px] sm:text-xs text-blue-200 italic mt-0.5">typing...</p>
+                <p className="text-xs text-blue-200 italic mt-0.5">typing...</p>
               ) : lastSeenStatus ? (
-                <p className="text-[10px] sm:text-xs text-blue-200 mt-0.5 leading-tight">{lastSeenStatus}</p>
+                <p className="text-xs text-blue-200 mt-0.5 leading-tight">{lastSeenStatus}</p>
               ) : null}
             </div>
           </div>
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-3">
             {lastSeenStatus && (
-              <span className="hidden sm:block text-xs text-blue-100 whitespace-nowrap">
+              <span className="text-xs text-blue-100 whitespace-nowrap">
                 {lastSeenStatus}
               </span>
             )}
             <button
               onClick={onClose}
-              className="hidden sm:block p-2 hover:bg-white/20 rounded-lg transition-colors flex-shrink-0"
+              className="p-2 hover:bg-white/20 rounded-lg transition-colors flex-shrink-0"
               aria-label="Close chat"
             >
               <X className="w-5 h-5" />
@@ -452,7 +474,7 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
         </div>
 
         {/* Messages area - optimized for mobile */}
-        <div className="flex-1 overflow-y-auto overscroll-contain p-2.5 sm:p-6 space-y-2 sm:space-y-4 bg-slate-50 min-h-0 pt-[70px] sm:pt-0">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-2.5 sm:p-6 space-y-2 sm:space-y-4 bg-slate-50 min-h-0">
           {loading ? (
             <>
               <BrandedLoader show={true} message="Loading messages..." />
