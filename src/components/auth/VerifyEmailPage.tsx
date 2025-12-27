@@ -102,9 +102,15 @@ export default function VerifyEmailPage() {
         });
         
         if (!fixError && fixData?.success) {
-          setStatus("Profile fixed! Verification email sent! Please check your inbox.");
-          setLoading(false);
-          return;
+          if (fixData.userDeleted) {
+            setStatus("Account cleaned up. Please try signing up again.");
+            setLoading(false);
+            return;
+          } else if (fixData.profileRecreated) {
+            setStatus("Profile restored. Please try signing in instead.");
+            setLoading(false);
+            return;
+          }
         }
       } catch (fixErr) {
         console.error('Error fixing orphaned user:', fixErr);
