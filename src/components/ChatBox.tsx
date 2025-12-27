@@ -212,7 +212,10 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
   }, [messages, user]);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // Use requestAnimationFrame for smoother scrolling on mobile
+    requestAnimationFrame(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    });
   };
 
 
@@ -403,14 +406,14 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
   }, [otherUserId]);
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-0 sm:p-4">
-      <div className="bg-white w-full h-full sm:h-[600px] sm:max-h-[90vh] sm:rounded-xl shadow-2xl flex flex-col sm:max-w-2xl">
+    <div className="fixed inset-0 bg-black/50 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="bg-white w-full h-[100dvh] sm:h-[600px] sm:max-h-[90vh] sm:rounded-xl shadow-2xl flex flex-col sm:max-w-2xl">
         {/* Mobile-optimized header - fixed on mobile */}
-        <div className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-4 sm:px-6 py-3 sm:py-4 sm:rounded-t-xl flex items-center justify-between flex-shrink-0 sticky top-0 z-10 sm:relative sm:z-auto">
+        <div className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-3 sm:px-6 py-2.5 sm:py-4 sm:rounded-t-xl flex items-center justify-between flex-shrink-0 sticky top-0 z-10 sm:relative sm:z-auto safe-area-inset-top">
           <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
             <button
               onClick={onClose}
-              className="sm:hidden p-1.5 hover:bg-white/20 rounded-lg transition-colors flex-shrink-0"
+              className="sm:hidden p-2 -ml-1 active:bg-white/20 rounded-lg transition-colors flex-shrink-0 touch-manipulation"
               aria-label="Close chat"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -419,20 +422,20 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
               <img 
                 src={otherUserPhoto} 
                 alt={otherUserName} 
-                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover border-2 border-white/30 flex-shrink-0"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover border-2 border-white/30 flex-shrink-0"
               />
             )}
             <div className="min-w-0 flex-1">
-              <h3 className="text-base sm:text-lg font-semibold truncate">{otherUserName}</h3>
-              <p className="text-xs sm:text-sm text-blue-100 truncate">{listingTitle || bookingInfo.listing_title || 'Loading...'}</p>
+              <h3 className="text-sm sm:text-lg font-semibold truncate">{otherUserName}</h3>
+              <p className="text-[10px] sm:text-sm text-blue-100 truncate leading-tight">{listingTitle || bookingInfo.listing_title || 'Loading...'}</p>
               {isOtherUserTyping ? (
-                <p className="text-xs text-blue-200 italic mt-0.5">typing...</p>
+                <p className="text-[10px] sm:text-xs text-blue-200 italic mt-0.5">typing...</p>
               ) : lastSeenStatus ? (
-                <p className="text-xs text-blue-200 mt-0.5">{lastSeenStatus}</p>
+                <p className="text-[10px] sm:text-xs text-blue-200 mt-0.5 leading-tight">{lastSeenStatus}</p>
               ) : null}
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {lastSeenStatus && (
               <span className="hidden sm:block text-xs text-blue-100 whitespace-nowrap">
                 {lastSeenStatus}
@@ -449,14 +452,14 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
         </div>
 
         {/* Messages area - optimized for mobile */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-3 sm:space-y-4 bg-slate-50 min-h-0">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-2.5 sm:p-6 space-y-2 sm:space-y-4 bg-slate-50 min-h-0">
           {loading ? (
             <>
               <BrandedLoader show={true} message="Loading messages..." />
               <div className="h-full" />
             </>
           ) : messages.length === 0 ? (
-            <div className="flex items-center justify-center h-full text-slate-500 text-sm sm:text-base px-4 text-center">
+            <div className="flex items-center justify-center h-full text-slate-500 text-xs sm:text-base px-4 text-center">
               No messages yet. Start the conversation!
             </div>
           ) : (
@@ -466,30 +469,30 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
                 return (
                   <div
                     key={message.id}
-                    className={`flex ${isOwnMessage ? 'justify-end' : 'justify-start'}`}
+                    className={`flex ${isOwnMessage ? 'justify-end' : 'justify-start'} px-1`}
                   >
                     <div
-                      className={`max-w-[85%] sm:max-w-[70%] rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 ${
+                      className={`max-w-[90%] sm:max-w-[70%] rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 ${
                         isOwnMessage
                           ? 'bg-gradient-to-r from-blue-500 to-cyan-500 text-white'
                           : 'bg-white text-slate-900 border border-slate-200 shadow-sm'
                       }`}
                     >
-                      <p className="text-sm sm:text-base break-words leading-relaxed">{message.content}</p>
+                      <p className="text-sm sm:text-base break-words leading-relaxed whitespace-pre-wrap">{message.content}</p>
                       <div className={`flex items-center justify-end gap-1.5 mt-1 ${
                         isOwnMessage ? 'text-blue-100' : 'text-slate-500'
                       }`}>
-                        <p className="text-xs">
+                        <p className="text-[10px] sm:text-xs">
                           {formatTime(message.created_at)}
                         </p>
                         {isOwnMessage && (
                           <div className="flex items-center">
                             {message.read ? (
-                              <CheckCheck className="w-3.5 h-3.5 text-blue-100" />
+                              <CheckCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-blue-100" />
                             ) : message.delivered ? (
-                              <Check className="w-3.5 h-3.5 text-blue-100" />
+                              <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-blue-100" />
                             ) : (
-                              <Check className="w-3.5 h-3.5 text-blue-100/50" />
+                              <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-blue-100/50" />
                             )}
                           </div>
                         )}
@@ -500,15 +503,15 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
               })}
               {/* Typing indicator */}
               {isOtherUserTyping && (
-                <div className="flex justify-start">
-                  <div className="bg-white text-slate-900 border border-slate-200 rounded-2xl px-4 py-3 shadow-sm">
+                <div className="flex justify-start px-1">
+                  <div className="bg-white text-slate-900 border border-slate-200 rounded-2xl px-3 py-2 sm:px-4 sm:py-3 shadow-sm">
                     <div className="flex items-center gap-1">
                       <div className="flex gap-1">
-                        <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                        <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-                        <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+                        <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                        <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                        <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
                       </div>
-                      <span className="text-xs text-slate-500 ml-2">typing...</span>
+                      <span className="text-[10px] sm:text-xs text-slate-500 ml-2">typing...</span>
                     </div>
                   </div>
                 </div>
@@ -519,7 +522,7 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
         </div>
 
         {/* Input area - mobile optimized */}
-        <form onSubmit={handleSendMessage} className="p-3 sm:p-4 bg-white border-t border-slate-200 sm:rounded-b-xl flex-shrink-0">
+        <form onSubmit={handleSendMessage} className="p-2.5 sm:p-4 bg-white border-t border-slate-200 sm:rounded-b-xl flex-shrink-0 safe-area-inset-bottom">
           {bookingStatus === 'completed' ? (
             <div className="text-center py-2 text-xs sm:text-sm text-slate-500 bg-slate-50 rounded-lg border border-slate-200">
               This booking is completed. Chat is now read-only.
@@ -532,16 +535,20 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
                 onChange={handleInputChange}
                 placeholder="Type your message..."
                 disabled={sending}
-                className="flex-1 px-3 py-2.5 sm:px-4 sm:py-3 border-2 border-blue-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-900 placeholder-slate-400 disabled:opacity-50 text-sm sm:text-base"
-                autoFocus
+                className="flex-1 px-3 py-2.5 sm:px-4 sm:py-3 border-2 border-blue-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-900 placeholder-slate-400 disabled:opacity-50 text-base sm:text-base resize-none touch-manipulation"
+                autoFocus={false}
+                autoComplete="off"
+                autoCorrect="on"
+                autoCapitalize="sentences"
+                enterKeyHint="send"
               />
               <button
                 type="submit"
                 disabled={sending || !newMessage.trim()}
-                className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white p-2.5 sm:p-3 rounded-xl font-semibold hover:from-blue-600 hover:to-cyan-600 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+                className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white p-2.5 sm:p-3 rounded-xl font-semibold active:from-blue-600 active:to-cyan-600 transition-all shadow-md active:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 touch-manipulation min-w-[44px] min-h-[44px] flex items-center justify-center"
                 aria-label="Send message"
               >
-                <Send className="w-4 h-4 sm:w-5 sm:h-5" />
+                <Send className="w-5 h-5 sm:w-5 sm:h-5" />
               </button>
             </div>
           )}
