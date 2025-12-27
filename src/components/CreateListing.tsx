@@ -1333,108 +1333,89 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
     }
   };
 
-  // Step validation functions
-  const canProceedToStep = (step: number): boolean => {
+  // Read-only validation check (doesn't set state - safe to use in render)
+  const isValidStep = (step: number): boolean => {
     const maxStep = formData.category === 'Vehicles' ? 8 : 7;
     if (step >= maxStep) return false;
     
     switch (step) {
       case 1:
-        if (!formData.title.trim()) {
-          setValidationErrors(prev => ({ ...prev, [step]: 'Title is required' }));
-          return false;
-        }
-        if (!formData.category) {
-          setValidationErrors(prev => ({ ...prev, [step]: 'Category is required' }));
-          return false;
-        }
-        setValidationErrors(prev => {
-          const newErrors = { ...prev };
-          delete newErrors[step];
-          return newErrors;
-        });
-        return true;
+        return !!(formData.title.trim() && formData.category);
       case 2:
         return true; // DVLA is optional
       case 3:
-        if (!formData.description.trim()) {
-          setValidationErrors(prev => ({ ...prev, [step]: 'Description is required' }));
-          return false;
-        }
-        if (formData.tags.length === 0) {
-          setValidationErrors(prev => ({ ...prev, [step]: 'At least one tag is required' }));
-          return false;
-        }
-        setValidationErrors(prev => {
-          const newErrors = { ...prev };
-          delete newErrors[step];
-          return newErrors;
-        });
-        return true;
+        return !!(formData.description.trim() && formData.tags.length > 0);
       case 4:
-        if (!formData.dailyRate || parseFloat(formData.dailyRate) <= 0) {
-          setValidationErrors(prev => ({ ...prev, [step]: 'Daily rate must be greater than 0' }));
-          return false;
-        }
-        setValidationErrors(prev => {
-          const newErrors = { ...prev };
-          delete newErrors[step];
-          return newErrors;
-        });
-        return true;
+        return !!(formData.dailyRate && parseFloat(formData.dailyRate) > 0);
       case 5:
-        if (!locationCoords || !formData.location.trim()) {
-          setValidationErrors(prev => ({ ...prev, [step]: 'Please select a valid location from the dropdown' }));
-          return false;
-        }
-        if (formData.pickupAvailable && !formData.pickupAddress.trim()) {
-          setValidationErrors(prev => ({ ...prev, [step]: 'Pickup address is required when pickup is enabled' }));
-          return false;
-        }
-        setValidationErrors(prev => {
-          const newErrors = { ...prev };
-          delete newErrors[step];
-          return newErrors;
-        });
-        return true;
+        return !!(locationCoords && formData.location.trim() && (!formData.pickupAvailable || formData.pickupAddress.trim()));
       case 6:
-        if (uploadedImages.length === 0 && !formData.imageUrls.some(url => url.trim() !== '')) {
-          setValidationErrors(prev => ({ ...prev, [step]: 'At least one image is required' }));
-          return false;
-        }
-        setValidationErrors(prev => {
-          const newErrors = { ...prev };
-          delete newErrors[step];
-          return newErrors;
-        });
-        return true;
+        return !!(uploadedImages.length > 0 || formData.imageUrls.some(url => url.trim() !== ''));
       case 7:
-        // Booking options are optional, but if certification is selected, it must be chosen
-        if (formData.requiresSpecialCircumstances && formData.specialCircumstancesType === 'certification' && !selectedCertificationId) {
-          setValidationErrors(prev => ({ ...prev, [step]: 'Please select a certification' }));
-          return false;
-        }
-        setValidationErrors(prev => {
-          const newErrors = { ...prev };
-          delete newErrors[step];
-          return newErrors;
-        });
-        return true;
+        return !(formData.requiresSpecialCircumstances && formData.specialCircumstancesType === 'certification' && !selectedCertificationId);
       case 8:
-        // Commission acceptance is required
-        if (!commissionAccepted) {
-          setValidationErrors(prev => ({ ...prev, [step]: 'You must accept the commission terms to continue' }));
-          return false;
-        }
-        setValidationErrors(prev => {
-          const newErrors = { ...prev };
-          delete newErrors[step];
-          return newErrors;
-        });
-        return true;
+        return !!commissionAccepted;
       default:
         return false;
     }
+  };
+
+  // Step validation function that sets errors (only call on user actions, NOT during render)
+  const canProceedToStep = (step: number): boolean => {
+    const maxStep = formData.category === 'Vehicles' ? 8 : 7;
+    if (step >= maxStep) return false;
+    
+    // Use read-only validation first
+    if (!isValidStep(step)) {
+      // Only set errors if validation fails
+      switch (step) {
+        case 1:
+          if (!formData.title.trim()) {
+            setValidationErrors(prev => ({ ...prev, [step]: 'Title is required' }));
+          } else if (!formData.category) {
+            setValidationErrors(prev => ({ ...prev, [step]: 'Category is required' }));
+          }
+          return false;
+        case 3:
+          if (!formData.description.trim()) {
+            setValidationErrors(prev => ({ ...prev, [step]: 'Description is required' }));
+          } else if (formData.tags.length === 0) {
+            setValidationErrors(prev => ({ ...prev, [step]: 'At least one tag is required' }));
+          }
+          return false;
+        case 4:
+          setValidationErrors(prev => ({ ...prev, [step]: 'Daily rate must be greater than 0' }));
+          return false;
+        case 5:
+          if (!locationCoords || !formData.location.trim()) {
+            setValidationErrors(prev => ({ ...prev, [step]: 'Please select a valid location from the dropdown' }));
+          } else if (formData.pickupAvailable && !formData.pickupAddress.trim()) {
+            setValidationErrors(prev => ({ ...prev, [step]: 'Pickup address is required when pickup is enabled' }));
+          }
+          return false;
+        case 6:
+          setValidationErrors(prev => ({ ...prev, [step]: 'At least one image is required' }));
+          return false;
+        case 7:
+          if (formData.requiresSpecialCircumstances && formData.specialCircumstancesType === 'certification' && !selectedCertificationId) {
+            setValidationErrors(prev => ({ ...prev, [step]: 'Please select a certification' }));
+          }
+          return false;
+        case 8:
+          setValidationErrors(prev => ({ ...prev, [step]: 'You must accept the commission terms to continue' }));
+          return false;
+        default:
+          return false;
+      }
+    }
+    
+    // Clear errors if validation passes
+    setValidationErrors(prev => {
+      const newErrors = { ...prev };
+      delete newErrors[step];
+      return newErrors;
+    });
+    return true;
   };
 
   const goToNextStep = () => {
@@ -2222,7 +2203,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                     }
                     goToNextStep();
                   }}
-                  disabled={!canProceedToStep(currentStep)}
+                  disabled={!isValidStep(currentStep)}
                   className="flex-1 px-4 py-3 bg-slate-900 text-white rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   <span>Next</span>
@@ -2279,7 +2260,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                       });
                     }, 0);
                   }}
-                  disabled={loading || uploadingImages || !canProceedToStep(currentStep) || !commissionAccepted}
+                  disabled={loading || uploadingImages || !isValidStep(currentStep) || !commissionAccepted}
                   className="flex-1 px-4 py-3 bg-slate-900 text-white rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? (
