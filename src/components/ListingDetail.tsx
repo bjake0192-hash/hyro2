@@ -207,6 +207,14 @@ export default function ListingDetail() {
       6: 'saturday',
     };
     
+    // Helper to format date as YYYY-MM-DD in local timezone (not UTC)
+    const formatLocalDate = (date: Date): string => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    };
+    
     // Generate dates for the next 2 years (730 days) to cover most booking scenarios
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -214,6 +222,9 @@ export default function ListingDetail() {
     for (let i = 0; i < 730; i++) {
       const date = new Date(today);
       date.setDate(today.getDate() + i);
+      // Ensure we're working with local midnight to avoid timezone issues
+      date.setHours(0, 0, 0, 0);
+      
       // date.getDay() returns 0-6 where 0=Sunday, 1=Monday, etc.
       const jsDayIndex = date.getDay();
       const dayName = dayNames[jsDayIndex];
@@ -221,7 +232,8 @@ export default function ListingDetail() {
 
       if (!hours || !hours.open) {
         // This day is closed - add it as a single-day block
-        const dateStr = date.toISOString().split('T')[0];
+        // Use local date format to avoid timezone shifts
+        const dateStr = formatLocalDate(date);
         closedDays.push({
           start_date: dateStr,
           end_date: dateStr,
