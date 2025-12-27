@@ -1339,29 +1339,49 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
     try {
       setLoading(true);
       
-      // Call the Edge Function to completely delete the user
-      const { data, error } = await supabase.functions.invoke('delete-user-completely', {
-        body: { 
-          userId: userId,
-          email: userEmail 
+      // Try calling the Edge Function first
+      try {
+        const { data, error } = await supabase.functions.invoke('delete-user-completely', {
+          body: { 
+            userId: userId,
+            email: userEmail 
+          }
+        });
+
+        if (error) {
+          console.warn('Edge Function error, trying database function directly:', error);
+          throw error; // Will fall through to database function fallback
         }
-      });
 
-      if (error) {
-        console.error('Delete user error:', error);
-        throw new Error(error.message || 'Failed to delete user account');
-      }
+        if (data?.success) {
+          alert(`User account ${userEmail || userId} has been completely deleted.`);
+          fetchUsers();
+          return;
+        } else if (data?.error) {
+          throw new Error(data.error);
+        }
+      } catch (edgeFunctionError: any) {
+        console.warn('Edge Function failed, using database function fallback:', edgeFunctionError);
+        
+        // Fallback: Use database function directly (deletes from public tables only)
+        // Note: Auth user deletion will need to be done manually via Supabase Dashboard
+        const { error: dbError } = await supabase.rpc('delete_user_account_completely', {
+          p_user_id: userId
+        });
 
-      if (data?.success) {
-        alert(`User account ${userEmail || userId} has been completely deleted.`);
-        // Refresh the users list
+        if (dbError) {
+          console.error('Database function error:', dbError);
+          throw new Error(`Failed to delete user: ${dbError.message}\n\nNote: You may need to manually delete the auth user from Supabase Dashboard → Authentication → Users`);
+        }
+
+        // Database function succeeded - show message about auth user
+        alert(`User data deleted successfully!\n\nNote: The auth user account still exists and needs to be deleted manually:\n1. Go to Supabase Dashboard\n2. Navigate to Authentication → Users\n3. Find and delete user: ${userEmail || userId}\n\nOr deploy the Edge Function for complete deletion.`);
         fetchUsers();
-      } else {
-        throw new Error(data?.error || 'Failed to delete user account');
+        return;
       }
     } catch (error: any) {
       console.error('Error deleting user:', error);
-      alert(`Failed to delete user: ${error?.message || 'Unknown error'}\n\nPlease check the console for details.`);
+      alert(`Failed to delete user: ${error?.message || 'Unknown error'}\n\nPlease check:\n1. Edge Function is deployed: supabase functions deploy delete-user-completely\n2. Migration is run: 20251230000007_create_delete_user_function.sql\n3. Check browser console for details.`);
     } finally {
       setLoading(false);
     }
