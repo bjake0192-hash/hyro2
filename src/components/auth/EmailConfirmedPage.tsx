@@ -155,22 +155,39 @@ export default function EmailConfirmedPage() {
             }
           );
 
-          const responseData = await response.json();
+          let responseData;
+          try {
+            responseData = await response.json();
+          } catch (e) {
+            const textResponse = await response.text();
+            console.error("Failed to parse welcome email response:", textResponse);
+            responseData = { error: "Invalid response", raw: textResponse };
+          }
           
           if (response.ok) {
-            console.log("Welcome email triggered successfully:", responseData);
-            setWelcomeEmailSent(true);
+            console.log("✅ Welcome email triggered successfully:", responseData);
             
-            // Update profile to mark email as sent (in case Edge Function doesn't update it)
-            await supabase
-              .from("profiles")
-              .update({ 
-                welcome_email_sent: true,
-                welcome_email_sent_at: new Date().toISOString()
-              })
-              .eq("id", user.id);
+            // Check if email was actually sent or skipped
+            if (responseData.skipped) {
+              console.log("Welcome email was skipped:", responseData.message);
+              setWelcomeEmailSent(true);
+            } else if (responseData.success !== false) {
+              console.log("Welcome email sent successfully");
+              setWelcomeEmailSent(true);
+              
+              // Update profile to mark email as sent (in case Edge Function doesn't update it)
+              await supabase
+                .from("profiles")
+                .update({ 
+                  welcome_email_sent: true,
+                  welcome_email_sent_at: new Date().toISOString()
+                })
+                .eq("id", user.id);
+            } else {
+              console.error("❌ Welcome email failed:", responseData);
+            }
           } else {
-            console.error("Failed to trigger welcome email:", responseData);
+            console.error("❌ Failed to trigger welcome email:", response.status, responseData);
             // Don't show error to user, just log it
           }
         } catch (error) {
