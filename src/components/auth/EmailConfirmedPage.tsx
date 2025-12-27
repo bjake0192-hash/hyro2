@@ -94,71 +94,102 @@ export default function EmailConfirmedPage() {
     const checkAndSendWelcomeEmail = async () => {
       try {
         // Check if welcome email was already sent
-        const { data: profileData } = await supabase
+        const { data: profileData, error: profileError } = await supabase
           .from("profiles")
           .select("welcome_email_sent, welcome_email_sent_at")
           .eq("id", user.id)
           .single();
 
+        if (profileError) {
+          console.error("Error fetching profile:", profileError);
+          return;
+        }
+
         // If already sent, mark as sent
         if (profileData?.welcome_email_sent) {
+          console.log("Welcome email already sent");
           setWelcomeEmailSent(true);
           return;
         }
 
-        // Database trigger should have sent it automatically, but check again after a short delay
-        // This gives the trigger time to process
-        setTimeout(async () => {
-          const { data: updatedProfile } = await supabase
-            .from("profiles")
-            .select("welcome_email_sent")
-            .eq("id", user.id)
-            .single();
-
-          if (updatedProfile?.welcome_email_sent) {
+        // Check if email was sent recently (within last 5 minutes) to prevent duplicate sends
+        if (profileData?.welcome_email_sent_at) {
+          const sentAt = new Date(profileData.welcome_email_sent_at);
+          const now = new Date();
+          const minutesSinceSent = (now.getTime() - sentAt.getTime()) / (1000 * 60);
+          
+          if (minutesSinceSent < 5) {
+            console.log(`Welcome email sent recently (${minutesSinceSent.toFixed(1)} minutes ago)`);
             setWelcomeEmailSent(true);
-          } else {
-            // Trigger was slow or failed - try manual trigger as backup
-            try {
-              const { data: session } = await supabase.auth.getSession();
-              const accessToken = session?.session?.access_token;
-
-              if (accessToken) {
-                setSendingWelcomeEmail(true);
-                const response = await fetch(
-                  `${import.meta.env.VITE_SUPABASE_URL || 'https://vcxcrconlsrlfmwhrrqf.supabase.co'}/functions/v1/send-welcome-email`,
-                  {
-                    method: "POST",
-                    headers: {
-                      "Content-Type": "application/json",
-                      Authorization: `Bearer ${accessToken}`,
-                    },
-                    body: JSON.stringify({
-                      userId: user.id,
-                      email: user.email,
-                      fullName: profile?.full_name || "",
-                    }),
-                  }
-                );
-
-                if (response.ok) {
-                  setWelcomeEmailSent(true);
-                }
-              }
-            } catch (error) {
-              console.error("Error manually triggering welcome email:", error);
-              // Assume trigger will handle it eventually
-            } finally {
-              setSendingWelcomeEmail(false);
-            }
+            return;
           }
-        }, 2000); // Wait 2 seconds for trigger to process
+        }
+
+        // Database trigger might not fire reliably, so trigger welcome email directly
+        // Use service role via Edge Function (which has service role access)
+        try {
+          setSendingWelcomeEmail(true);
+          console.log("Triggering welcome email for user:", user.email);
+          
+          const { data: session } = await supabase.auth.getSession();
+          const accessToken = session?.session?.access_token;
+
+          if (!accessToken) {
+            console.error("No access token available");
+            return;
+          }
+
+          const response = await fetch(
+            `${import.meta.env.VITE_SUPABASE_URL || 'https://vcxcrconlsrlfmwhrrqf.supabase.co'}/functions/v1/send-welcome-email`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${accessToken}`,
+              },
+              body: JSON.stringify({
+                userId: user.id,
+                email: user.email,
+                fullName: profile?.full_name || "",
+              }),
+            }
+          );
+
+          const responseData = await response.json();
+          
+          if (response.ok) {
+            console.log("Welcome email triggered successfully:", responseData);
+            setWelcomeEmailSent(true);
+            
+            // Update profile to mark email as sent (in case Edge Function doesn't update it)
+            await supabase
+              .from("profiles")
+              .update({ 
+                welcome_email_sent: true,
+                welcome_email_sent_at: new Date().toISOString()
+              })
+              .eq("id", user.id);
+          } else {
+            console.error("Failed to trigger welcome email:", responseData);
+            // Don't show error to user, just log it
+          }
+        } catch (error) {
+          console.error("Error triggering welcome email:", error);
+          // Don't show error to user, just log it
+        } finally {
+          setSendingWelcomeEmail(false);
+        }
       } catch (error) {
         console.error("Error checking welcome email status:", error);
       }
     };
 
-    checkAndSendWelcomeEmail();
+    // Small delay to ensure profile is loaded
+    const timeoutId = setTimeout(() => {
+      checkAndSendWelcomeEmail();
+    }, 500);
+
+    return () => clearTimeout(timeoutId);
   }, [processing, user, profile]);
 
   const getDashboardPath = () => {
