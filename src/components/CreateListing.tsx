@@ -2133,15 +2133,27 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                             console.log('[Step 8 Mobile] Commission checkbox changed:', checked, {
                               previous: commissionAccepted,
                               new: checked,
-                              refValue: commissionAcceptedRef.current
+                              refValue: commissionAcceptedRef.current,
+                              'Will update state to': checked
                             });
+                            // Update ref first
                             commissionAcceptedRef.current = checked;
+                            // Then update state
                             setCommissionAccepted(checked);
+                            // Clear validation errors for step 8
                             setValidationErrors(prev => {
                               const newErrors = { ...prev };
                               delete newErrors[8];
                               return newErrors;
                             });
+                            // Force a small delay to ensure state is updated before validation runs
+                            setTimeout(() => {
+                              console.log('[Step 8 Mobile] State after update:', {
+                                commissionAccepted: commissionAccepted,
+                                refValue: commissionAcceptedRef.current,
+                                'isValidStep(8)': isValidStep(8)
+                              });
+                            }, 100);
                           }}
                           className="mt-1 w-6 h-6 min-w-[24px] min-h-[24px] text-slate-900 border-2 border-slate-300 rounded focus:ring-2 focus:ring-blue-500 cursor-pointer flex-shrink-0"
                           style={{ 
@@ -2294,7 +2306,22 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                       });
                     }, 0);
                   }}
-                  disabled={loading || uploadingImages || !isValidStep(currentStep) || !commissionAccepted}
+                  disabled={(() => {
+                    const isValid = isValidStep(currentStep);
+                    const isDisabled = loading || uploadingImages || !isValid || !commissionAccepted;
+                    if (currentStep === 8) {
+                      console.log('[Step 8 Mobile] Create Listing button disabled check:', {
+                        loading,
+                        uploadingImages,
+                        isValid,
+                        commissionAccepted,
+                        refValue: commissionAcceptedRef.current,
+                        isDisabled,
+                        'Button will be': isDisabled ? 'DISABLED' : 'ENABLED'
+                      });
+                    }
+                    return isDisabled;
+                  })()}
                   className="flex-1 px-4 py-3 bg-slate-900 text-white rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? (
