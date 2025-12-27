@@ -144,23 +144,12 @@ Deno.serve(async (req: Request) => {
           .eq("id", userId);
       }
     } else if (hasWelcomeEmailFlag && !hasWelcomeEmailTimestamp) {
-      // Flag is set but no timestamp - this means trigger set flag but email wasn't actually sent
-      console.log(`[Welcome Email] ⚠️ Flag is set (true) but NO timestamp found. This indicates email wasn't actually sent. Resetting flag and sending email.`);
-      // Reset flag to allow sending
-      const { error: resetError } = await supabaseAdmin
-        .from("profiles")
-        .update({ 
-          welcome_email_sent: false,
-          welcome_email_sent_at: null
-        })
-        .eq("id", userId);
-      
-      if (resetError) {
-        console.error(`[Welcome Email] Error resetting flag:`, resetError);
-      } else {
-        console.log(`[Welcome Email] ✅ Flag reset successfully. Proceeding to send email.`);
-      }
-    } else {
+      // Flag is set but no timestamp - this means trigger set flag as lock but email wasn't actually sent yet
+      // This is CORRECT behavior - trigger sets flag as lock, Edge Function sends email and sets timestamp
+      console.log(`[Welcome Email] ✅ Flag is set (lock) but NO timestamp found. This is expected - trigger set lock, now sending email.`);
+      // Don't reset flag - it's acting as a lock. Just proceed to send email.
+      // The flag will remain true, and we'll set the timestamp after successful send.
+    } else if (!hasWelcomeEmailFlag) {
       console.log(`[Welcome Email] Flag is false or not set. Proceeding to send email.`);
     }
 
