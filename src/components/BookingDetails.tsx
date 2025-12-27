@@ -255,15 +255,29 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
     }
   }, [isManualBooking, isVendor, localBooking]);
   
-  // Check if we can mark as complete (on or after end date)
+  // Check if we can mark as complete (on the last day of the booking)
   // Exclude maintenance bookings - they don't use AAR
   // Allow both vendors and child accounts (assigned users) to mark as complete
+  const isLastDayOfBooking = (() => {
+    if (!localBooking.end_date) return false;
+    
+    // Get today's date (without time)
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    // Get end date (without time)
+    const endDate = new Date(localBooking.end_date);
+    endDate.setHours(0, 0, 0, 0);
+    
+    // Check if today is the last day (end date)
+    return today.getTime() === endDate.getTime();
+  })();
+  
   const canMarkComplete = (isVendor || isChildAccount) && 
     !isMaintenance &&
     (localBooking.status === 'confirmed' || localBooking.status === 'active') &&
     !isCompleted &&
-    localBooking.end_date &&
-    new Date(localBooking.end_date) <= new Date();
+    isLastDayOfBooking;
 
   // Fetch assigned user info if assigned_to exists but assigned_user doesn't
   useEffect(() => {
@@ -559,60 +573,6 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
   const showChatButton = onOpenChat || (isChildAccount && isActive && localBooking?.renter_id && onOpenAssignedChat);
   const showCancelBtn = showCancelButton !== undefined ? showCancelButton : (isVendor && (localBooking.status === 'pending' || localBooking.status === 'confirmed'));
 
-  const actionButtons = (
-    <div className="flex flex-wrap items-center gap-2 mb-4 sm:mb-6">
-      {showChatButton && (
-        <button
-          onClick={handleChatClick}
-          className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-blue-500 text-white rounded-lg text-sm font-medium hover:bg-blue-600 transition-colors shadow-sm"
-        >
-          <MessageCircle className="w-4 h-4" />
-          {isChildAccount ? 'Chat with Client' : 'Chat'}
-        </button>
-      )}
-      {isCorporateAccount && isVendor && !isCompleted && !localBooking.assigned_to && (
-        <button
-          onClick={() => setShowAssignModal(true)}
-          className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-purple-500 text-white rounded-lg text-sm font-medium hover:bg-purple-600 transition-colors shadow-sm"
-        >
-          <Users className="w-4 h-4" />
-          <span className="hidden sm:inline">Assign to Team</span>
-          <span className="sm:hidden">Assign</span>
-        </button>
-      )}
-      {canMarkComplete && (
-        <button
-          onClick={handleMarkComplete}
-          disabled={completing}
-          className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-green-500 text-white rounded-lg text-sm font-medium hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-        >
-          {completing ? (
-            <>
-              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              <span className="hidden sm:inline">Completing...</span>
-              <span className="sm:hidden">Processing...</span>
-            </>
-          ) : (
-            <>
-              <CheckCircle className="w-4 h-4" />
-              <span className="hidden sm:inline">Mark Complete</span>
-              <span className="sm:hidden">Complete</span>
-            </>
-          )}
-        </button>
-      )}
-      {showCancelBtn && (
-        <button
-          onClick={handleCancelClick}
-          className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-red-500 text-white rounded-lg text-sm font-medium hover:bg-red-600 transition-colors shadow-sm"
-        >
-          <AlertTriangle className="w-4 h-4" />
-          Cancel
-        </button>
-      )}
-    </div>
-  );
-
   const content = (
     <>
       {!noWrapper && (
@@ -622,7 +582,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
             <p className="text-xs sm:text-sm text-blue-100">#{localBooking.id.slice(0, 8)}</p>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 ml-2">
-            {showChatButton && !noWrapper && (
+            {showChatButton && (
               <button
                 onClick={handleChatClick}
                 className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-white text-blue-600 rounded-lg text-xs sm:text-sm font-medium hover:bg-blue-50 transition-colors"
@@ -632,7 +592,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                 <span className="md:hidden">Chat</span>
               </button>
             )}
-            {isCorporateAccount && isVendor && !isCompleted && !localBooking.assigned_to && !noWrapper && (
+            {isCorporateAccount && isVendor && !isCompleted && !localBooking.assigned_to && (
               <button
                 onClick={() => setShowAssignModal(true)}
                 className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-purple-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-purple-600 transition-colors"
@@ -642,7 +602,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                 <span className="lg:hidden">Assign</span>
               </button>
             )}
-            {canMarkComplete && !noWrapper && (
+            {canMarkComplete && (
               <button
                 onClick={handleMarkComplete}
                 disabled={completing}
@@ -663,7 +623,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                 )}
               </button>
             )}
-            {showCancelBtn && !noWrapper && (
+            {showCancelBtn && (
               <button
                 onClick={handleCancelClick}
                 className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-red-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-red-600 transition-colors"
@@ -685,7 +645,6 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
       )}
 
       <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
-        {noWrapper && actionButtons}
           {/* Show assigned user info at the top if booking is assigned */}
           {localBooking.assigned_to && (localBooking.assigned_user || assignedUserInfo) && (
             <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-4 sm:p-5 border-2 border-green-200 shadow-sm">
