@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Search, DollarSign, Save, X, Edit2, Building2, Tag, Hash } from 'lucide-react';
+import { Search, DollarSign, Save, X, Edit2, Building2, Tag, Hash, Globe } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -21,9 +21,27 @@ type Listing = {
 };
 
 type SearchType = 'listingId' | 'vendor' | 'category';
+type CommissionSubTab = 'global' | 'specific';
+
+type GlobalCommissionTierDraft = {
+  priceFrom: string;
+  priceTo: string;
+  commissionPercent: string;
+};
 
 export default function CommissionManagement() {
   const { profile } = useAuth();
+  const [subTab, setSubTab] = useState<CommissionSubTab>('global');
+
+  // Global commission settings (singleton row)
+  const [globalLoading, setGlobalLoading] = useState(false);
+  const [globalSaving, setGlobalSaving] = useState(false);
+  const [globalMessage, setGlobalMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [effectiveFrom, setEffectiveFrom] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [tiers, setTiers] = useState<GlobalCommissionTierDraft[]>(
+    Array.from({ length: 5 }).map(() => ({ priceFrom: '', priceTo: '', commissionPercent: '' }))
+  );
+
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchType, setSearchType] = useState<SearchType>('listingId');
@@ -39,6 +57,94 @@ export default function CommissionManagement() {
       setMessage({ type: 'error', text: 'Access denied: Master admin privileges required' });
     }
   }, [profile]);
+
+  const loadGlobalCommissionSettings = async () => {
+    setGlobalLoading(true);
+    setGlobalMessage(null);
+    try {
+      const { data, error } = await supabase
+        .from('global_commission_settings')
+        .select('effective_from, tiers, updated_at')
+        .eq('id', 1)
+        .single();
+
+      if (error) throw error;
+
+      const loadedEffectiveFrom: string = data?.effective_from || new Date().toISOString().slice(0, 10);
+      const loadedTiers: any[] = Array.isArray(data?.tiers) ? data.tiers : [];
+
+      setEffectiveFrom(loadedEffectiveFrom);
+      setTiers(
+        Array.from({ length: 5 }).map((_, idx) => {
+          const t = loadedTiers[idx] || {};
+          const pct = typeof t.commission_rate === 'number' ? (t.commission_rate * 100) : '';
+          return {
+            priceFrom: t.price_from != null ? String(t.price_from) : '',
+            priceTo: t.price_to != null ? String(t.price_to) : '',
+            commissionPercent: pct === '' ? '' : (pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(2)).replace(/\.?0+$/, ''),
+          };
+        })
+      );
+    } catch (error: any) {
+      console.error('Error loading global commission settings:', error);
+      setGlobalMessage({ type: 'error', text: error.message || 'Failed to load global commission settings' });
+    } finally {
+      setGlobalLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (profile?.is_master_admin) {
+      loadGlobalCommissionSettings();
+    }
+  }, [profile?.is_master_admin]);
+
+  const saveGlobalCommissionSettings = async () => {
+    setGlobalSaving(true);
+    setGlobalMessage(null);
+    try {
+      if (!effectiveFrom) {
+        setGlobalMessage({ type: 'error', text: 'Please select an effective date' });
+        return;
+      }
+
+      const parsedTiers = tiers.map((row) => {
+        const from = row.priceFrom.trim() === '' ? null : Number(row.priceFrom);
+        const to = row.priceTo.trim() === '' ? null : Number(row.priceTo);
+        const pct = row.commissionPercent.trim() === '' ? null : Number(row.commissionPercent);
+
+        if (from != null && (isNaN(from) || from < 0)) throw new Error('Price From must be a positive number (or blank)');
+        if (to != null && (isNaN(to) || to < 0)) throw new Error('Price To must be a positive number (or blank)');
+        if (pct != null && (isNaN(pct) || pct < 0 || pct > 100)) throw new Error('Commission % must be between 0 and 100 (or blank)');
+        if (from != null && to != null && from > to) throw new Error('Price From cannot be greater than Price To');
+
+        return {
+          price_from: from,
+          price_to: to,
+          commission_rate: pct == null ? null : pct / 100,
+        };
+      });
+
+      const { error } = await supabase
+        .from('global_commission_settings')
+        .update({
+          effective_from: effectiveFrom,
+          tiers: parsedTiers,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', 1);
+
+      if (error) throw error;
+
+      setGlobalMessage({ type: 'success', text: 'Global commission settings saved' });
+      await loadGlobalCommissionSettings(); // repopulate fields so they never clear after saving
+    } catch (error: any) {
+      console.error('Error saving global commission settings:', error);
+      setGlobalMessage({ type: 'error', text: error.message || 'Failed to save global commission settings' });
+    } finally {
+      setGlobalSaving(false);
+    }
+  };
 
   const searchListings = async () => {
     if (!searchQuery.trim()) {
@@ -227,91 +333,210 @@ export default function CommissionManagement() {
           </div>
           <div>
             <h2 className="text-2xl font-bold text-slate-900">Commission Management</h2>
-            <p className="text-sm text-slate-600">Search and update commission rates for listings</p>
+            <p className="text-sm text-slate-600">Manage global and listing-specific commission rates</p>
           </div>
         </div>
 
-        {/* Search Controls */}
-        <div className="space-y-4 mb-6">
-          <div className="flex flex-col sm:flex-row gap-3">
-            {/* Search Type Selector */}
-            <div className="flex gap-2 bg-slate-50 p-1 rounded-lg">
-              <button
-                onClick={() => setSearchType('listingId')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                  searchType === 'listingId'
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Hash className="w-4 h-4" />
-                Listing ID
-              </button>
-              <button
-                onClick={() => setSearchType('vendor')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                  searchType === 'vendor'
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Building2 className="w-4 h-4" />
-                Vendor
-              </button>
-              <button
-                onClick={() => setSearchType('category')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                  searchType === 'category'
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Tag className="w-4 h-4" />
-                Category
-              </button>
-            </div>
-          </div>
-
-          <div className="flex gap-3">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && searchListings()}
-                placeholder={
-                  searchType === 'listingId'
-                    ? 'Enter listing ID (e.g., 18820ffd-a49d-4e80-8e28-c9adfd9ae6d3)'
-                    : searchType === 'vendor'
-                    ? 'Search by vendor name or email'
-                    : 'Search by category (e.g., vehicle, construction)'
-                }
-                className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-              />
-            </div>
-            <button
-              onClick={searchListings}
-              disabled={loading || !searchQuery.trim()}
-              className="px-6 py-3 bg-emerald-600 text-white rounded-lg font-semibold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {loading ? 'Searching...' : 'Search'}
-            </button>
-          </div>
-        </div>
-
-        {/* Message Display */}
-        {message && (
-          <div
-            className={`p-4 rounded-lg mb-4 ${
-              message.type === 'success'
-                ? 'bg-green-50 text-green-800 border border-green-200'
-                : 'bg-red-50 text-red-800 border border-red-200'
+        {/* Sub tabs */}
+        <div className="flex gap-2 bg-slate-50 p-1 rounded-lg mb-6 w-fit">
+          <button
+            onClick={() => setSubTab('global')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              subTab === 'global'
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            {message.text}
+            <Globe className="w-4 h-4" />
+            Global Commissions
+          </button>
+          <button
+            onClick={() => setSubTab('specific')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              subTab === 'specific'
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <DollarSign className="w-4 h-4" />
+            Specific Commissions
+          </button>
+        </div>
+
+        {subTab === 'global' ? (
+          <div className="space-y-4">
+            {globalMessage && (
+              <div
+                className={`p-4 rounded-lg ${
+                  globalMessage.type === 'success'
+                    ? 'bg-green-50 text-green-800 border border-green-200'
+                    : 'bg-red-50 text-red-800 border border-red-200'
+                }`}
+              >
+                {globalMessage.text}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 text-sm font-semibold text-slate-700 px-1">
+              <div className="lg:col-span-3">Price From</div>
+              <div className="lg:col-span-3">Price To</div>
+              <div className="lg:col-span-3">Commission %</div>
+              <div className="lg:col-span-3" />
+            </div>
+
+            <div className="space-y-3">
+              {tiers.map((row, idx) => (
+                <div key={idx} className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+                  <div className="lg:col-span-3">
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={row.priceFrom}
+                      onChange={(e) => setTiers(prev => prev.map((r, i) => (i === idx ? { ...r, priceFrom: e.target.value } : r)))}
+                      placeholder="Price From"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                      disabled={globalLoading || globalSaving}
+                    />
+                  </div>
+                  <div className="lg:col-span-3">
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={row.priceTo}
+                      onChange={(e) => setTiers(prev => prev.map((r, i) => (i === idx ? { ...r, priceTo: e.target.value } : r)))}
+                      placeholder="Price To"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                      disabled={globalLoading || globalSaving}
+                    />
+                  </div>
+                  <div className="lg:col-span-3">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        value={row.commissionPercent}
+                        onChange={(e) => setTiers(prev => prev.map((r, i) => (i === idx ? { ...r, commissionPercent: e.target.value } : r)))}
+                        placeholder="Commission %"
+                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                        disabled={globalLoading || globalSaving}
+                      />
+                      <span className="text-sm text-slate-600">%</span>
+                    </div>
+                  </div>
+                  <div className="lg:col-span-3 text-xs text-slate-500">
+                    {idx === 0 ? 'Up to 5 tiers (blank rows ignored)' : null}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-2 border-t border-slate-200">
+              <label className="block text-sm font-semibold text-slate-700 mb-2">Effective date</label>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <input
+                  type="date"
+                  value={effectiveFrom}
+                  onChange={(e) => setEffectiveFrom(e.target.value)}
+                  className="w-full sm:w-auto px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  disabled={globalLoading || globalSaving}
+                />
+                <button
+                  onClick={saveGlobalCommissionSettings}
+                  disabled={globalLoading || globalSaving}
+                  className="w-full sm:w-auto px-6 py-3 bg-emerald-600 text-white rounded-lg font-semibold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  {globalSaving ? 'Saving...' : 'Save Global Commissions'}
+                </button>
+              </div>
+            </div>
           </div>
-        )}
+        ) : (
+          <>
+            {/* Message Display */}
+            {message && (
+              <div
+                className={`p-4 rounded-lg mb-4 ${
+                  message.type === 'success'
+                    ? 'bg-green-50 text-green-800 border border-green-200'
+                    : 'bg-red-50 text-red-800 border border-red-200'
+                }`}
+              >
+                {message.text}
+              </div>
+            )}
+
+            {/* Search Controls (Specific Commissions) */}
+            <div className="space-y-4 mb-6">
+              <div className="flex flex-col sm:flex-row gap-3">
+                {/* Search Type Selector */}
+                <div className="flex gap-2 bg-slate-50 p-1 rounded-lg">
+                  <button
+                    onClick={() => setSearchType('listingId')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                      searchType === 'listingId'
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Hash className="w-4 h-4" />
+                    Listing ID
+                  </button>
+                  <button
+                    onClick={() => setSearchType('vendor')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                      searchType === 'vendor'
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Building2 className="w-4 h-4" />
+                    Vendor
+                  </button>
+                  <button
+                    onClick={() => setSearchType('category')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                      searchType === 'category'
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Tag className="w-4 h-4" />
+                    Category
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex gap-3">
+                <div className="flex-1 relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && searchListings()}
+                    placeholder={
+                      searchType === 'listingId'
+                        ? 'Enter listing ID (e.g., 18820ffd-a49d-4e80-8e28-c9adfd9ae6d3)'
+                        : searchType === 'vendor'
+                        ? 'Search by vendor name or email'
+                        : 'Search by category (e.g., vehicle, construction)'
+                    }
+                    className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                  />
+                </div>
+                <button
+                  onClick={searchListings}
+                  disabled={loading || !searchQuery.trim()}
+                  className="px-6 py-3 bg-emerald-600 text-white rounded-lg font-semibold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  {loading ? 'Searching...' : 'Search'}
+                </button>
+              </div>
+            </div>
 
         {/* Bulk Update */}
         {listings.length > 0 && (
@@ -433,6 +658,8 @@ export default function CommissionManagement() {
           <div className="text-center py-12 text-slate-500">
             <p>No listings found. Try a different search term.</p>
           </div>
+        )}
+          </>
         )}
       </div>
     </div>
