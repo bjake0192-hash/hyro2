@@ -10,6 +10,14 @@ export default function MyListings() {
   const [loading, setLoading] = useState(true);
   const [showDeletedListings, setShowDeletedListings] = useState(false);
   const [listingCount, setListingCount] = useState<number | null>(null);
+  const [globalCommissionSettings, setGlobalCommissionSettings] = useState<{
+    effective_from: string;
+    tiers: Array<{
+      price_from?: number | null;
+      price_to?: number | null;
+      commission_rate?: number | null;
+    }>;
+  } | null>(null);
   const { user, profile } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -18,6 +26,25 @@ export default function MyListings() {
     const pct = (rate ?? 0.10) * 100;
     const formatted = pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(2);
     return formatted.replace(/\.?0+$/, '');
+  };
+
+  const getEffectiveCommissionRate = (listing: Listing): number => {
+    const DEFAULT_COMMISSION_RATE = 0.10;
+    const today = new Date().toISOString().slice(0, 10);
+    if (globalCommissionSettings?.effective_from && globalCommissionSettings.effective_from <= today) {
+      const tiers = Array.isArray(globalCommissionSettings.tiers) ? globalCommissionSettings.tiers : [];
+      for (const tier of tiers) {
+        const from = typeof tier.price_from === 'number' ? tier.price_from : null;
+        const to = typeof tier.price_to === 'number' ? tier.price_to : null;
+        const rate = typeof tier.commission_rate === 'number' ? tier.commission_rate : null;
+        if (rate == null) continue;
+        if (from == null && to == null) continue;
+        const lowerOk = from == null ? true : listing.daily_rate >= from;
+        const upperOk = to == null ? true : listing.daily_rate <= to;
+        if (lowerOk && upperOk) return rate;
+      }
+    }
+    return (listing as any).commission_rate ?? DEFAULT_COMMISSION_RATE;
   };
 
   // Check if user is a vendor account (not corporate/pro/master)
@@ -47,6 +74,29 @@ export default function MyListings() {
       }
     }
   }, [user, isVendorAccount]);
+
+  useEffect(() => {
+    const fetchGlobalCommission = async () => {
+      try {
+        if (!user || !profile?.is_business) return;
+        const { data, error } = await supabase
+          .from('global_commission_settings')
+          .select('effective_from, tiers')
+          .eq('id', 1)
+          .single();
+        if (error) return;
+        if (data) {
+          setGlobalCommissionSettings({
+            effective_from: data.effective_from,
+            tiers: (data.tiers || []) as any[],
+          });
+        }
+      } catch {
+        // ignore
+      }
+    };
+    fetchGlobalCommission();
+  }, [user, profile?.is_business]);
 
   const fetchListingCount = async () => {
     try {
@@ -240,9 +290,9 @@ export default function MyListings() {
                     </div>
                     <div
                       className="absolute bottom-3 right-3 bg-white/95 border border-slate-200 text-slate-900 text-xs font-semibold px-2.5 py-1 rounded-lg shadow-sm"
-                      title={`${formatCommissionPct(listing.commission_rate)}% commission`}
+                      title={`${formatCommissionPct(getEffectiveCommissionRate(listing))}% commission`}
                     >
-                      {formatCommissionPct(listing.commission_rate)}%
+                      {formatCommissionPct(getEffectiveCommissionRate(listing))}%
                     </div>
                   </div>
 
@@ -329,9 +379,9 @@ export default function MyListings() {
                           </div>
                           <div
                             className="absolute bottom-3 right-3 bg-white/95 border border-slate-200 text-slate-900 text-xs font-semibold px-2.5 py-1 rounded-lg shadow-sm"
-                            title={`${formatCommissionPct(listing.commission_rate)}% commission`}
+                            title={`${formatCommissionPct(getEffectiveCommissionRate(listing))}% commission`}
                           >
-                            {formatCommissionPct(listing.commission_rate)}%
+                            {formatCommissionPct(getEffectiveCommissionRate(listing))}%
                           </div>
                         </div>
 

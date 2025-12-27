@@ -63,11 +63,18 @@ Deno.serve(async (req: Request) => {
     let commissionAmount = 0
 
     if (listingId && ownerId) {
-      // Get listing to find commission rate
+      // Get listing to find commission rate (and daily_rate for global tiers)
       const { data: listing } = await supabase
         .from('listings')
-        .select('commission_rate, owner_id')
+        .select('commission_rate, owner_id, daily_rate')
         .eq('id', listingId)
+        .single()
+
+      // Get global commission settings (singleton)
+      const { data: globalSettings } = await supabase
+        .from('global_commission_settings')
+        .select('effective_from, tiers')
+        .eq('id', 1)
         .single()
 
       // Get vendor's Stripe Connect account
@@ -83,7 +90,30 @@ Deno.serve(async (req: Request) => {
         vendorAccountId = vendorProfile.stripe_connect_account_id
         
         // Calculate commission (platform fee)
-        const commissionRate = listing?.commission_rate || 0.10 // Default 10%
+        const DEFAULT_COMMISSION_RATE = 0.10
+
+        const today = new Date().toISOString().slice(0, 10)
+        const effectiveFrom: string | null = globalSettings?.effective_from ?? null
+        const tiers: any[] = Array.isArray(globalSettings?.tiers) ? globalSettings!.tiers : []
+
+        const getGlobalRate = (dailyRate: number): number | null => {
+          if (!effectiveFrom || effectiveFrom > today) return null
+          for (const tier of tiers) {
+            const from = typeof tier?.price_from === 'number' ? tier.price_from : null
+            const to = typeof tier?.price_to === 'number' ? tier.price_to : null
+            const rate = typeof tier?.commission_rate === 'number' ? tier.commission_rate : null
+            if (rate == null) continue
+            if (from == null && to == null) continue
+            const lowerOk = from == null ? true : dailyRate >= from
+            const upperOk = to == null ? true : dailyRate <= to
+            if (lowerOk && upperOk) return rate
+          }
+          return null
+        }
+
+        const listingDailyRate = typeof listing?.daily_rate === 'number' ? listing.daily_rate : null
+        const globalRate = listingDailyRate == null ? null : getGlobalRate(listingDailyRate)
+        const commissionRate = globalRate ?? listing?.commission_rate ?? DEFAULT_COMMISSION_RATE
         commissionAmount = Math.round(amountNumber * commissionRate)
       }
     }

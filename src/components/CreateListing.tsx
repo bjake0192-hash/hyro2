@@ -23,6 +23,15 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   const [loadingData, setLoadingData] = useState(!!editingId);
   const [error, setError] = useState('');
   const [commissionRate, setCommissionRate] = useState<number>(DEFAULT_COMMISSION_RATE);
+  const [commissionAccepted, setCommissionAccepted] = useState(false);
+  const [globalCommissionSettings, setGlobalCommissionSettings] = useState<{
+    effective_from: string;
+    tiers: Array<{
+      price_from?: number | null;
+      price_to?: number | null;
+      commission_rate?: number | null; // decimal (e.g., 0.1 for 10%)
+    }>;
+  } | null>(null);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -70,6 +79,25 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
     (profile.account_type === 'vendor' || 
      (profile.is_business && profile.account_type !== 'corporate' && profile.account_type !== 'pro' && profile.account_type !== 'master'));
 
+  const getGlobalCommissionForDailyRate = (dailyRate: number): number | null => {
+    if (!globalCommissionSettings) return null;
+    const today = new Date().toISOString().slice(0, 10);
+    if (!globalCommissionSettings.effective_from || globalCommissionSettings.effective_from > today) return null;
+    const tiers = Array.isArray(globalCommissionSettings.tiers) ? globalCommissionSettings.tiers : [];
+
+    for (const tier of tiers) {
+      const from = typeof tier.price_from === 'number' ? tier.price_from : null;
+      const to = typeof tier.price_to === 'number' ? tier.price_to : null;
+      const rate = typeof tier.commission_rate === 'number' ? tier.commission_rate : null;
+      if (rate == null) continue;
+      if (from == null && to == null) continue;
+      const lowerOk = from == null ? true : dailyRate >= from;
+      const upperOk = to == null ? true : dailyRate <= to;
+      if (lowerOk && upperOk) return rate;
+    }
+    return null;
+  };
+
   // Detect mobile device
   useEffect(() => {
     const checkMobile = () => {
@@ -79,6 +107,45 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
+
+  // Load global commission settings for business users (used for display + default commission calculation)
+  useEffect(() => {
+    const fetchGlobalCommission = async () => {
+      try {
+        if (!user || !profile?.is_business) return;
+        const { data, error } = await supabase
+          .from('global_commission_settings')
+          .select('effective_from, tiers')
+          .eq('id', 1)
+          .single();
+        if (error) return;
+        if (data) {
+          setGlobalCommissionSettings({
+            effective_from: data.effective_from,
+            tiers: (data.tiers || []) as any[],
+          });
+        }
+      } catch {
+        // Ignore – fall back to DEFAULT_COMMISSION_RATE
+      }
+    };
+
+    fetchGlobalCommission();
+  }, [user, profile?.is_business]);
+
+  // For new listings, derive commission from global structure if it's active and matches
+  useEffect(() => {
+    if (editingId) return;
+    const dailyRate = parseFloat(formData.dailyRate);
+    if (!formData.dailyRate || isNaN(dailyRate) || dailyRate <= 0) {
+      setCommissionRate(DEFAULT_COMMISSION_RATE);
+      setCommissionAccepted(false);
+      return;
+    }
+    const globalRate = getGlobalCommissionForDailyRate(dailyRate);
+    setCommissionRate(globalRate ?? DEFAULT_COMMISSION_RATE);
+    setCommissionAccepted(false);
+  }, [editingId, formData.dailyRate, globalCommissionSettings]);
 
   // Fetch similar listings for price comparison (Step 4)
   useEffect(() => {
@@ -575,6 +642,11 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (!editingId && !commissionAccepted) {
+      setError('Please confirm you accept the commission before creating your listing.');
+      return;
+    }
     
     // Check listing limit for vendor accounts (only when creating new listing, not editing)
     if (!editingId && isVendorAccount) {
@@ -2515,6 +2587,30 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
             </div>
           )}
 
+          {!editingId && formData.dailyRate && parseFloat(formData.dailyRate) > 0 && (
+            <div className="bg-white border border-slate-200 rounded-lg p-4">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={commissionAccepted}
+                  onChange={(e) => setCommissionAccepted(e.target.checked)}
+                  className="mt-1 w-4 h-4 text-slate-900 border-slate-300 rounded focus:ring-2 focus:ring-slate-900"
+                />
+                <span className="text-sm text-slate-700">
+                  I confirm I accept the{' '}
+                  <span className="font-semibold text-slate-900">
+                    {(() => {
+                      const pct = (commissionRate * 100);
+                      const formatted = pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(2);
+                      return formatted.replace(/\.?0+$/, '');
+                    })()}%
+                  </span>{' '}
+                  commission for this listing.
+                </span>
+              </label>
+            </div>
+          )}
+
           <div className={`flex ${inModal ? 'flex-col sm:flex-row' : 'space-x-4'} ${inModal ? 'gap-3' : ''} pt-4 ${inModal ? 'sticky bottom-0 bg-white border-t border-slate-200 -mx-6 px-6 py-4' : ''}`}>
             <button
               type="button"
@@ -2528,7 +2624,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
             </button>
             <button
               type="submit"
-              disabled={loading || loadingData || uploadingImages}
+              disabled={loading || loadingData || uploadingImages || (!editingId && !commissionAccepted)}
               className={`${inModal ? 'w-full sm:w-auto sm:flex-1' : 'flex-1'} bg-slate-900 text-white px-6 py-3 rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center`}
             >
               {uploadingImages ? (
