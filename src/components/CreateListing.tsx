@@ -1353,7 +1353,12 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       case 6:
         return !!(uploadedImages.length > 0 || formData.imageUrls.some(url => url.trim() !== ''));
       case 7:
-        return !(formData.requiresSpecialCircumstances && formData.specialCircumstancesType === 'certification' && !selectedCertificationId);
+        // Step 7 is optional - only validate if user has selected certification type but hasn't selected a certification
+        // If requiresSpecialCircumstances is false, or type is not certification, or certification is selected, allow proceeding
+        if (formData.requiresSpecialCircumstances && formData.specialCircumstancesType === 'certification') {
+          return !!selectedCertificationId; // Must have selected certification if certification type is chosen
+        }
+        return true; // All other cases allow proceeding (step 7 is optional)
       case 8:
         return !!commissionAccepted;
       default:
@@ -1967,7 +1972,11 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                     type="checkbox"
                     id="specialCircumstances"
                     checked={formData.requiresSpecialCircumstances}
-                    onChange={(e) => setFormData({ ...formData, requiresSpecialCircumstances: e.target.checked })}
+                    onChange={(e) => setFormData({ 
+                      ...formData, 
+                      requiresSpecialCircumstances: e.target.checked,
+                      specialCircumstancesType: e.target.checked ? formData.specialCircumstancesType : '' // Clear type when unchecked
+                    })}
                     className="mt-1 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-2 focus:ring-slate-900"
                   />
                   <div className="flex-1">
