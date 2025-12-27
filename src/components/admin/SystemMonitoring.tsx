@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Activity, AlertCircle, TrendingUp, Server, Users, Clock, Database, Zap, X, Circle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-Followup on 3...
-
 
 interface SystemMetrics {
   onlineUsers: number;
