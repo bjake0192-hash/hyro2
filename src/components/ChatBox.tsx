@@ -36,6 +36,7 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const processedMessageIdsRef = useRef<Set<string>>(new Set());
+  const inputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
 
   // Update typing status
@@ -305,6 +306,11 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
       }
 
       setNewMessage('');
+      
+      // Blur input to dismiss keyboard on iOS after sending
+      if (inputRef.current) {
+        inputRef.current.blur();
+      }
     } catch (error) {
       console.error('Error sending message:', error);
     } finally {
@@ -406,9 +412,9 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
   }, [otherUserId]);
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-[100] flex flex-col sm:items-center sm:justify-center p-0 sm:p-4">
+    <div className="fixed inset-0 bg-black/50 z-[100] sm:flex sm:items-center sm:justify-center p-0 sm:p-4">
       {/* Mobile header - fixed to viewport top */}
-      <div className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-3 py-2.5 flex items-center justify-between flex-shrink-0 sm:hidden safe-area-inset-top shadow-lg z-30">
+      <div className="fixed top-0 left-0 right-0 bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-3 py-2.5 flex items-center justify-between flex-shrink-0 sm:hidden safe-area-inset-top shadow-lg z-[110]">
         <div className="flex items-center gap-2 flex-1 min-w-0">
           <button
             onClick={onClose}
@@ -436,7 +442,17 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
         </div>
       </div>
       
-      <div className="bg-white w-full flex-1 sm:h-[600px] sm:max-h-[90vh] sm:rounded-xl shadow-2xl flex flex-col sm:max-w-2xl relative overflow-hidden">
+      <div 
+        className="bg-white w-full h-[100dvh] sm:h-[600px] sm:max-h-[90vh] sm:rounded-xl shadow-2xl flex flex-col sm:max-w-2xl relative overflow-hidden pt-[60px] sm:pt-0"
+        onClick={(e: React.MouseEvent<HTMLDivElement>) => {
+          // Dismiss keyboard when clicking on messages area (but not on input)
+          if (e.target === e.currentTarget || (e.target as HTMLElement).closest('.messages-area')) {
+            if (inputRef.current && document.activeElement === inputRef.current) {
+              inputRef.current.blur();
+            }
+          }
+        }}
+      >
         {/* Desktop header */}
         <div className="hidden sm:flex bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-6 py-4 rounded-t-xl items-center justify-between flex-shrink-0 relative z-auto">
           <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -474,7 +490,7 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
         </div>
 
         {/* Messages area - optimized for mobile */}
-        <div className="flex-1 overflow-y-auto overscroll-contain p-2.5 sm:p-6 space-y-2 sm:space-y-4 bg-slate-50 min-h-0">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-2.5 sm:p-6 space-y-2 sm:space-y-4 bg-slate-50 min-h-0 messages-area">
           {loading ? (
             <>
               <BrandedLoader show={true} message="Loading messages..." />
@@ -552,9 +568,19 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
           ) : (
             <div className="flex items-end gap-2">
               <input
+                ref={inputRef}
                 type="text"
                 value={newMessage}
                 onChange={handleInputChange}
+                onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+                  // Handle iOS keyboard "Done" button - blur on Escape or empty Enter
+                  if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey && !newMessage.trim())) {
+                    e.preventDefault();
+                    if (inputRef.current) {
+                      inputRef.current.blur();
+                    }
+                  }
+                }}
                 placeholder="Type your message..."
                 disabled={sending}
                 className="flex-1 px-3 py-2.5 sm:px-4 sm:py-3 border-2 border-blue-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-900 placeholder-slate-400 disabled:opacity-50 text-base sm:text-base resize-none touch-manipulation"
