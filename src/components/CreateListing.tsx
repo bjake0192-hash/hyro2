@@ -2120,12 +2120,21 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                       </div>
                     </div>
                     <div className="bg-white border border-blue-300 rounded-lg p-4">
-                      <label className="flex items-start gap-3 cursor-pointer">
+                      <label 
+                        htmlFor="commission-acceptance-mobile"
+                        className="flex items-start gap-3 cursor-pointer"
+                      >
                         <input
+                          id="commission-acceptance-mobile"
                           type="checkbox"
                           checked={commissionAccepted}
                           onChange={(e) => {
                             const checked = e.target.checked;
+                            console.log('[Step 8 Mobile] Commission checkbox changed:', checked, {
+                              previous: commissionAccepted,
+                              new: checked,
+                              refValue: commissionAcceptedRef.current
+                            });
                             commissionAcceptedRef.current = checked;
                             setCommissionAccepted(checked);
                             setValidationErrors(prev => {
@@ -2134,9 +2143,14 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                               return newErrors;
                             });
                           }}
-                          className="mt-1 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-2 focus:ring-blue-500"
+                          className="mt-1 w-6 h-6 min-w-[24px] min-h-[24px] text-slate-900 border-2 border-slate-300 rounded focus:ring-2 focus:ring-blue-500 cursor-pointer flex-shrink-0"
+                          style={{ 
+                            WebkitTapHighlightColor: 'transparent',
+                            touchAction: 'manipulation',
+                            pointerEvents: 'auto'
+                          }}
                         />
-                        <span className="text-sm text-slate-700">
+                        <span className="text-sm text-slate-700 flex-1">
                           I confirm that I understand and accept the{' '}
                           <span className="font-semibold text-slate-900">
                             {(() => {
