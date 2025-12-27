@@ -805,69 +805,66 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
         throw new Error('Listing creation completed but no data was returned. Please check your listings.');
       }
 
-      // Clear saved draft on successful submit
-      clearDraft();
+      // Mark as navigating immediately to prevent any further state updates
+      // This MUST happen before any state updates or navigation
+      isMountedRef.current = false;
       
-      // Reset loading state before navigation - only if component is still mounted
-      if (isMountedRef.current) {
-        setLoading(false);
-        setUploadingImages(false);
+      // Clear saved draft from localStorage only (don't update React state)
+      // This avoids React state updates during navigation
+      localStorage.removeItem('createListing_draft');
+      if (!editingId) {
+        sessionStorage.setItem('createListing_cancelled', 'true');
       }
       
-      // For mobile/modal, close the modal. For desktop, navigate to listings page
-      // Use a small delay to ensure state is fully updated before navigation
-      // Store timeout ref so we can clear it on unmount
-      navigationTimeoutRef.current = setTimeout(() => {
-        // Check if component is still mounted before navigating
-        if (!isMountedRef.current) {
-          return;
-        }
-        
+      // For mobile/modal, ALWAYS use window.location directly to avoid React Router navigation issues
+      // This completely bypasses React Router and prevents React error 301
+      // React error 301 occurs when state updates happen during React Router navigation transitions
+      if (inModal || isMobile) {
+        // Use window.location for mobile/modal - this causes a full page reload
+        // which prevents any React state update issues
+        window.location.href = '/listings';
+        return; // Exit immediately to prevent any further code execution
+      } else {
+        // For desktop non-modal, use React Router navigation
         try {
-          // Mark as navigating to prevent further state updates
-          isMountedRef.current = false;
-          
-          if (inModal) {
-            // Call onNavigate which will trigger handleClose in modal context
-            // handleClose now navigates to /listings directly instead of navigate(-1)
-            onNavigate('listings');
-          } else {
-            // For non-modal, navigate directly
-            onNavigate('listings');
-          }
+          onNavigate('listings');
         } catch (navError: any) {
           console.error('Navigation error:', navError);
-          // If navigation fails, use window.location as fallback
-          try {
-            window.location.href = '/listings';
-          } catch (fallbackError) {
-            console.error('Fallback navigation also failed:', fallbackError);
-            // Last resort: show success message
-            if (isMountedRef.current) {
-              setError('');
-            }
-            alert('Listing created successfully! Please navigate to your listings page.');
-          }
+          // Fallback to window.location if React Router navigation fails
+          window.location.href = '/listings';
         }
-      }, 100);
+      }
     } catch (err: any) {
       console.error('Error creating listing:', err);
       
-      // Only update state if component is still mounted
+      // Only update state if component is still mounted and not navigating
       if (!isMountedRef.current) {
         return;
       }
       
-      // Check if it's a redirect error (301)
-      if (err.message?.includes('301') || err.status === 301 || err.code === '301') {
-        setError('There was a redirect error. Please try again or refresh the page.');
-      } else if (err.message?.includes('redirect')) {
+      // Check if it's a React error (301) or navigation error
+      const errorMessage = err.message || err.toString() || '';
+      const errorString = String(errorMessage).toLowerCase();
+      const isReactError = errorString.includes('301') || 
+                          errorString.includes('cannot update') ||
+                          errorString.includes('state transition') ||
+                          errorString.includes('minified react error') ||
+                          errorString.includes('rendering');
+      
+      if (isReactError || err.status === 301 || err.code === '301') {
+        // For React errors, the listing might have been created successfully
+        // Use window.location to navigate away and prevent further React errors
+        console.warn('React navigation error detected. Listing may have been created successfully.');
+        setTimeout(() => {
+          window.location.href = '/listings';
+        }, 100);
+      } else if (errorString.includes('redirect')) {
         setError('Navigation error occurred. Your listing may have been created. Please check your listings page.');
       } else {
-        setError(err.message || 'Failed to create listing. Please check all fields are completed correctly.');
+        setError(errorMessage || 'Failed to create listing. Please check all fields are completed correctly.');
       }
     } finally {
-      // Only update state if component is still mounted
+      // Only update state if component is still mounted and not navigating
       if (isMountedRef.current) {
         setLoading(false);
         setUploadingImages(false);
