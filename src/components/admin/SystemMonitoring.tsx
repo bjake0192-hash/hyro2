@@ -175,21 +175,14 @@ interface SystemMetrics {
               .from('user_activity_logs')
               .select('user_id')
               .eq('activity_type', 'login')
-              .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
               .gte('created_at', twentyFourHoursAgo);
             activeUsers = new Set(activeUsersData?.map(u => u.user_id) || []).size;
-          } catch (err) {
-            console.warn('user_activity_logs fallback failed:', err);
-            activeUsers = 0; // Set to 0 if both methods fail
+
           }
-        } else {
-          activeUsers = activeUsersData || 0;
         } catch {
           activeUsers = 0;
         }
-      } catch (err) {
-        console.error('Error fetching active users:', err);
-        activeUsers = 0;
+
         onlineUsers = 0;
       }
 
@@ -208,7 +201,6 @@ interface SystemMetrics {
       </div>
 
       {/* Key Metrics Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         <MetricCard
           icon={<Users className="w-6 h-6" />}
