@@ -8,6 +8,8 @@ import Lightbox from './Lightbox';
 import { X, Sparkles, Tag, Upload, Search, CheckCircle, AlertCircle, MapPin, ChevronLeft, ChevronRight } from 'lucide-react';
 import BrandedLoader from './BrandedLoader';
 
+const DEFAULT_COMMISSION_RATE = 0.10;
+
 type CreateListingProps = {
   onNavigate: (page: string) => void;
   editingId?: string;
@@ -20,6 +22,16 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(!!editingId);
   const [error, setError] = useState('');
+  const [commissionRate, setCommissionRate] = useState<number>(DEFAULT_COMMISSION_RATE);
+  const [commissionAccepted, setCommissionAccepted] = useState(false);
+  const [globalCommissionSettings, setGlobalCommissionSettings] = useState<{
+    effective_from: string;
+    tiers: Array<{
+      price_from?: number | null;
+      price_to?: number | null;
+      commission_rate?: number | null; // decimal (e.g., 0.1 for 10%)
+    }>;
+  } | null>(null);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -61,12 +73,30 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   const [isMobile, setIsMobile] = useState(false);
   const [similarListings, setSimilarListings] = useState<any[]>([]);
   const [loadingSimilarListings, setLoadingSimilarListings] = useState(false);
-  const COMMISSION_RATE = 0.10;
 
   // Check if user is a vendor account (not corporate/pro/master)
   const isVendorAccount = profile && 
     (profile.account_type === 'vendor' || 
      (profile.is_business && profile.account_type !== 'corporate' && profile.account_type !== 'pro' && profile.account_type !== 'master'));
+
+  const getGlobalCommissionForDailyRate = (dailyRate: number): number | null => {
+    if (!globalCommissionSettings) return null;
+    const today = new Date().toISOString().slice(0, 10);
+    if (!globalCommissionSettings.effective_from || globalCommissionSettings.effective_from > today) return null;
+    const tiers = Array.isArray(globalCommissionSettings.tiers) ? globalCommissionSettings.tiers : [];
+
+    for (const tier of tiers) {
+      const from = typeof tier.price_from === 'number' ? tier.price_from : null;
+      const to = typeof tier.price_to === 'number' ? tier.price_to : null;
+      const rate = typeof tier.commission_rate === 'number' ? tier.commission_rate : null;
+      if (rate == null) continue;
+      if (from == null && to == null) continue;
+      const lowerOk = from == null ? true : dailyRate >= from;
+      const upperOk = to == null ? true : dailyRate <= to;
+      if (lowerOk && upperOk) return rate;
+    }
+    return null;
+  };
 
   // Detect mobile device
   useEffect(() => {
@@ -77,6 +107,45 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
+
+  // Load global commission settings for business users (used for display + default commission calculation)
+  useEffect(() => {
+    const fetchGlobalCommission = async () => {
+      try {
+        if (!user || !profile?.is_business) return;
+        const { data, error } = await supabase
+          .from('global_commission_settings')
+          .select('effective_from, tiers')
+          .eq('id', 1)
+          .single();
+        if (error) return;
+        if (data) {
+          setGlobalCommissionSettings({
+            effective_from: data.effective_from,
+            tiers: (data.tiers || []) as any[],
+          });
+        }
+      } catch {
+        // Ignore – fall back to DEFAULT_COMMISSION_RATE
+      }
+    };
+
+    fetchGlobalCommission();
+  }, [user, profile?.is_business]);
+
+  // For new listings, derive commission from global structure if it's active and matches
+  useEffect(() => {
+    if (editingId) return;
+    const dailyRate = parseFloat(formData.dailyRate);
+    if (!formData.dailyRate || isNaN(dailyRate) || dailyRate <= 0) {
+      setCommissionRate(DEFAULT_COMMISSION_RATE);
+      setCommissionAccepted(false);
+      return;
+    }
+    const globalRate = getGlobalCommissionForDailyRate(dailyRate);
+    setCommissionRate(globalRate ?? DEFAULT_COMMISSION_RATE);
+    setCommissionAccepted(false);
+  }, [editingId, formData.dailyRate, globalCommissionSettings]);
 
   // Fetch similar listings for price comparison (Step 4)
   useEffect(() => {
@@ -408,6 +477,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       if (error) throw error;
 
       if (data) {
+        setCommissionRate(data.commission_rate ?? DEFAULT_COMMISSION_RATE);
         setFormData({
           title: data.title,
           description: data.description,
@@ -546,7 +616,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
         required_certification_id: formData.specialCircumstancesType === 'certification' ? selectedCertificationId : null,
         allow_same_day_booking: formData.allowSameDayBooking,
         minimum_lead_time_days: formData.allowSameDayBooking ? 0 : formData.minimumLeadTimeDays,
-        commission_rate: COMMISSION_RATE,
+        commission_rate: commissionRate,
         tags: formData.tags,
         specifications_text: formData.tags.join(' '),
         registration_number: formData.registrationNumber || null,
@@ -572,6 +642,11 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (!editingId && !commissionAccepted) {
+      setError('Please confirm you accept the commission before creating your listing.');
+      return;
+    }
     
     // Check listing limit for vendor accounts (only when creating new listing, not editing)
     if (!editingId && isVendorAccount) {
@@ -656,7 +731,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       // Use coordinates from autocomplete (no fallback geocoding)
       const finalCoords = locationCoords;
 
-      const listingData = {
+      const listingDataBase = {
         owner_id: user!.id,
         title: formData.title,
         description: formData.description,
@@ -674,7 +749,6 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
         required_certification_id: formData.specialCircumstancesType === 'certification' ? selectedCertificationId : null,
         allow_same_day_booking: formData.allowSameDayBooking,
         minimum_lead_time_days: formData.allowSameDayBooking ? 0 : formData.minimumLeadTimeDays,
-        commission_rate: COMMISSION_RATE,
         tags: formData.tags,
         specifications_text: formData.tags.join(' '),
         registration_number: formData.registrationNumber || null,
@@ -687,11 +761,11 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       if (editingId) {
         const result = await supabase
           .from('listings')
-          .update(listingData)
+          .update(listingDataBase)
           .eq('id', editingId);
         error = result.error;
       } else {
-        const result = await supabase.from('listings').insert(listingData);
+        const result = await supabase.from('listings').insert({ ...listingDataBase, commission_rate: commissionRate });
         error = result.error;
       }
 
@@ -2482,21 +2556,58 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
 
           {formData.dailyRate && parseFloat(formData.dailyRate) > 0 && (
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <h4 className="text-sm font-semibold text-slate-900 mb-2">Commission Breakdown</h4>
+              <p className="text-sm text-slate-700 mb-3">
+                This listing will be subject to{' '}
+                <span className="font-semibold text-slate-900">
+                  {(() => {
+                    const pct = (commissionRate * 100);
+                    const formatted = pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(2);
+                    return formatted.replace(/\.?0+$/, '');
+                  })()}%
+                </span>{' '}
+                commission, please see a breakdown below;
+              </p>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-slate-600">Daily Rate:</span>
-                  <span className="font-semibold text-slate-900">£{parseFloat(formData.dailyRate).toFixed(2)}</span>
+                  <span className="text-slate-600">Your Charge:</span>
+                  <span className="font-semibold text-slate-900">
+                    £{parseFloat(formData.dailyRate).toFixed(2)}{' '}
+                    <span className="text-xs text-slate-500 font-normal">(Per Day Excl. VAT)</span>
+                  </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-600">Our Commission (10%):</span>
-                  <span className="font-semibold text-red-600">-£{(parseFloat(formData.dailyRate) * COMMISSION_RATE).toFixed(2)}</span>
+                  <span className="text-slate-600">Our Commission:</span>
+                  <span className="font-semibold text-red-600">£{(parseFloat(formData.dailyRate) * commissionRate).toFixed(2)}</span>
                 </div>
                 <div className="border-t border-blue-300 pt-2 flex justify-between">
-                  <span className="text-slate-900 font-semibold">You will receive per hire:</span>
-                  <span className="font-bold text-green-600 text-lg">£{(parseFloat(formData.dailyRate) * (1 - COMMISSION_RATE)).toFixed(2)}</span>
+                  <span className="text-slate-900 font-semibold">Total Payable to You:</span>
+                  <span className="font-bold text-green-600 text-lg">£{(parseFloat(formData.dailyRate) * (1 - commissionRate)).toFixed(2)}</span>
                 </div>
               </div>
+            </div>
+          )}
+
+          {!editingId && formData.dailyRate && parseFloat(formData.dailyRate) > 0 && (
+            <div className="bg-white border border-slate-200 rounded-lg p-4">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={commissionAccepted}
+                  onChange={(e) => setCommissionAccepted(e.target.checked)}
+                  className="mt-1 w-4 h-4 text-slate-900 border-slate-300 rounded focus:ring-2 focus:ring-slate-900"
+                />
+                <span className="text-sm text-slate-700">
+                  I confirm I accept the{' '}
+                  <span className="font-semibold text-slate-900">
+                    {(() => {
+                      const pct = (commissionRate * 100);
+                      const formatted = pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(2);
+                      return formatted.replace(/\.?0+$/, '');
+                    })()}%
+                  </span>{' '}
+                  commission for this listing.
+                </span>
+              </label>
             </div>
           )}
 
@@ -2513,7 +2624,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
             </button>
             <button
               type="submit"
-              disabled={loading || loadingData || uploadingImages}
+              disabled={loading || loadingData || uploadingImages || (!editingId && !commissionAccepted)}
               className={`${inModal ? 'w-full sm:w-auto sm:flex-1' : 'flex-1'} bg-slate-900 text-white px-6 py-3 rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center`}
             >
               {uploadingImages ? (
