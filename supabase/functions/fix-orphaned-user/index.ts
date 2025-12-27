@@ -55,6 +55,7 @@ serve(async (req) => {
     }
 
     const userId = userData.user.id;
+    const emailConfirmed = !!userData.user.email_confirmed_at;
 
     // Check if profile exists
     const { data: existingProfile } = await supabaseAdmin
@@ -70,13 +71,46 @@ serve(async (req) => {
           success: true,
           message: "Profile exists - use resend email button",
           profileExists: true,
-          userId
+          userId,
+          emailConfirmed
         }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // Profile doesn't exist - recreate it
+    // Profile doesn't exist - this is an orphaned user
+    // If email is not confirmed, delete the user completely so they can sign up fresh
+    if (!emailConfirmed) {
+      console.log(`Deleting unconfirmed orphaned user: ${email} (${userId})`);
+      
+      const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(userId);
+      
+      if (deleteError) {
+        return new Response(
+          JSON.stringify({ 
+            error: "Failed to delete orphaned user",
+            details: deleteError.message,
+            userId
+          }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({ 
+          success: true,
+          message: "Orphaned user deleted. You can now sign up again with this email.",
+          userId,
+          userDeleted: true,
+          canSignUp: true
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Email is confirmed but profile doesn't exist - recreate profile
+    console.log(`Recreating profile for confirmed orphaned user: ${email} (${userId})`);
+    
     const { error: recreateError } = await supabaseAdmin.rpc("recreate_profile_for_user", {
       p_user_id: userId,
     });
@@ -96,9 +130,10 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({ 
         success: true,
-        message: "Profile recreated successfully. Please use the resend email button to receive confirmation email.",
+        message: "Profile recreated successfully. You can now sign in.",
         userId,
-        profileRecreated: true
+        profileRecreated: true,
+        emailConfirmed: true
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
