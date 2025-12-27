@@ -288,11 +288,18 @@ export default function MyListings() {
                     >
                       {listing.status}
                     </div>
-                    <div
-                      className="absolute top-3 right-3 px-3 py-1 rounded-full text-sm font-semibold bg-white/95 border border-slate-200 text-slate-900 shadow-sm z-10"
-                      title={`${formatCommissionPct(getEffectiveCommissionRate(listing))}% commission`}
-                    >
-                      {formatCommissionPct(getEffectiveCommissionRate(listing))}%
+                    <div className="absolute top-3 right-3 group">
+                      <div
+                        className="px-3 py-1 rounded-full text-sm font-semibold bg-white/95 border border-slate-200 text-slate-900 shadow-sm z-10 cursor-help"
+                      >
+                        {formatCommissionPct(getEffectiveCommissionRate(listing))}%
+                      </div>
+                      <div className="absolute bottom-full right-0 mb-2 px-4 py-2 bg-slate-900 text-white text-sm rounded-lg shadow-lg whitespace-nowrap z-20 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                        This is the commission paid to Hyro
+                        <div className="absolute top-full right-4 -mt-1">
+                          <div className="border-4 border-transparent border-t-slate-900"></div>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
@@ -377,11 +384,18 @@ export default function MyListings() {
                           <div className="absolute top-3 left-3 px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-700">
                             Deleted
                           </div>
-                          <div
-                            className="absolute top-3 right-3 px-3 py-1 rounded-full text-sm font-semibold bg-white/95 border border-slate-200 text-slate-900 shadow-sm z-10"
-                            title={`${formatCommissionPct(getEffectiveCommissionRate(listing))}% commission`}
-                          >
-                            {formatCommissionPct(getEffectiveCommissionRate(listing))}%
+                          <div className="absolute top-3 right-3 group">
+                            <div
+                              className="px-3 py-1 rounded-full text-sm font-semibold bg-white/95 border border-slate-200 text-slate-900 shadow-sm z-10 cursor-help"
+                            >
+                              {formatCommissionPct(getEffectiveCommissionRate(listing))}%
+                            </div>
+                            <div className="absolute bottom-full right-0 mb-2 px-4 py-2 bg-slate-900 text-white text-sm rounded-lg shadow-lg whitespace-nowrap z-20 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                              This is the commission paid to Hyro
+                              <div className="absolute top-full right-4 -mt-1">
+                                <div className="border-4 border-transparent border-t-slate-900"></div>
+                              </div>
+                            </div>
                           </div>
                         </div>
 
