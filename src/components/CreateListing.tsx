@@ -125,7 +125,11 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   useEffect(() => {
     const fetchGlobalCommission = async () => {
       try {
-        if (!user || !profile?.is_business) return;
+        if (!user || !profile?.is_business) {
+          // Clear settings if user is not business - but only if it was set
+          setGlobalCommissionSettings(prev => prev === null ? null : null);
+          return;
+        }
         const { data, error } = await supabase
           .from('global_commission_settings')
           .select('effective_from, tiers')
@@ -133,9 +137,17 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
           .single();
         if (error) return;
         if (data) {
-          setGlobalCommissionSettings({
+          const newSettings = {
             effective_from: data.effective_from,
             tiers: (data.tiers || []) as any[],
+          };
+          // Only update if settings actually changed to prevent re-renders
+          setGlobalCommissionSettings(prev => {
+            if (prev?.effective_from === newSettings.effective_from && 
+                JSON.stringify(prev?.tiers) === JSON.stringify(newSettings.tiers)) {
+              return prev; // Return same reference to prevent re-render
+            }
+            return newSettings;
           });
         }
       } catch {
@@ -144,21 +156,32 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
     };
 
     fetchGlobalCommission();
-  }, [user, profile?.is_business]);
+  }, [user?.id, profile?.is_business]); // Use user.id instead of user object to prevent re-renders
 
   // For new listings, derive commission from global structure if it's active and matches
   useEffect(() => {
     if (editingId) return;
     const dailyRate = parseFloat(formData.dailyRate);
     if (!formData.dailyRate || isNaN(dailyRate) || dailyRate <= 0) {
-      setCommissionRate(DEFAULT_COMMISSION_RATE);
-      setCommissionAccepted(false);
+      // Use functional update to prevent re-render loops - only update if value changed
+      setCommissionRate(prev => prev === DEFAULT_COMMISSION_RATE ? prev : DEFAULT_COMMISSION_RATE);
+      // Only reset commissionAccepted if it's currently true
+      setCommissionAccepted(prev => prev === true ? false : prev);
       return;
     }
     const globalRate = getGlobalCommissionForDailyRate(dailyRate);
-    setCommissionRate(globalRate ?? DEFAULT_COMMISSION_RATE);
-    setCommissionAccepted(false);
-  }, [editingId, formData.dailyRate, globalCommissionSettings]);
+    const newRate = globalRate ?? DEFAULT_COMMISSION_RATE;
+    // Only update if rate actually changed to prevent infinite loops
+    setCommissionRate(prev => {
+      if (prev === newRate) return prev;
+      return newRate;
+    });
+    // Only reset commissionAccepted if rate changed and it was previously accepted
+    setCommissionAccepted(prev => {
+      // Only reset if it was true and we're setting a new rate
+      return prev === true ? false : prev;
+    });
+  }, [editingId, formData.dailyRate, globalCommissionSettings?.effective_from, JSON.stringify(globalCommissionSettings?.tiers)]);
 
   // Fetch similar listings for price comparison (Step 4)
   useEffect(() => {
