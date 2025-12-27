@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Search, Download, User, Clock, MapPin, Monitor, RefreshCw, Eye, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
 
 interface ActivityLog {
   id: string;
@@ -25,6 +26,7 @@ interface UserOption {
 }
 
 export default function UserActivityLogs() {
+  const { profile } = useAuth();
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [allLogs, setAllLogs] = useState<ActivityLog[]>([]);
   const [users, setUsers] = useState<UserOption[]>([]);
@@ -42,12 +44,19 @@ export default function UserActivityLogs() {
   const [error, setError] = useState<string>('');
 
   useEffect(() => {
-    fetchUsers();
-  }, []);
+    if (profile?.is_master_admin) {
+      fetchUsers();
+    }
+  }, [profile]);
 
   useEffect(() => {
-    fetchLogs();
-  }, [filterType, selectedUser, dateFrom, dateTo]);
+    if (profile?.is_master_admin) {
+      fetchLogs();
+    } else if (profile && !profile.is_master_admin) {
+      setLoading(false);
+      setError('Access denied: Master admin privileges required');
+    }
+  }, [filterType, selectedUser, dateFrom, dateTo, profile]);
 
   const fetchUsers = async () => {
     setLoadingUsers(true);
@@ -71,6 +80,33 @@ export default function UserActivityLogs() {
     setLoading(true);
     setError('');
     try {
+      // First, verify we can access the table by checking if it exists
+      const { data: testData, error: testError } = await supabase
+        .from('user_activity_logs')
+        .select('id')
+        .limit(1);
+
+      if (testError) {
+        // If table doesn't exist, show empty state with message
+        if (testError.code === '42P01' || testError.message?.includes('does not exist')) {
+          console.warn('user_activity_logs table does not exist:', testError);
+          setError('Activity logs table does not exist. Please run the database migration.');
+          setLogs([]);
+          setAllLogs([]);
+          setLoading(false);
+          return;
+        }
+        // Check for RLS policy errors
+        if (testError.code === '42501' || testError.message?.includes('permission denied') || testError.message?.includes('policy')) {
+          console.error('RLS policy error:', testError);
+          setError('Permission denied. You may not have access to view activity logs. Please ensure you are logged in as a master admin. Error: ' + testError.message);
+          setLogs([]);
+          setAllLogs([]);
+          setLoading(false);
+          return;
+        }
+      }
+
       let query = supabase
         .from('user_activity_logs')
         .select('*', { count: 'exact' })
@@ -101,7 +137,7 @@ export default function UserActivityLogs() {
       if (queryError) {
         // If table doesn't exist, show empty state with message
         if (queryError.code === '42P01' || queryError.message?.includes('does not exist')) {
-          console.warn('user_activity_logs table does not exist');
+          console.warn('user_activity_logs table does not exist:', queryError);
           setError('Activity logs table does not exist. Please run the database migration.');
           setLogs([]);
           setAllLogs([]);
@@ -111,14 +147,18 @@ export default function UserActivityLogs() {
         // Check for RLS policy errors
         if (queryError.code === '42501' || queryError.message?.includes('permission denied') || queryError.message?.includes('policy')) {
           console.error('RLS policy error:', queryError);
-          setError('Permission denied. You may not have access to view activity logs. Please ensure you are logged in as a master admin.');
+          setError('Permission denied. You may not have access to view activity logs. Please ensure you are logged in as a master admin. Error: ' + queryError.message);
           setLogs([]);
           setAllLogs([]);
           setLoading(false);
           return;
         }
         console.error('Query error:', queryError);
-        throw queryError;
+        setError('Failed to fetch activity logs: ' + (queryError.message || 'Unknown error'));
+        setLogs([]);
+        setAllLogs([]);
+        setLoading(false);
+        return;
       }
 
       // Get unique user IDs from logs
@@ -152,10 +192,17 @@ export default function UserActivityLogs() {
       }));
 
       console.log(`Fetched ${transformedData.length} activity logs (total count: ${count || transformedData.length})`);
+      console.log('Sample log data:', transformedData.length > 0 ? transformedData[0] : 'No logs found');
+      
       setAllLogs(transformedData);
       setTotalCount(count || transformedData.length);
       setCurrentPage(1); // Reset to first page when filters change
       setLoading(false);
+      
+      // If no logs found and no error, log a helpful message
+      if (transformedData.length === 0 && !queryError) {
+        console.info('No activity logs found in database. Activity logs will appear here as users interact with the system.');
+      }
     } catch (error: any) {
       console.error('Error fetching activity logs:', error);
       setError(error.message || 'Failed to fetch activity logs. Please check the console for details.');
@@ -382,6 +429,18 @@ export default function UserActivityLogs() {
           )}
         </div>
       </div>
+
+      {/* Access denied message */}
+      {profile && !profile.is_master_admin && (
+        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+          <div className="flex items-start gap-3">
+            <div className="flex-1">
+              <p className="text-yellow-800 font-medium mb-1">Access Restricted</p>
+              <p className="text-yellow-700 text-sm">You need master admin privileges to view activity logs. Please contact your administrator.</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Error message */}
       {error && (
