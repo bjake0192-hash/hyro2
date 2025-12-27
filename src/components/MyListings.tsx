@@ -289,7 +289,7 @@ export default function MyListings() {
                       {listing.status}
                     </div>
                     <div
-                      className="absolute bottom-3 right-3 bg-white/95 border border-slate-200 text-slate-900 text-xs font-semibold px-2.5 py-1 rounded-lg shadow-sm"
+                      className="absolute top-3 right-3 px-3 py-1 rounded-full text-sm font-semibold bg-white/95 border border-slate-200 text-slate-900 shadow-sm z-10"
                       title={`${formatCommissionPct(getEffectiveCommissionRate(listing))}% commission`}
                     >
                       {formatCommissionPct(getEffectiveCommissionRate(listing))}%
@@ -378,7 +378,7 @@ export default function MyListings() {
                             Deleted
                           </div>
                           <div
-                            className="absolute bottom-3 right-3 bg-white/95 border border-slate-200 text-slate-900 text-xs font-semibold px-2.5 py-1 rounded-lg shadow-sm"
+                            className="absolute top-3 right-3 px-3 py-1 rounded-full text-sm font-semibold bg-white/95 border border-slate-200 text-slate-900 shadow-sm z-10"
                             title={`${formatCommissionPct(getEffectiveCommissionRate(listing))}% commission`}
                           >
                             {formatCommissionPct(getEffectiveCommissionRate(listing))}%
