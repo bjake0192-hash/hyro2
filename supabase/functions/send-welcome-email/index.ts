@@ -130,12 +130,44 @@ Deno.serve(async (req: Request) => {
         break;
     }
 
+    // Plain text version for better deliverability
+    const welcomeEmailText = `
+Welcome to Hyro!
+
+Hi ${displayName},
+
+Thank you for joining Hyro! We're thrilled to have you as part of our community. Your email has been confirmed and your ${accountTypeText.toLowerCase()} account is now active.
+
+Whether you're looking to rent equipment or list your own, Hyro makes it easy to connect with the tools you need.
+
+Go to your dashboard: ${dashboardLink}
+
+What you can do on Hyro:
+- Browse Equipment: Discover thousands of items available for rent in your area
+- Easy Booking: Book equipment with just a few clicks and secure payment
+- Earn Money: List your equipment and start earning from rentals
+- Trusted Community: Connect with verified vendors and renters
+
+If you have any questions, feel free to reach out to our support team. We're here to help!
+
+Best regards,
+The Hyro Team
+
+Visit Hyro: https://usehyro.com
+How It Works: https://usehyro.com/how-it-works
+Contact Us: https://usehyro.com/contact
+
+This is an automated email. Please do not reply directly to this message.
+© ${new Date().getFullYear()} Hyro. All rights reserved.
+    `;
+
     const welcomeEmailBody = `
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <title>Welcome to Hyro</title>
 </head>
 <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f8fafc;">
@@ -146,7 +178,7 @@ Deno.serve(async (req: Request) => {
           <!-- Logo -->
           <tr>
             <td style="padding: 30px 40px 20px 40px; text-align: center;">
-              <img src="https://usehyro.com/logohyro-removebg-preview.png" alt="Hyro Logo" style="max-width: 200px; height: auto;" />
+              <img src="https://usehyro.com/logohyro-removebg-preview.png" alt="Hyro Logo" width="200" style="max-width: 200px; height: auto; display: block; margin: 0 auto; border: 0;" />
             </td>
           </tr>
           <!-- Header with Gradient -->
@@ -182,43 +214,47 @@ Deno.serve(async (req: Request) => {
               </table>
               
               <!-- Features Section -->
-              <div style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border-radius: 8px; padding: 30px; margin: 30px 0;">
-                <h3 style="color: #1e293b; margin: 0 0 20px 0; font-size: 20px; font-weight: 600; text-align: center;">What you can do on Hyro:</h3>
-                <table role="presentation" style="width: 100%;">
-                  <tr>
-                    <td style="padding: 10px 0;">
-                      <p style="color: #475569; margin: 0; font-size: 15px; line-height: 1.6;">
-                        <strong style="color: #06b6d4;">🔍 Browse Equipment</strong><br>
-                        Discover thousands of items available for rent in your area
-                      </p>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 10px 0;">
-                      <p style="color: #475569; margin: 0; font-size: 15px; line-height: 1.6;">
-                        <strong style="color: #06b6d4;">📅 Easy Booking</strong><br>
-                        Book equipment with just a few clicks and secure payment
-                      </p>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 10px 0;">
-                      <p style="color: #475569; margin: 0; font-size: 15px; line-height: 1.6;">
-                        <strong style="color: #06b6d4;">💰 Earn Money</strong><br>
-                        List your equipment and start earning from rentals
-                      </p>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 10px 0;">
-                      <p style="color: #475569; margin: 0; font-size: 15px; line-height: 1.6;">
-                        <strong style="color: #06b6d4;">⭐ Trusted Community</strong><br>
-                        Connect with verified vendors and renters
-                      </p>
-                    </td>
-                  </tr>
-                </table>
-              </div>
+              <table role="presentation" style="width: 100%; margin: 30px 0; background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border-radius: 8px;">
+                <tr>
+                  <td style="padding: 30px;">
+                    <h3 style="color: #1e293b; margin: 0 0 20px 0; font-size: 20px; font-weight: 600; text-align: center;">What you can do on Hyro:</h3>
+                    <table role="presentation" style="width: 100%;">
+                      <tr>
+                        <td style="padding: 10px 0;">
+                          <p style="color: #475569; margin: 0; font-size: 15px; line-height: 1.6;">
+                            <strong style="color: #06b6d4;">🔍 Browse Equipment</strong><br>
+                            Discover thousands of items available for rent in your area
+                          </p>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 10px 0;">
+                          <p style="color: #475569; margin: 0; font-size: 15px; line-height: 1.6;">
+                            <strong style="color: #06b6d4;">📅 Easy Booking</strong><br>
+                            Book equipment with just a few clicks and secure payment
+                          </p>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 10px 0;">
+                          <p style="color: #475569; margin: 0; font-size: 15px; line-height: 1.6;">
+                            <strong style="color: #06b6d4;">💰 Earn Money</strong><br>
+                            List your equipment and start earning from rentals
+                          </p>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 10px 0;">
+                          <p style="color: #475569; margin: 0; font-size: 15px; line-height: 1.6;">
+                            <strong style="color: #06b6d4;">⭐ Trusted Community</strong><br>
+                            Connect with verified vendors and renters
+                          </p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
               
               <p style="color: #475569; line-height: 1.7; margin: 30px 0 0 0; font-size: 16px;">
                 If you have any questions, feel free to reach out to our support team. We're here to help!
@@ -269,6 +305,12 @@ Deno.serve(async (req: Request) => {
         to: [email],
         subject: "Welcome to Hyro! 🎉",
         html: welcomeEmailBody,
+        text: welcomeEmailText,
+        headers: {
+          "X-Entity-Ref-ID": userId,
+          "List-Unsubscribe": `<https://usehyro.com/unsubscribe?email=${encodeURIComponent(email)}>`,
+          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
       }),
     });
 
