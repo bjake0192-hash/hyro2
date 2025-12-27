@@ -268,11 +268,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           });
           
           if (!fixError && fixData?.success) {
-            // Profile was recreated and email was sent
-            return {
-              data: { user: { email } },
-              error: undefined
-            };
+            if (fixData.userDeleted) {
+              // User was deleted - try signup again
+              console.log('Orphaned user deleted, retrying signup...');
+              // Retry signup once
+              const { data: retryData, error: retryError } = await supabase.auth.signUp({
+                email,
+                password,
+                options: { 
+                  data: metadata,
+                  emailRedirectTo: `${window.location.origin}/email-confirmed`
+                },
+              });
+              
+              if (retryData?.user && !retryError) {
+                return { data: retryData, error: undefined };
+              }
+            } else if (fixData.profileRecreated) {
+              // Profile was recreated - user should sign in
+              return {
+                data: null,
+                error: {
+                  message: "Your account has been restored. Please sign in instead.",
+                  isDuplicate: true,
+                  needsSignIn: true
+                }
+              };
+            } else {
+              // Profile exists - user should sign in
+              return {
+                data: null,
+                error: {
+                  message: "An account with this email already exists. Please sign in instead.",
+                  isDuplicate: true
+                }
+              };
+            }
           }
         } catch (fixErr) {
           console.error('Error fixing orphaned user:', fixErr);
