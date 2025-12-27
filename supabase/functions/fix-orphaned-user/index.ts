@@ -51,9 +51,15 @@ Deno.serve(async (req: Request) => {
     const { data: userData, error: userError } = await supabaseAdmin.auth.admin.getUserByEmail(email);
 
     if (userError || !userData?.user) {
+      // User doesn't exist - this is fine, they can sign up fresh
       return new Response(
-        JSON.stringify({ error: "User not found", found: false }),
-        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({ 
+          success: true,
+          message: "User not found - safe to sign up",
+          found: false,
+          canSignUp: true
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
