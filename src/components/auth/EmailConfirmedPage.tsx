@@ -93,111 +93,85 @@ export default function EmailConfirmedPage() {
 
     const checkAndSendWelcomeEmail = async () => {
       try {
-        // Check if welcome email was already sent
-        const { data: profileData, error: profileError } = await supabase
-          .from("profiles")
-          .select("welcome_email_sent, welcome_email_sent_at")
-          .eq("id", user.id)
-          .single();
+        // Always call the Edge Function - it will check if email was already sent
+        // This ensures the email is sent even if the database trigger failed silently
+        setSendingWelcomeEmail(true);
+        console.log("🔵 Calling welcome email Edge Function for user:", user.email);
+        
+        const { data: session } = await supabase.auth.getSession();
+        const accessToken = session?.session?.access_token;
 
-        if (profileError) {
-          console.error("Error fetching profile:", profileError);
-          return;
-        }
-
-        // If already sent, mark as sent
-        if (profileData?.welcome_email_sent) {
-          console.log("Welcome email already sent");
-          setWelcomeEmailSent(true);
-          return;
-        }
-
-        // Check if email was sent recently (within last 5 minutes) to prevent duplicate sends
-        if (profileData?.welcome_email_sent_at) {
-          const sentAt = new Date(profileData.welcome_email_sent_at);
-          const now = new Date();
-          const minutesSinceSent = (now.getTime() - sentAt.getTime()) / (1000 * 60);
-          
-          if (minutesSinceSent < 5) {
-            console.log(`Welcome email sent recently (${minutesSinceSent.toFixed(1)} minutes ago)`);
-            setWelcomeEmailSent(true);
-            return;
-          }
-        }
-
-        // Database trigger might not fire reliably, so trigger welcome email directly
-        // Use service role via Edge Function (which has service role access)
-        try {
-          setSendingWelcomeEmail(true);
-          console.log("Triggering welcome email for user:", user.email);
-          
-          const { data: session } = await supabase.auth.getSession();
-          const accessToken = session?.session?.access_token;
-
-          if (!accessToken) {
-            console.error("No access token available");
-            return;
-          }
-
-          const response = await fetch(
-            `${import.meta.env.VITE_SUPABASE_URL || 'https://vcxcrconlsrlfmwhrrqf.supabase.co'}/functions/v1/send-welcome-email`,
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${accessToken}`,
-              },
-              body: JSON.stringify({
-                userId: user.id,
-                email: user.email,
-                fullName: profile?.full_name || "",
-              }),
-            }
-          );
-
-          let responseData;
-          try {
-            responseData = await response.json();
-          } catch (e) {
-            const textResponse = await response.text();
-            console.error("Failed to parse welcome email response:", textResponse);
-            responseData = { error: "Invalid response", raw: textResponse };
-          }
-          
-          if (response.ok) {
-            console.log("✅ Welcome email triggered successfully:", responseData);
-            
-            // Check if email was actually sent or skipped
-            if (responseData.skipped) {
-              console.log("Welcome email was skipped:", responseData.message);
-              setWelcomeEmailSent(true);
-            } else if (responseData.success !== false) {
-              console.log("Welcome email sent successfully");
-              setWelcomeEmailSent(true);
-              
-              // Update profile to mark email as sent (in case Edge Function doesn't update it)
-              await supabase
-                .from("profiles")
-                .update({ 
-                  welcome_email_sent: true,
-                  welcome_email_sent_at: new Date().toISOString()
-                })
-                .eq("id", user.id);
-            } else {
-              console.error("❌ Welcome email failed:", responseData);
-            }
-          } else {
-            console.error("❌ Failed to trigger welcome email:", response.status, responseData);
-            // Don't show error to user, just log it
-          }
-        } catch (error) {
-          console.error("Error triggering welcome email:", error);
-          // Don't show error to user, just log it
-        } finally {
+        if (!accessToken) {
+          console.error("❌ No access token available");
           setSendingWelcomeEmail(false);
+          return;
+        }
+
+        const response = await fetch(
+          `${import.meta.env.VITE_SUPABASE_URL || 'https://vcxcrconlsrlfmwhrrqf.supabase.co'}/functions/v1/send-welcome-email`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${accessToken}`,
+            },
+            body: JSON.stringify({
+              userId: user.id,
+              email: user.email,
+              fullName: profile?.full_name || "",
+            }),
+          }
+        );
+
+        console.log("🔵 Welcome email Edge Function response status:", response.status);
+
+        let responseData;
+        try {
+          responseData = await response.json();
+          console.log("🔵 Welcome email Edge Function response:", responseData);
+        } catch (e) {
+          const textResponse = await response.text();
+          console.error("❌ Failed to parse welcome email response:", textResponse);
+          responseData = { error: "Invalid response", raw: textResponse };
+        }
+        
+        if (response.ok) {
+          // Check if email was actually sent or skipped
+          if (responseData.skipped) {
+            console.log("ℹ️ Welcome email was skipped:", responseData.message);
+            setWelcomeEmailSent(true);
+          } else if (responseData.success !== false) {
+            console.log("✅ Welcome email sent successfully");
+            setWelcomeEmailSent(true);
+          } else {
+            console.error("❌ Welcome email failed:", responseData);
+          }
+        } else {
+          console.error("❌ Failed to trigger welcome email:", response.status, responseData);
+          
+          // If Edge Function failed, check if flag was set incorrectly and reset it
+          const { data: profileData } = await supabase
+            .from("profiles")
+            .select("welcome_email_sent, welcome_email_sent_at")
+            .eq("id", user.id)
+            .single();
+            
+          if (profileData?.welcome_email_sent && !profileData?.welcome_email_sent_at) {
+            // Flag is set but no timestamp - likely a failed trigger attempt
+            console.log("⚠️ Resetting incorrectly set welcome_email_sent flag");
+            await supabase
+              .from("profiles")
+              .update({ 
+                welcome_email_sent: false,
+                welcome_email_sent_at: null
+              })
+              .eq("id", user.id);
+          }
         }
       } catch (error) {
-        console.error("Error checking welcome email status:", error);
+        console.error("❌ Error triggering welcome email:", error);
+      } finally {
+        setSendingWelcomeEmail(false);
       }
     };
 
