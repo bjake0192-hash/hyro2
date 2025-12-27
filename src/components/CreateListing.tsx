@@ -28,6 +28,9 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   const prevCommissionRateRef = useRef<number>(DEFAULT_COMMISSION_RATE);
   const prevGlobalSettingsRef = useRef<string>('');
   const commissionAcceptedRef = useRef<boolean>(false);
+  const prevFormDataTagsRef = useRef<string>('');
+  const prevTitleRef = useRef<string>('');
+  const prevDescriptionRef = useRef<string>('');
   
   // Cleanup on unmount
   useEffect(() => {
@@ -130,8 +133,13 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
     const fetchGlobalCommission = async () => {
       try {
         if (!user || !profile?.is_business) {
-          // Clear settings if user is not business - but only if it was set
-          setGlobalCommissionSettings(prev => prev === null ? null : null);
+          // Only clear settings if they were previously set - don't call setState if already null
+          setGlobalCommissionSettings(prev => {
+            if (prev === null) {
+              return prev; // Already null, return same reference to prevent re-render
+            }
+            return null; // Was set, now clear it
+          });
           return;
         }
         const { data, error } = await supabase
@@ -147,11 +155,19 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
           };
           // Only update if settings actually changed to prevent re-renders
           setGlobalCommissionSettings(prev => {
-            if (prev?.effective_from === newSettings.effective_from && 
-                JSON.stringify(prev?.tiers) === JSON.stringify(newSettings.tiers)) {
-              return prev; // Return same reference to prevent re-render
+            // If prev is null, definitely update
+            if (prev === null) {
+              return newSettings;
             }
-            return newSettings;
+            // Compare values - only update if different
+            if (prev.effective_from === newSettings.effective_from) {
+              const prevTiersStr = JSON.stringify(prev.tiers || []);
+              const newTiersStr = JSON.stringify(newSettings.tiers || []);
+              if (prevTiersStr === newTiersStr) {
+                return prev; // Same values, return same reference to prevent re-render
+              }
+            }
+            return newSettings; // Values changed, update
           });
         }
       } catch {
@@ -320,7 +336,9 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
     if (savedData) {
       try {
         const parsed = JSON.parse(savedData);
-        setFormData(parsed.formData || formData);
+        if (parsed.formData) {
+          setFormData(parsed.formData);
+        }
         if (parsed.dvlaData) setDvlaData(parsed.dvlaData);
         if (parsed.locationCoords) setLocationCoords(parsed.locationCoords);
         if (parsed.newTag) setNewTag(parsed.newTag);
@@ -333,6 +351,15 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   // Save form state to localStorage whenever it changes (debounced)
   useEffect(() => {
     if (editingId) return; // Don't save drafts when editing
+
+    // Check if tags changed using ref to prevent unnecessary re-renders
+    const tagsStr = JSON.stringify(formData.tags || []);
+    const tagsChanged = prevFormDataTagsRef.current !== tagsStr;
+    
+    // Update ref if tags changed
+    if (tagsChanged) {
+      prevFormDataTagsRef.current = tagsStr;
+    }
 
     const timeoutId = setTimeout(() => {
       const dataToSave = {
@@ -347,8 +374,9 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
 
     return () => clearTimeout(timeoutId);
     // Use individual formData properties instead of the object to prevent infinite re-renders
+    // Removed JSON.stringify(formData.tags) from dependencies - using ref to track changes instead
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formData.title, formData.description, formData.category, formData.dailyRate, formData.location, formData.fullAddress, JSON.stringify(formData.tags), formData.imageUrls, formData.deliveryArea, formData.requiresSpecialCircumstances, formData.specialCircumstancesType, formData.allowSameDayBooking, formData.minimumLeadTimeDays, formData.registrationNumber, formData.pickupAvailable, formData.pickupAddress, dvlaData, locationCoords?.lat, locationCoords?.lng, newTag, editingId]);
+  }, [formData.title, formData.description, formData.category, formData.dailyRate, formData.location, formData.fullAddress, formData.imageUrls, formData.deliveryArea, formData.requiresSpecialCircumstances, formData.specialCircumstancesType, formData.allowSameDayBooking, formData.minimumLeadTimeDays, formData.registrationNumber, formData.pickupAvailable, formData.pickupAddress, dvlaData, locationCoords?.lat, locationCoords?.lng, newTag, editingId]);
 
   // Fetch categories from database
   useEffect(() => {
@@ -416,7 +444,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   // Filter certifications based on search
   useEffect(() => {
     if (!certificationSearch.trim()) {
-      setFilteredCertifications([]);
+      setFilteredCertifications(prev => prev.length === 0 ? prev : []);
       setShowCertificationSuggestions(false);
       return;
     }
@@ -427,9 +455,16 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       (cert.description && cert.description.toLowerCase().includes(searchLower))
     );
     
-    setFilteredCertifications(filtered);
+    // Only update if filtered results actually changed
+    setFilteredCertifications(prev => {
+      if (prev.length === filtered.length && 
+          prev.every((p, i) => p.id === filtered[i]?.id)) {
+        return prev; // Same results, return same reference
+      }
+      return filtered;
+    });
     setShowCertificationSuggestions(filtered.length > 0);
-  }, [certificationSearch, certifications]);
+  }, [certificationSearch, certifications.length]);
 
   // Auto-assign category using AI when title or description changes significantly
   useEffect(() => {
@@ -479,7 +514,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       
       return () => clearTimeout(timeoutId);
     }
-  }, [formData.title, formData.description, formData.tags, categories, editingId]);
+  }, [formData.title, formData.description, categories.length, editingId]);
 
   // Clear saved draft on successful submit or cancel
   const clearDraft = (wasCancelled = false) => {
