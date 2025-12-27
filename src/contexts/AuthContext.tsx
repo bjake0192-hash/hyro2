@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loading = initialLoading || authLoading || loadingProfile;
 
   // -----------------------------
-    // Presence heartbeat (online / active in last 24h)
+  // Presence heartbeat (online / active in last 24h)
   // -----------------------------
   useEffect(() => {
     if (!session?.user?.id) return;
