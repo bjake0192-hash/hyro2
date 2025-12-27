@@ -1355,10 +1355,22 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       case 7:
         // Step 7 is optional - only validate if user has selected certification type but hasn't selected a certification
         // If requiresSpecialCircumstances is false, or type is not certification, or certification is selected, allow proceeding
-        if (formData.requiresSpecialCircumstances && formData.specialCircumstancesType === 'certification') {
-          return !!selectedCertificationId; // Must have selected certification if certification type is chosen
+        // Only disable if: requiresSpecialCircumstances is TRUE AND type is 'certification' AND no certification is selected
+        const needsCertification = formData.requiresSpecialCircumstances === true && 
+                                   formData.specialCircumstancesType === 'certification';
+        if (needsCertification) {
+          const hasCertification = !!selectedCertificationId;
+          if (!hasCertification) {
+            console.log('[Step 7 Validation] Button disabled: Certification required but not selected', {
+              requiresSpecialCircumstances: formData.requiresSpecialCircumstances,
+              specialCircumstancesType: formData.specialCircumstancesType,
+              selectedCertificationId: selectedCertificationId
+            });
+          }
+          return hasCertification;
         }
-        return true; // All other cases allow proceeding (step 7 is optional)
+        // All other cases: step 7 is optional, always allow proceeding
+        return true;
       case 8:
         return !!commissionAccepted;
       default:
@@ -2217,7 +2229,19 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                     }
                     goToNextStep();
                   }}
-                  disabled={!isValidStep(currentStep)}
+                  disabled={(() => {
+                    const isValid = isValidStep(currentStep);
+                    if (currentStep === 7) {
+                      console.log('[Step 7 Debug] Button validation:', {
+                        isValid,
+                        requiresSpecialCircumstances: formData.requiresSpecialCircumstances,
+                        specialCircumstancesType: formData.specialCircumstancesType,
+                        selectedCertificationId: selectedCertificationId,
+                        currentStep
+                      });
+                    }
+                    return !isValid;
+                  })()}
                   className="flex-1 px-4 py-3 bg-slate-900 text-white rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   <span>Next</span>
