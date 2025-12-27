@@ -16,10 +16,23 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    console.log(`[Welcome Email] ==========================================`);
     console.log(`[Welcome Email] Function called at ${new Date().toISOString()}`);
+    console.log(`[Welcome Email] Request method: ${req.method}`);
+    console.log(`[Welcome Email] Request URL: ${req.url}`);
     
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    
+    if (!supabaseUrl || !supabaseServiceKey) {
+      console.error(`[Welcome Email] Missing environment variables: SUPABASE_URL=${!!supabaseUrl}, SERVICE_KEY=${!!supabaseServiceKey}`);
+      return new Response(
+        JSON.stringify({ error: "Server configuration error" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    
+    console.log(`[Welcome Email] Supabase URL: ${supabaseUrl}`);
     
     // Create admin client for database operations
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
@@ -48,9 +61,11 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const { userId, email, fullName } = await req.json();
+    const requestBody = await req.json();
+    const { userId, email, fullName } = requestBody;
     
-    console.log(`[Welcome Email] Request received for userId: ${userId}, email: ${email}`);
+    console.log(`[Welcome Email] Request body:`, JSON.stringify(requestBody, null, 2));
+    console.log(`[Welcome Email] Request received for userId: ${userId}, email: ${email}, fullName: ${fullName}`);
 
     if (!userId || !email) {
       return new Response(
