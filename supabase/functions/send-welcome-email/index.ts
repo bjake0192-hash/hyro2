@@ -96,42 +96,72 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // Check if welcome email was already sent to prevent duplicates and rate limit issues
-    if (profile?.welcome_email_sent) {
-      console.log(`Welcome email already sent for user ${userId} at ${profile.welcome_email_sent_at}. Skipping.`);
-      return new Response(
-        JSON.stringify({ 
-          success: true, 
-          message: "Welcome email already sent",
-          skipped: true,
-          sentAt: profile.welcome_email_sent_at
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    // Additional check: if email was sent recently (within last 5 minutes), skip to prevent rapid retries
-    if (profile?.welcome_email_sent_at) {
-      const sentAt = new Date(profile.welcome_email_sent_at);
+    // Check if welcome email was already sent
+    // IMPORTANT: Only skip if BOTH flag is true AND timestamp exists AND is valid
+    // If flag is true but no timestamp, it means the trigger set the flag but email wasn't actually sent
+    const hasWelcomeEmailFlag = profile?.welcome_email_sent === true;
+    const welcomeEmailTimestamp = profile?.welcome_email_sent_at;
+    const hasWelcomeEmailTimestamp = welcomeEmailTimestamp && 
+                                     welcomeEmailTimestamp !== null && 
+                                     welcomeEmailTimestamp !== '' &&
+                                     !isNaN(new Date(welcomeEmailTimestamp).getTime());
+    
+    console.log(`[Welcome Email] Profile check: welcome_email_sent=${hasWelcomeEmailFlag}, welcome_email_sent_at=${welcomeEmailTimestamp}`);
+    console.log(`[Welcome Email] Flag check: hasWelcomeEmailFlag=${hasWelcomeEmailFlag}, hasWelcomeEmailTimestamp=${hasWelcomeEmailTimestamp}, timestamp=${welcomeEmailTimestamp}`);
+    
+    // Only skip if email was actually sent (has timestamp) AND was sent recently (within last hour)
+    if (hasWelcomeEmailFlag && hasWelcomeEmailTimestamp) {
+      console.log(`[Welcome Email] Both flag and timestamp exist. Checking if email was sent recently...`);
+      const sentAt = new Date(welcomeEmailTimestamp);
       const now = new Date();
       const minutesSinceSent = (now.getTime() - sentAt.getTime()) / (1000 * 60);
       
-      if (minutesSinceSent < 5) {
-        console.log(`Welcome email sent recently (${minutesSinceSent.toFixed(1)} minutes ago) for user ${userId}. Skipping to prevent rate limits.`);
+      // If sent within last hour, skip to prevent duplicates
+      if (minutesSinceSent < 60) {
+        console.log(`[Welcome Email] Email was sent ${minutesSinceSent.toFixed(1)} minutes ago. Skipping to prevent duplicates.`);
         return new Response(
           JSON.stringify({ 
             success: true, 
-            message: "Welcome email sent recently, skipping to prevent rate limits",
+            message: "Welcome email already sent",
             skipped: true,
-            sentAt: profile.welcome_email_sent_at
+            sentAt: profile.welcome_email_sent_at,
+            minutesAgo: minutesSinceSent.toFixed(1)
           }),
           {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           }
         );
+      } else {
+        // Email was sent more than an hour ago - allow resend (maybe user wants to resend)
+        console.log(`[Welcome Email] Email was sent ${minutesSinceSent.toFixed(1)} minutes ago (>1 hour). Allowing resend.`);
+        // Reset flag to allow sending
+        await supabaseAdmin
+          .from("profiles")
+          .update({ 
+            welcome_email_sent: false,
+            welcome_email_sent_at: null
+          })
+          .eq("id", userId);
       }
+    } else if (hasWelcomeEmailFlag && !hasWelcomeEmailTimestamp) {
+      // Flag is set but no timestamp - this means trigger set flag but email wasn't actually sent
+      console.log(`[Welcome Email] ⚠️ Flag is set (true) but NO timestamp found. This indicates email wasn't actually sent. Resetting flag and sending email.`);
+      // Reset flag to allow sending
+      const { error: resetError } = await supabaseAdmin
+        .from("profiles")
+        .update({ 
+          welcome_email_sent: false,
+          welcome_email_sent_at: null
+        })
+        .eq("id", userId);
+      
+      if (resetError) {
+        console.error(`[Welcome Email] Error resetting flag:`, resetError);
+      } else {
+        console.log(`[Welcome Email] ✅ Flag reset successfully. Proceeding to send email.`);
+      }
+    } else {
+      console.log(`[Welcome Email] Flag is false or not set. Proceeding to send email.`);
     }
 
     const displayName = profile?.full_name || fullName || "there";
