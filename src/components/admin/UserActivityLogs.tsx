@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Search, Download, User, Clock, MapPin, Monitor, RefreshCw, Eye, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
@@ -43,6 +43,9 @@ export default function UserActivityLogs() {
 
   useEffect(() => {
     fetchUsers();
+  }, []);
+
+  useEffect(() => {
     fetchLogs();
   }, [filterType, selectedUser, dateFrom, dateTo]);
 
@@ -71,7 +74,8 @@ export default function UserActivityLogs() {
       let query = supabase
         .from('user_activity_logs')
         .select('*', { count: 'exact' })
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(10000); // Limit to prevent performance issues
 
       if (filterType !== 'all') {
         query = query.eq('activity_type', filterType);
@@ -104,6 +108,16 @@ export default function UserActivityLogs() {
           setLoading(false);
           return;
         }
+        // Check for RLS policy errors
+        if (queryError.code === '42501' || queryError.message?.includes('permission denied') || queryError.message?.includes('policy')) {
+          console.error('RLS policy error:', queryError);
+          setError('Permission denied. You may not have access to view activity logs. Please ensure you are logged in as a master admin.');
+          setLogs([]);
+          setAllLogs([]);
+          setLoading(false);
+          return;
+        }
+        console.error('Query error:', queryError);
         throw queryError;
       }
 
@@ -113,17 +127,19 @@ export default function UserActivityLogs() {
       // Fetch user profiles
       let userMap: Record<string, { email: string; full_name: string; business_name?: string }> = {};
       if (userIds.length > 0) {
-        const { data: profilesData } = await supabase
+        const { data: profilesData, error: profilesError } = await supabase
           .from('profiles')
           .select('id, email, full_name, business_name')
           .in('id', userIds);
         
-        if (profilesData) {
+        if (profilesError) {
+          console.warn('Error fetching profiles:', profilesError);
+        } else if (profilesData) {
           profilesData.forEach((profile) => {
             userMap[profile.id] = {
-              email: profile.email,
-              full_name: profile.full_name,
-              business_name: profile.business_name
+              email: profile.email || '',
+              full_name: profile.full_name || '',
+              business_name: profile.business_name || undefined
             };
           });
         }
@@ -135,28 +151,22 @@ export default function UserActivityLogs() {
         user: userMap[log.user_id] || null
       }));
 
+      console.log(`Fetched ${transformedData.length} activity logs (total count: ${count || transformedData.length})`);
       setAllLogs(transformedData);
       setTotalCount(count || transformedData.length);
       setCurrentPage(1); // Reset to first page when filters change
       setLoading(false);
     } catch (error: any) {
       console.error('Error fetching activity logs:', error);
-      setError(error.message || 'Failed to fetch activity logs');
+      setError(error.message || 'Failed to fetch activity logs. Please check the console for details.');
       setLogs([]);
       setAllLogs([]);
       setLoading(false);
     }
   };
 
-  useEffect(() => {
-    // Apply pagination to filtered logs
-    const filtered = getFilteredLogs();
-    const startIndex = (currentPage - 1) * logsPerPage;
-    const endIndex = startIndex + logsPerPage;
-    setLogs(filtered.slice(startIndex, endIndex));
-  }, [allLogs, searchQuery, currentPage]);
-
-  const getFilteredLogs = () => {
+  // Memoize filtered logs to avoid recalculating on every render
+  const filteredLogs = useMemo(() => {
     let filtered = allLogs;
 
     if (searchQuery) {
@@ -172,10 +182,16 @@ export default function UserActivityLogs() {
     }
 
     return filtered;
-  };
+  }, [allLogs, searchQuery]);
+
+  // Apply pagination to filtered logs
+  useEffect(() => {
+    const startIndex = (currentPage - 1) * logsPerPage;
+    const endIndex = startIndex + logsPerPage;
+    setLogs(filteredLogs.slice(startIndex, endIndex));
+  }, [filteredLogs, currentPage, logsPerPage]);
 
   const exportLogs = () => {
-    const filteredLogs = getFilteredLogs();
     const csv = [
       ['Date', 'Time', 'User Email', 'User Name', 'Business Name', 'Activity Type', 'IP Address', 'User Agent', 'Details'].join(','),
       ...filteredLogs.map(log => [
@@ -229,8 +245,7 @@ export default function UserActivityLogs() {
     'account_deleted'
   ];
 
-  const totalPages = Math.ceil(getFilteredLogs().length / logsPerPage);
-  const filteredLogs = getFilteredLogs();
+  const totalPages = Math.ceil(filteredLogs.length / logsPerPage);
 
   const formatUserAgent = (userAgent: string | null) => {
     if (!userAgent) return 'N/A';
@@ -362,13 +377,30 @@ export default function UserActivityLogs() {
         <div className="mt-4 text-sm text-slate-600">
           Showing {logs.length} of {filteredLogs.length} logs
           {totalCount > filteredLogs.length && ` (${totalCount} total in database)`}
+          {allLogs.length === 0 && !loading && (
+            <span className="ml-2 text-slate-500">• No logs found. Activity logs will appear here as users interact with the system.</span>
+          )}
         </div>
       </div>
 
       {/* Error message */}
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-          <p className="text-red-800 text-sm">{error}</p>
+          <div className="flex items-start gap-3">
+            <div className="flex-1">
+              <p className="text-red-800 font-medium mb-1">Error Loading Activity Logs</p>
+              <p className="text-red-700 text-sm">{error}</p>
+            </div>
+            <button
+              onClick={() => {
+                setError('');
+                fetchLogs();
+              }}
+              className="text-red-600 hover:text-red-800 text-sm font-medium"
+            >
+              Retry
+            </button>
+          </div>
         </div>
       )}
 
