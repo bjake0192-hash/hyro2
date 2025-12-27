@@ -27,6 +27,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   const prevDailyRateRef = useRef<string>('');
   const prevCommissionRateRef = useRef<number>(DEFAULT_COMMISSION_RATE);
   const prevGlobalSettingsRef = useRef<string>('');
+  const commissionAcceptedRef = useRef<boolean>(false);
   
   // Cleanup on unmount
   useEffect(() => {
@@ -187,12 +188,10 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
         setCommissionRate(DEFAULT_COMMISSION_RATE);
         prevCommissionRateRef.current = DEFAULT_COMMISSION_RATE;
         // Only reset commissionAccepted if it was true - use ref to check without causing re-render
-        setCommissionAccepted(prev => {
-          if (prev === true) {
-            return false;
-          }
-          return prev; // Return same value to prevent re-render
-        });
+        if (commissionAcceptedRef.current === true) {
+          commissionAcceptedRef.current = false;
+          setCommissionAccepted(false);
+        }
       }
       return;
     }
@@ -204,15 +203,15 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
     if (prevCommissionRateRef.current !== newRate) {
       setCommissionRate(newRate);
       prevCommissionRateRef.current = newRate;
-      // Only reset commissionAccepted if it was previously accepted - return same value if no change
-      setCommissionAccepted(prev => {
-        if (prev === true) {
-          return false;
-        }
-        return prev; // Return same value to prevent re-render
-      });
+      // Only reset commissionAccepted if it was previously accepted - use ref to check
+      if (commissionAcceptedRef.current === true) {
+        commissionAcceptedRef.current = false;
+        setCommissionAccepted(false);
+      }
     }
-  }, [editingId, formData.dailyRate, globalCommissionSettings?.effective_from, JSON.stringify(globalCommissionSettings?.tiers)]);
+  // Only depend on primitive values to prevent infinite loops
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingId, formData.dailyRate, globalCommissionSettings?.effective_from]);
 
   // Fetch similar listings for price comparison (Step 4)
   useEffect(() => {
@@ -2093,7 +2092,9 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                           type="checkbox"
                           checked={commissionAccepted}
                           onChange={(e) => {
-                            setCommissionAccepted(e.target.checked);
+                            const checked = e.target.checked;
+                            commissionAcceptedRef.current = checked;
+                            setCommissionAccepted(checked);
                             setValidationErrors(prev => {
                               const newErrors = { ...prev };
                               delete newErrors[8];
@@ -3075,7 +3076,11 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                 <input
                   type="checkbox"
                   checked={commissionAccepted}
-                  onChange={(e) => setCommissionAccepted(e.target.checked)}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    commissionAcceptedRef.current = checked;
+                    setCommissionAccepted(checked);
+                  }}
                   className="mt-1 w-4 h-4 text-slate-900 border-slate-300 rounded focus:ring-2 focus:ring-slate-900"
                 />
                 <span className="text-sm text-slate-700">
