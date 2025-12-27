@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { supabase } from "../../lib/supabase";
 import { CheckCircle, Home, LayoutDashboard } from "lucide-react";
+import AccountSetupWizard from "../AccountSetupWizard";
 
 export default function EmailConfirmedPage() {
   const navigate = useNavigate();
@@ -10,6 +11,7 @@ export default function EmailConfirmedPage() {
   const [sendingWelcomeEmail, setSendingWelcomeEmail] = useState(false);
   const [welcomeEmailSent, setWelcomeEmailSent] = useState(false);
   const [processing, setProcessing] = useState(true);
+  const [showWizard, setShowWizard] = useState(false);
 
   // Handle email confirmation callback from Supabase (hash fragments)
   useEffect(() => {
@@ -65,6 +67,23 @@ export default function EmailConfirmedPage() {
     
     handleEmailConfirmation();
   }, [navigate, refreshProfile, user]);
+
+  // Check if wizard should be shown
+  useEffect(() => {
+    if (processing || !user?.id || !profile) return;
+
+    // Show wizard if:
+    // 1. User is a vendor/corporate account
+    // 2. Account setup is not completed
+    // 3. Missing required fields
+    const isBusinessAccount = profile.is_business || profile.account_type === 'vendor' || profile.account_type === 'corporate';
+    const setupCompleted = (profile as any).account_setup_completed;
+    const missingFields = !profile.business_name || !profile.address_line1 || !profile.city;
+
+    if (isBusinessAccount && (!setupCompleted || missingFields)) {
+      setShowWizard(true);
+    }
+  }, [processing, user, profile]);
 
   // Check welcome email status and trigger if needed
   useEffect(() => {
@@ -171,6 +190,23 @@ export default function EmailConfirmedPage() {
           <p className="mt-4 text-slate-600">Confirming your email...</p>
         </div>
       </div>
+    );
+  }
+
+  // Show wizard if needed
+  if (showWizard) {
+    return (
+      <AccountSetupWizard
+        onComplete={() => {
+          setShowWizard(false);
+          if (refreshProfile) refreshProfile();
+          navigate(getDashboardPath());
+        }}
+        onSkip={() => {
+          setShowWizard(false);
+          navigate(getDashboardPath());
+        }}
+      />
     );
   }
 
