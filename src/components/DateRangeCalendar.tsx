@@ -29,7 +29,8 @@ export default function DateRangeCalendar({
     const firstDay = new Date(year, month, 1);
     const lastDay = new Date(year, month + 1, 0);
     const daysInMonth = lastDay.getDate();
-    const startingDayOfWeek = firstDay.getDay();
+    // Adjust so Monday = 0, Tuesday = 1, ..., Sunday = 6
+    const startingDayOfWeek = (firstDay.getDay() + 6) % 7;
 
     return { daysInMonth, startingDayOfWeek };
   };
@@ -178,7 +179,7 @@ export default function DateRangeCalendar({
       </div>
 
       <div className="grid grid-cols-7 gap-1 mb-2">
-        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
           <div key={day} className="h-8 flex items-center justify-center text-xs font-medium text-slate-500">
             {day}
           </div>
