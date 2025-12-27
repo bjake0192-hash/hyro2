@@ -50,7 +50,7 @@ export default function CommunicationOversight() {
       const { data: userData } = await supabase.auth.getUser();
       const userId = userData?.user?.id;
 
-      const { data: announcementData, error } = await supabase
+      const { error } = await supabase
         .from('system_announcements')
         .insert({
           ...newAnnouncement,
@@ -63,30 +63,13 @@ export default function CommunicationOversight() {
 
       if (error) throw error;
 
-      // Send notifications to all matching users
-      if (announcementData) {
-        try {
-          const { error: notifyError } = await supabase.rpc('send_announcement_notifications', {
-            p_announcement_id: announcementData.id,
-            p_title: newAnnouncement.title,
-            p_message: newAnnouncement.message,
-            p_announcement_type: newAnnouncement.announcement_type,
-            p_target_audience: newAnnouncement.target_audience
-          });
-
-          if (notifyError) {
-            console.warn('Failed to send announcement notifications:', notifyError);
-            // Don't fail the whole operation if notifications fail
-          }
-        } catch (notifyErr) {
-          console.warn('Error sending announcement notifications:', notifyErr);
-        }
-      }
+      // Notifications will be sent automatically by the database trigger when is_active = true
+      // No need to call the function manually here
 
       setShowCreateModal(false);
       setNewAnnouncement({ title: '', message: '', announcement_type: 'info', target_audience: 'all', expires_at: '' });
       fetchAnnouncements();
-      alert('Announcement created and notifications sent!');
+      alert('Announcement created! Notifications have been sent to all matching users.');
     } catch (error) {
       console.error('Error creating announcement:', error);
       alert('Failed to create announcement');
@@ -102,37 +85,16 @@ export default function CommunicationOversight() {
 
       if (error) throw error;
 
-      // If activating, send notifications (trigger will also handle this, but we can do it here too for immediate feedback)
-      if (!currentStatus) {
-        // Get the announcement details
-        const { data: announcement } = await supabase
-          .from('system_announcements')
-          .select('*')
-          .eq('id', id)
-          .single();
-
-        if (announcement) {
-          try {
-            const { error: notifyError } = await supabase.rpc('send_announcement_notifications', {
-              p_announcement_id: announcement.id,
-              p_title: announcement.title,
-              p_message: announcement.message,
-              p_announcement_type: announcement.announcement_type,
-              p_target_audience: announcement.target_audience
-            });
-
-            if (notifyError) {
-              console.warn('Failed to send announcement notifications:', notifyError);
-            } else {
-              alert('Announcement activated and notifications sent!');
-            }
-          } catch (notifyErr) {
-            console.warn('Error sending announcement notifications:', notifyErr);
-          }
-        }
-      }
+      // Notifications will be sent automatically by the database trigger when is_active changes to true
+      // No need to call the function manually here
 
       fetchAnnouncements();
+      
+      if (!currentStatus) {
+        alert('Announcement activated! Notifications have been sent to all matching users.');
+      } else {
+        alert('Announcement deactivated.');
+      }
     } catch (error) {
       console.error('Error updating announcement:', error);
       alert('Failed to update announcement');
