@@ -259,7 +259,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
   // Exclude maintenance bookings - they don't use AAR
   // Allow both vendors and child accounts (assigned users) to mark as complete
   const canMarkComplete = (() => {
-    if (!localBooking.end_date) return false;
+    if (!localBooking?.end_date) return false;
     
     // Get today's date components (year, month, day) in local timezone
     const today = new Date();
@@ -280,11 +280,27 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
       (todayYear === endYear && todayMonth > endMonth) ||
       (todayYear === endYear && todayMonth === endMonth && todayDay >= endDay);
     
-    return (isVendor || isChildAccount) && 
+    const result = (isVendor || isChildAccount) && 
       !isMaintenance &&
       (localBooking.status === 'confirmed' || localBooking.status === 'active') &&
       !isCompleted &&
       isOnOrAfterEndDate;
+    
+    // Debug logging
+    console.log('canMarkComplete check:', {
+      isVendor,
+      isChildAccount,
+      isMaintenance,
+      status: localBooking.status,
+      isCompleted,
+      isOnOrAfterEndDate,
+      endDate: localBooking.end_date,
+      today: `${todayYear}-${todayMonth + 1}-${todayDay}`,
+      end: `${endYear}-${endMonth + 1}-${endDay}`,
+      result
+    });
+    
+    return result;
   })();
 
   // Fetch assigned user info if assigned_to exists but assigned_user doesn't
@@ -580,6 +596,18 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
 
   const showChatButton = onOpenChat || (isChildAccount && isActive && localBooking?.renter_id && onOpenAssignedChat);
   const showCancelBtn = showCancelButton !== undefined ? showCancelButton : (isVendor && (localBooking.status === 'pending' || localBooking.status === 'confirmed'));
+  
+  // Debug logging for button visibility
+  console.log('Button visibility:', {
+    showChatButton,
+    showCancelBtn,
+    canMarkComplete,
+    isCorporateAccount,
+    isVendor,
+    isCompleted,
+    assigned_to: localBooking?.assigned_to,
+    status: localBooking?.status
+  });
 
   const content = (
     <>
