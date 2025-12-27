@@ -2146,14 +2146,6 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                               delete newErrors[8];
                               return newErrors;
                             });
-                            // Force a small delay to ensure state is updated before validation runs
-                            setTimeout(() => {
-                              console.log('[Step 8 Mobile] State after update:', {
-                                commissionAccepted: commissionAccepted,
-                                refValue: commissionAcceptedRef.current,
-                                'isValidStep(8)': isValidStep(8)
-                              });
-                            }, 100);
                           }}
                           className="mt-1 w-6 h-6 min-w-[24px] min-h-[24px] text-slate-900 border-2 border-slate-300 rounded focus:ring-2 focus:ring-blue-500 cursor-pointer flex-shrink-0"
                           style={{ 
@@ -2307,8 +2299,14 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                     }, 0);
                   }}
                   disabled={(() => {
-                    const isValid = isValidStep(currentStep);
-                    const isDisabled = loading || uploadingImages || !isValid || !commissionAccepted;
+                    // For step 8, use ref value directly to avoid React state timing issues
+                    const commissionCheck = currentStep === 8 
+                      ? commissionAcceptedRef.current 
+                      : commissionAccepted;
+                    const isValid = currentStep === 8 
+                      ? commissionCheck 
+                      : isValidStep(currentStep);
+                    const isDisabled = loading || uploadingImages || !isValid || !commissionCheck;
                     if (currentStep === 8) {
                       console.log('[Step 8 Mobile] Create Listing button disabled check:', {
                         loading,
@@ -2316,6 +2314,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                         isValid,
                         commissionAccepted,
                         refValue: commissionAcceptedRef.current,
+                        commissionCheck,
                         isDisabled,
                         'Button will be': isDisabled ? 'DISABLED' : 'ENABLED'
                       });
