@@ -654,6 +654,17 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
 
   const handleSubmit = async (e?: React.FormEvent | React.MouseEvent) => {
     if (e) e.preventDefault();
+    
+    // Prevent multiple submissions
+    if (loading || uploadingImages) {
+      return;
+    }
+    
+    // Check if already navigating
+    if (!isMountedRef.current) {
+      return;
+    }
+    
     setError('');
 
     if (!editingId && !commissionAccepted) {
@@ -674,12 +685,19 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       } else {
         const listingCount = count || 0;
         if (listingCount >= 10) {
-          setShowUpgradeModal(true);
+          if (isMountedRef.current) {
+            setShowUpgradeModal(true);
+          }
           return;
         }
       }
     }
 
+    // Check again before setting loading state
+    if (!isMountedRef.current) {
+      return;
+    }
+    
     setLoading(true);
 
     try {
@@ -805,35 +823,42 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
         throw new Error('Listing creation completed but no data was returned. Please check your listings.');
       }
 
-      // Mark as navigating immediately to prevent any further state updates
-      // This MUST happen before any state updates or navigation
+      // CRITICAL FIX FOR REACT ERROR 301:
+      // Set mounted to false IMMEDIATELY to prevent ALL state updates
       isMountedRef.current = false;
       
-      // Clear saved draft from localStorage only (don't update React state)
-      // This avoids React state updates during navigation
-      localStorage.removeItem('createListing_draft');
-      if (!editingId) {
-        sessionStorage.setItem('createListing_cancelled', 'true');
+      // Clear localStorage (no React state updates)
+      try {
+        localStorage.removeItem('createListing_draft');
+        if (!editingId) {
+          sessionStorage.setItem('createListing_cancelled', 'true');
+        }
+      } catch (e) {
+        // Ignore storage errors
       }
       
-      // For mobile/modal, ALWAYS use window.location directly to avoid React Router navigation issues
-      // This completely bypasses React Router and prevents React error 301
-      // React error 301 occurs when state updates happen during React Router navigation transitions
-      if (inModal || isMobile) {
-        // Use window.location for mobile/modal - this causes a full page reload
-        // which prevents any React state update issues
-        window.location.href = '/listings';
-        return; // Exit immediately to prevent any further code execution
-      } else {
-        // For desktop non-modal, use React Router navigation
-        try {
-          onNavigate('listings');
-        } catch (navError: any) {
-          console.error('Navigation error:', navError);
-          // Fallback to window.location if React Router navigation fails
-          window.location.href = '/listings';
-        }
+      // Check if mobile device directly (don't rely on state)
+      const isMobileDevice = typeof window !== 'undefined' && window.innerWidth < 768;
+      
+      // ALWAYS use window.location.replace() for mobile/modal
+      // This causes full page reload, completely bypassing React Router
+      // React error 301 = "Cannot update during state transition"
+      // Full page reload prevents ALL React state update issues
+      if (inModal || isMobile || isMobileDevice) {
+        // Use replace() instead of href to prevent back button issues
+        window.location.replace('/listings');
+        // Exit immediately - navigation will happen
+        return;
       }
+      
+      // Desktop: try React Router, fallback to window.location
+      try {
+        onNavigate('listings');
+      } catch (e) {
+        window.location.replace('/listings');
+      }
+      
+      return; // Exit function
     } catch (err: any) {
       console.error('Error creating listing:', err);
       
@@ -2132,17 +2157,34 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                       return;
                     }
                     
-                    // Call handleSubmit without event for mobile button click
-                    // Use a promise handler instead of async/await to avoid React error boundary issues
-                    handleSubmit().catch((error: any) => {
-                      console.error('Submit error:', error);
-                      // Error is already handled in handleSubmit, but ensure loading state is reset
-                      // Only update state if component is still mounted
-                      if (isMountedRef.current) {
-                        setLoading(false);
-                        setUploadingImages(false);
-                      }
-                    });
+                    // Call handleSubmit - wrap to catch React errors
+                    // Use setTimeout to ensure it runs outside React's render cycle
+                    setTimeout(() => {
+                      handleSubmit().catch((error: any) => {
+                        console.error('Submit error:', error);
+                        
+                        // Check if it's a React error (301)
+                        const errorStr = String(error?.message || error || '').toLowerCase();
+                        const isReactError = errorStr.includes('301') || 
+                                            errorStr.includes('cannot update') ||
+                                            errorStr.includes('state transition') ||
+                                            errorStr.includes('minified react error') ||
+                                            errorStr.includes('rendering');
+                        
+                        if (isReactError) {
+                          // For React errors, navigate away immediately using window.location
+                          console.warn('React error 301 detected, navigating away...');
+                          window.location.replace('/listings');
+                          return;
+                        }
+                        
+                        // For other errors, reset loading state if still mounted
+                        if (isMountedRef.current) {
+                          setLoading(false);
+                          setUploadingImages(false);
+                        }
+                      });
+                    }, 0);
                   }}
                   disabled={loading || uploadingImages || !canProceedToStep(currentStep) || !commissionAccepted}
                   className="flex-1 px-4 py-3 bg-slate-900 text-white rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
