@@ -286,20 +286,6 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
       !isCompleted &&
       isOnOrAfterEndDate;
     
-    // Debug logging
-    console.log('canMarkComplete check:', {
-      isVendor,
-      isChildAccount,
-      isMaintenance,
-      status: localBooking.status,
-      isCompleted,
-      isOnOrAfterEndDate,
-      endDate: localBooking.end_date,
-      today: `${todayYear}-${todayMonth + 1}-${todayDay}`,
-      end: `${endYear}-${endMonth + 1}-${endDay}`,
-      result
-    });
-    
     return result;
   })();
 
@@ -596,28 +582,16 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
 
   const showChatButton = onOpenChat || (isChildAccount && isActive && localBooking?.renter_id && onOpenAssignedChat);
   const showCancelBtn = showCancelButton !== undefined ? showCancelButton : (isVendor && (localBooking.status === 'pending' || localBooking.status === 'confirmed'));
-  
-  // Debug logging for button visibility
-  console.log('Button visibility:', {
-    showChatButton,
-    showCancelBtn,
-    canMarkComplete,
-    isCorporateAccount,
-    isVendor,
-    isCompleted,
-    assigned_to: localBooking?.assigned_to,
-    status: localBooking?.status
-  });
 
   const content = (
     <>
       {!noWrapper && (
-        <div className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-4 sm:px-6 py-3 sm:py-4 rounded-t-xl flex items-center justify-between sticky top-0 z-10 shadow-lg">
+        <div className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-4 sm:px-6 py-3 sm:py-4 rounded-t-xl flex items-center justify-between sticky top-0 z-10 shadow-lg gap-2">
           <div className="min-w-0 flex-1">
             <h3 className="text-base sm:text-lg font-semibold truncate">Booking Details</h3>
             <p className="text-xs sm:text-sm text-blue-100">#{localBooking.id.slice(0, 8)}</p>
           </div>
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 ml-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 flex-wrap justify-end">
             {showChatButton && (
               <button
                 onClick={handleChatClick}
