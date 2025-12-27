@@ -255,29 +255,37 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
     }
   }, [isManualBooking, isVendor, localBooking]);
   
-  // Check if we can mark as complete (on the last day of the booking)
+  // Check if we can mark as complete (on or after the last day of the booking)
   // Exclude maintenance bookings - they don't use AAR
   // Allow both vendors and child accounts (assigned users) to mark as complete
-  const isLastDayOfBooking = (() => {
+  const canMarkComplete = (() => {
     if (!localBooking.end_date) return false;
     
-    // Get today's date (without time)
+    // Get today's date components (year, month, day) in local timezone
     const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const todayYear = today.getFullYear();
+    const todayMonth = today.getMonth();
+    const todayDay = today.getDate();
     
-    // Get end date (without time)
+    // Get end date components (year, month, day) in local timezone
+    // Parse the date string and create a date object
     const endDate = new Date(localBooking.end_date);
-    endDate.setHours(0, 0, 0, 0);
+    const endYear = endDate.getFullYear();
+    const endMonth = endDate.getMonth();
+    const endDay = endDate.getDate();
     
-    // Check if today is the last day (end date)
-    return today.getTime() === endDate.getTime();
+    // Check if today is on or after the end date (compare date components, not timestamps)
+    const isOnOrAfterEndDate = 
+      todayYear > endYear ||
+      (todayYear === endYear && todayMonth > endMonth) ||
+      (todayYear === endYear && todayMonth === endMonth && todayDay >= endDay);
+    
+    return (isVendor || isChildAccount) && 
+      !isMaintenance &&
+      (localBooking.status === 'confirmed' || localBooking.status === 'active') &&
+      !isCompleted &&
+      isOnOrAfterEndDate;
   })();
-  
-  const canMarkComplete = (isVendor || isChildAccount) && 
-    !isMaintenance &&
-    (localBooking.status === 'confirmed' || localBooking.status === 'active') &&
-    !isCompleted &&
-    isLastDayOfBooking;
 
   // Fetch assigned user info if assigned_to exists but assigned_user doesn't
   useEffect(() => {
@@ -592,14 +600,14 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                 <span className="md:hidden">Chat</span>
               </button>
             )}
-            {isCorporateAccount && isVendor && !isCompleted && !localBooking.assigned_to && (
+            {isCorporateAccount && isVendor && !isCompleted && (
               <button
                 onClick={() => setShowAssignModal(true)}
                 className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-purple-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-purple-600 transition-colors"
               >
                 <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span className="hidden lg:inline">Assign to Team</span>
-                <span className="lg:hidden">Assign</span>
+                <span className="hidden lg:inline">{localBooking.assigned_to ? 'Change Assignment' : 'Assign to Team'}</span>
+                <span className="lg:hidden">{localBooking.assigned_to ? 'Change' : 'Assign'}</span>
               </button>
             )}
             {canMarkComplete && (
