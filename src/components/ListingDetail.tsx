@@ -28,6 +28,8 @@ export default function ListingDetail() {
   const [listing, setListing] = useState<Listing | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [blocks, setBlocks] = useState<AvailabilityBlock[]>([]);
+  const [businessHours, setBusinessHours] = useState<Record<string, { open: boolean; start: string; end: string }> | null>(null);
+  const [businessClosures, setBusinessClosures] = useState<{ start_date: string; end_date: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [startDate, setStartDate] = useState<Date | null>(null);
   const [endDate, setEndDate] = useState<Date | null>(null);
@@ -42,6 +44,12 @@ export default function ListingDetail() {
       console.error('No listingId in URL params');
     }
   }, [listingId]);
+
+  useEffect(() => {
+    if (listing?.owner_id) {
+      fetchBusinessHoursAndClosures();
+    }
+  }, [listing?.owner_id]);
 
   const fetchListing = async () => {
     try {
@@ -144,6 +152,73 @@ export default function ListingDetail() {
     } catch (err) {
       console.error('Error fetching bookings/blocks:', err);
     }
+  };
+
+  const fetchBusinessHoursAndClosures = async () => {
+    if (!listing?.owner_id) return;
+
+    try {
+      // Fetch vendor profile with business hours
+      const { data: profileData } = await supabase
+        .from('profiles')
+        .select('business_hours')
+        .eq('id', listing.owner_id)
+        .single();
+
+      if (profileData?.business_hours) {
+        try {
+          const hours = typeof profileData.business_hours === 'string' 
+            ? JSON.parse(profileData.business_hours) 
+            : profileData.business_hours;
+          setBusinessHours(hours);
+        } catch (e) {
+          console.error('Error parsing business hours:', e);
+        }
+      }
+
+      // Fetch business closures
+      const { data: closuresData } = await supabase
+        .from('business_closures')
+        .select('start_date, end_date')
+        .eq('vendor_id', listing.owner_id);
+
+      if (closuresData) {
+        setBusinessClosures(closuresData);
+      }
+    } catch (err) {
+      console.error('Error fetching business hours/closures:', err);
+    }
+  };
+
+  // Generate unavailable dates from business hours (closed days)
+  const getClosedDaysFromBusinessHours = (): AvailabilityBlock[] => {
+    if (!businessHours) return [];
+
+    const closedDays: AvailabilityBlock[] = [];
+    // JavaScript getDay(): 0=Sunday, 1=Monday, ..., 6=Saturday
+    const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    
+    // Generate dates for the next 2 years (730 days) to cover most booking scenarios
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    for (let i = 0; i < 730; i++) {
+      const date = new Date(today);
+      date.setDate(today.getDate() + i);
+      const dayOfWeek = dayNames[date.getDay()];
+      const hours = businessHours[dayOfWeek];
+
+      if (!hours || !hours.open) {
+        // This day is closed - add it as a single-day block
+        const dateStr = date.toISOString().split('T')[0];
+        closedDays.push({
+          start_date: dateStr,
+          end_date: dateStr,
+        });
+      }
+    }
+
+    return closedDays;
   };
 
   const calculateTotal = () => {
@@ -549,7 +624,7 @@ export default function ListingDetail() {
           </div>
 
           <DateRangeCalendar
-            bookedDates={[...bookings, ...blocks]}
+            bookedDates={[...bookings, ...blocks, ...businessClosures, ...getClosedDaysFromBusinessHours()]}
             minimumLeadTimeDays={listing.minimum_lead_time_days || 0}
             onDateRangeSelect={(start, end) => {
               setStartDate(start);
