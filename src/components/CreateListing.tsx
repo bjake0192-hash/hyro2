@@ -24,6 +24,9 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   const [error, setError] = useState('');
   const isMountedRef = useRef(true);
   const navigationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const prevDailyRateRef = useRef<string>('');
+  const prevCommissionRateRef = useRef<number>(DEFAULT_COMMISSION_RATE);
+  const prevGlobalSettingsRef = useRef<string>('');
   
   // Cleanup on unmount
   useEffect(() => {
@@ -161,26 +164,54 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   // For new listings, derive commission from global structure if it's active and matches
   useEffect(() => {
     if (editingId) return;
-    const dailyRate = parseFloat(formData.dailyRate);
+    
+    const dailyRateStr = formData.dailyRate || '';
+    const dailyRate = parseFloat(dailyRateStr);
+    const globalSettingsKey = `${globalCommissionSettings?.effective_from || ''}-${JSON.stringify(globalCommissionSettings?.tiers || [])}`;
+    
+    // Check if anything actually changed using refs
+    const dailyRateChanged = prevDailyRateRef.current !== dailyRateStr;
+    const settingsChanged = prevGlobalSettingsRef.current !== globalSettingsKey;
+    
+    if (!dailyRateChanged && !settingsChanged) {
+      return; // Nothing changed, skip update
+    }
+    
+    // Update refs
+    prevDailyRateRef.current = dailyRateStr;
+    prevGlobalSettingsRef.current = globalSettingsKey;
+    
     if (!formData.dailyRate || isNaN(dailyRate) || dailyRate <= 0) {
-      // Use functional update to prevent re-render loops - only update if value changed
-      setCommissionRate(prev => prev === DEFAULT_COMMISSION_RATE ? prev : DEFAULT_COMMISSION_RATE);
-      // Only reset commissionAccepted if it's currently true
-      setCommissionAccepted(prev => prev === true ? false : prev);
+      // Only update if rate actually changed
+      if (prevCommissionRateRef.current !== DEFAULT_COMMISSION_RATE) {
+        setCommissionRate(DEFAULT_COMMISSION_RATE);
+        prevCommissionRateRef.current = DEFAULT_COMMISSION_RATE;
+        // Only reset commissionAccepted if it was true - use ref to check without causing re-render
+        setCommissionAccepted(prev => {
+          if (prev === true) {
+            return false;
+          }
+          return prev; // Return same value to prevent re-render
+        });
+      }
       return;
     }
+    
     const globalRate = getGlobalCommissionForDailyRate(dailyRate);
     const newRate = globalRate ?? DEFAULT_COMMISSION_RATE;
-    // Only update if rate actually changed to prevent infinite loops
-    setCommissionRate(prev => {
-      if (prev === newRate) return prev;
-      return newRate;
-    });
-    // Only reset commissionAccepted if rate changed and it was previously accepted
-    setCommissionAccepted(prev => {
-      // Only reset if it was true and we're setting a new rate
-      return prev === true ? false : prev;
-    });
+    
+    // Only update if rate actually changed
+    if (prevCommissionRateRef.current !== newRate) {
+      setCommissionRate(newRate);
+      prevCommissionRateRef.current = newRate;
+      // Only reset commissionAccepted if it was previously accepted - return same value if no change
+      setCommissionAccepted(prev => {
+        if (prev === true) {
+          return false;
+        }
+        return prev; // Return same value to prevent re-render
+      });
+    }
   }, [editingId, formData.dailyRate, globalCommissionSettings?.effective_from, JSON.stringify(globalCommissionSettings?.tiers)]);
 
   // Fetch similar listings for price comparison (Step 4)
@@ -188,7 +219,8 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
     if (currentStep === 4 && formData.category && locationCoords && formData.dailyRate) {
       fetchSimilarListings();
     }
-  }, [currentStep, formData.category, locationCoords, formData.dailyRate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStep, formData.category, locationCoords?.lat, locationCoords?.lng, formData.dailyRate]);
 
   const fetchSimilarListings = async () => {
     if (!locationCoords || !formData.category) return;
@@ -315,7 +347,9 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
     }, 500); // Debounce: save 500ms after last change
 
     return () => clearTimeout(timeoutId);
-  }, [formData, dvlaData, locationCoords, newTag, editingId]);
+    // Use individual formData properties instead of the object to prevent infinite re-renders
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formData.title, formData.description, formData.category, formData.dailyRate, formData.location, formData.fullAddress, JSON.stringify(formData.tags), formData.imageUrls, formData.deliveryArea, formData.requiresSpecialCircumstances, formData.specialCircumstancesType, formData.allowSameDayBooking, formData.minimumLeadTimeDays, formData.registrationNumber, formData.pickupAvailable, formData.pickupAddress, dvlaData, locationCoords?.lat, locationCoords?.lng, newTag, editingId]);
 
   // Fetch categories from database
   useEffect(() => {
