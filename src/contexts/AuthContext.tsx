@@ -1,6 +1,7 @@
 // src/contexts/AuthContext.tsx
 import { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { logUserActivity } from "../utils/activityLogger";
 
 type Profile = {
   id: string;
@@ -114,7 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     let currentUserId: string | null = null;
 
-    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange(async (event: string, session: any) => {
       // Only skip updates for TOKEN_REFRESHED to prevent unnecessary re-renders
       // This prevents form data loss when switching browser tabs
       if (event === 'TOKEN_REFRESHED') {
@@ -138,11 +139,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(session?.user ?? null);
 
       if (session?.user) {
+        // Log login activity when session is restored or user signs in
+        if (event === 'SIGNED_IN' || (event === 'INITIAL_SESSION' && userIdChanged)) {
+          logUserActivity(session.user.id, 'login', {
+            event_type: event,
+            timestamp: new Date().toISOString(),
+          });
+        }
+        
         // Only reload profile if user ID actually changed
         if (userIdChanged) {
           loadProfile(session.user.id);
         }
       } else {
+        // Log logout activity
+        if (event === 'SIGNED_OUT' && currentUserId) {
+          logUserActivity(currentUserId, 'logout', {
+            timestamp: new Date().toISOString(),
+          });
+        }
         setProfile(null);
       }
     });
@@ -491,6 +506,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (!error && data?.user) {
         loadProfile(data.user.id);
+        // Log login activity
+        logUserActivity(data.user.id, 'login', {
+          method: 'password',
+          timestamp: new Date().toISOString(),
+        });
       }
 
       return { data, error };
@@ -504,7 +524,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // -----------------------------
   async function signOut() {
     setAuthLoading(true);
+    const userId = user?.id; // Store user ID before clearing
+    
     try {
+      // Log logout activity before signing out
+      if (userId) {
+        logUserActivity(userId, 'logout', {
+          timestamp: new Date().toISOString(),
+        });
+      }
+      
       // Clear session first
       await supabase.auth.signOut();
       
