@@ -195,8 +195,17 @@ export default function ListingDetail() {
     if (!businessHours) return [];
 
     const closedDays: AvailabilityBlock[] = [];
-    // JavaScript getDay(): 0=Sunday, 1=Monday, ..., 6=Saturday
-    const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    // JavaScript getDay(): 0=Sunday, 1=Monday, 2=Tuesday, 3=Wednesday, 4=Thursday, 5=Friday, 6=Saturday
+    // Map to business hours keys: 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'
+    const dayNames: Record<number, string> = {
+      0: 'sunday',
+      1: 'monday',
+      2: 'tuesday',
+      3: 'wednesday',
+      4: 'thursday',
+      5: 'friday',
+      6: 'saturday',
+    };
     
     // Generate dates for the next 2 years (730 days) to cover most booking scenarios
     const today = new Date();
@@ -205,8 +214,10 @@ export default function ListingDetail() {
     for (let i = 0; i < 730; i++) {
       const date = new Date(today);
       date.setDate(today.getDate() + i);
-      const dayOfWeek = dayNames[date.getDay()];
-      const hours = businessHours[dayOfWeek];
+      // date.getDay() returns 0-6 where 0=Sunday, 1=Monday, etc.
+      const jsDayIndex = date.getDay();
+      const dayName = dayNames[jsDayIndex];
+      const hours = businessHours[dayName];
 
       if (!hours || !hours.open) {
         // This day is closed - add it as a single-day block
