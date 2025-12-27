@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useVat } from '../contexts/VatContext';
 import { supabase } from '../lib/supabase';
@@ -22,6 +22,18 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(!!editingId);
   const [error, setError] = useState('');
+  const isMountedRef = useRef(true);
+  const navigationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      isMountedRef.current = false;
+      if (navigationTimeoutRef.current) {
+        clearTimeout(navigationTimeoutRef.current);
+      }
+    };
+  }, []);
   const [commissionRate, setCommissionRate] = useState<number>(DEFAULT_COMMISSION_RATE);
   const [commissionAccepted, setCommissionAccepted] = useState(false);
   const [globalCommissionSettings, setGlobalCommissionSettings] = useState<{
@@ -796,14 +808,25 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       // Clear saved draft on successful submit
       clearDraft();
       
-      // Reset loading state before navigation
-      setLoading(false);
-      setUploadingImages(false);
+      // Reset loading state before navigation - only if component is still mounted
+      if (isMountedRef.current) {
+        setLoading(false);
+        setUploadingImages(false);
+      }
       
       // For mobile/modal, close the modal. For desktop, navigate to listings page
       // Use a small delay to ensure state is fully updated before navigation
-      setTimeout(() => {
+      // Store timeout ref so we can clear it on unmount
+      navigationTimeoutRef.current = setTimeout(() => {
+        // Check if component is still mounted before navigating
+        if (!isMountedRef.current) {
+          return;
+        }
+        
         try {
+          // Mark as navigating to prevent further state updates
+          isMountedRef.current = false;
+          
           if (inModal) {
             // Call onNavigate which will trigger handleClose in modal context
             // handleClose now navigates to /listings directly instead of navigate(-1)
@@ -820,13 +843,21 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
           } catch (fallbackError) {
             console.error('Fallback navigation also failed:', fallbackError);
             // Last resort: show success message
-            setError('');
+            if (isMountedRef.current) {
+              setError('');
+            }
             alert('Listing created successfully! Please navigate to your listings page.');
           }
         }
       }, 100);
     } catch (err: any) {
       console.error('Error creating listing:', err);
+      
+      // Only update state if component is still mounted
+      if (!isMountedRef.current) {
+        return;
+      }
+      
       // Check if it's a redirect error (301)
       if (err.message?.includes('301') || err.status === 301 || err.code === '301') {
         setError('There was a redirect error. Please try again or refresh the page.');
@@ -836,8 +867,11 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
         setError(err.message || 'Failed to create listing. Please check all fields are completed correctly.');
       }
     } finally {
-      setLoading(false);
-      setUploadingImages(false);
+      // Only update state if component is still mounted
+      if (isMountedRef.current) {
+        setLoading(false);
+        setUploadingImages(false);
+      }
     }
   };
 
@@ -2106,8 +2140,11 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                     handleSubmit().catch((error: any) => {
                       console.error('Submit error:', error);
                       // Error is already handled in handleSubmit, but ensure loading state is reset
-                      setLoading(false);
-                      setUploadingImages(false);
+                      // Only update state if component is still mounted
+                      if (isMountedRef.current) {
+                        setLoading(false);
+                        setUploadingImages(false);
+                      }
                     });
                   }}
                   disabled={loading || uploadingImages || !canProceedToStep(currentStep) || !commissionAccepted}
