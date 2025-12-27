@@ -147,7 +147,13 @@ export default function SignUpPage() {
       const result = await signUp(email, password, metadata);
       
       // After signup, update profile with vendor details if vendor
+      // Note: The trigger should have already created the profile with vendor details from metadata
+      // This is a backup update in case the trigger didn't extract everything
       if (accountType === "vendor" && result?.data?.user) {
+        // Wait a moment for the trigger to complete
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        // Try to update profile, but don't fail if it doesn't exist yet
         const { error: updateError } = await supabase
           .from("profiles")
           .update({
@@ -164,7 +170,10 @@ export default function SignUpPage() {
           .eq("id", result.data.user.id);
         
         if (updateError) {
-          console.error("Error updating vendor profile:", updateError);
+          console.warn("Error updating vendor profile (may have been set by trigger):", updateError);
+          // Don't fail signup if profile update fails - trigger should have handled it
+        } else {
+          console.log("Vendor profile details updated successfully");
         }
       }
       
