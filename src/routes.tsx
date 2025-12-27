@@ -1,6 +1,7 @@
 // src/router.tsx
 import React from "react";
 import { createBrowserRouter, useNavigate, useParams, Navigate } from "react-router-dom";
+import BrandedErrorElement from "./components/BrandedErrorElement";
 
 // Layouts
 import AppLayout from "./layouts/AppLayout";
@@ -122,7 +123,9 @@ function CreateListingModalWrapper() {
       localStorage.removeItem('createListing_draft');
       sessionStorage.setItem('createListing_cancelled', 'true');
     }
-    navigate(-1);
+    // Navigate to listings page instead of going back to avoid redirect issues
+    // This is safer than navigate(-1) which can cause 301 errors if there's no history
+    navigate('/listings', { replace: true });
   };
 
   return (
@@ -167,6 +170,7 @@ export const router = createBrowserRouter([
   {
     path: "/",
     element: <AppLayout />,
+    errorElement: <BrandedErrorElement />,
     children: [
       { index: true, element: <HomeWrapper /> },
       { path: "about", element: <AboutPage /> },
@@ -214,6 +218,7 @@ export const router = createBrowserRouter([
         <RoleRedirect />
       </ProtectedRoute>
     ),
+    errorElement: <BrandedErrorElement />,
   },
 
   /* DASHBOARD / AUTHENTICATED SECTION */
@@ -224,6 +229,7 @@ export const router = createBrowserRouter([
         <DashboardLayout />
       </ProtectedRoute>
     ),
+    errorElement: <BrandedErrorElement />,
     children: [
       { path: "dashboard", element: <Dashboard /> },
       { path: "vendor/dashboard", element: <Dashboard /> },
