@@ -1335,7 +1335,8 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
 
   // Read-only validation check (doesn't set state - safe to use in render)
   const isValidStep = (step: number): boolean => {
-    const maxStep = formData.category === 'Vehicles' ? 8 : 7;
+    // Step 8 (commission) is always the final step, regardless of category
+    const maxStep = 8;
     if (step >= maxStep) return false;
     
     switch (step) {
@@ -1362,7 +1363,8 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
 
   // Step validation function that sets errors (only call on user actions, NOT during render)
   const canProceedToStep = (step: number): boolean => {
-    const maxStep = formData.category === 'Vehicles' ? 8 : 7;
+    // Step 8 (commission) is always the final step, regardless of category
+    const maxStep = 8;
     if (step >= maxStep) return false;
     
     // Use read-only validation first
@@ -1419,7 +1421,8 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   };
 
   const goToNextStep = () => {
-    const maxStep = formData.category === 'Vehicles' ? 8 : 7;
+    // Step 8 (commission) is always the final step, regardless of category
+    const maxStep = 8;
     if (currentStep < maxStep && canProceedToStep(currentStep)) {
       let nextStep = currentStep + 1;
       // Skip step 2 (DVLA check) if category is not 'Vehicles'
@@ -1458,7 +1461,8 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
           </h2>
           <div className="flex items-center gap-2 mt-2">
             {(() => {
-              const totalSteps = formData.category === 'Vehicles' ? 8 : 7;
+              // Step 8 (commission) is always the final step, regardless of category
+              const totalSteps = 8;
               const steps = formData.category === 'Vehicles' ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 3, 4, 5, 6, 7, 8];
               return steps.map((step) => {
                 // For non-vehicles, map step numbers: 1->1, 3->2, 4->3, etc.
@@ -1481,7 +1485,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
             Step {(() => {
               if (formData.category === 'Vehicles') return currentStep;
               return currentStep > 2 ? currentStep - 1 : currentStep;
-            })()} of {formData.category === 'Vehicles' ? 8 : 7}
+            })()} of 8
           </p>
         </div>
 
@@ -2191,7 +2195,8 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
             {loading ? 'Saving...' : 'Save and Close'}
           </button>
           {(() => {
-            const maxStep = formData.category === 'Vehicles' ? 8 : 7;
+            // Step 8 (commission) is always the final step, regardless of category
+            const maxStep = 8;
             if (currentStep < maxStep) {
               return (
                 <button
