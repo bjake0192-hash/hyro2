@@ -759,33 +759,79 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       };
 
       let error;
+      let result;
       if (editingId) {
-        const result = await supabase
+        result = await supabase
           .from('listings')
           .update(listingDataBase)
-          .eq('id', editingId);
+          .eq('id', editingId)
+          .select();
         error = result.error;
       } else {
-        const result = await supabase.from('listings').insert({ ...listingDataBase, commission_rate: commissionRate });
+        result = await supabase
+          .from('listings')
+          .insert({ ...listingDataBase, commission_rate: commissionRate })
+          .select();
         error = result.error;
       }
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase error:', error);
+        // Check for specific error types
+        if (error.code === '23505') { // Unique constraint violation
+          throw new Error('A listing with these details already exists. Please check your listings.');
+        } else if (error.code === '23503') { // Foreign key violation
+          throw new Error('Invalid data. Please check all fields are correct.');
+        } else if (error.message?.includes('301') || error.message?.includes('redirect')) {
+          throw new Error('Network redirect error. Please check your connection and try again.');
+        }
+        throw error;
+      }
+
+      // Verify the listing was actually created
+      if (!result.data || (Array.isArray(result.data) && result.data.length === 0)) {
+        throw new Error('Listing creation completed but no data was returned. Please check your listings.');
+      }
 
       // Clear saved draft on successful submit
       clearDraft();
       
+      // Reset loading state before navigation
+      setLoading(false);
+      setUploadingImages(false);
+      
       // For mobile/modal, close the modal. For desktop, navigate to listings page
-      if (inModal) {
-        onNavigate('listings'); // This will call handleClose in modal context
-      } else {
-        onNavigate('listings');
-      }
+      // Use a small delay to ensure state is fully updated before navigation
+      setTimeout(() => {
+        try {
+          if (inModal) {
+            // Call onNavigate which will trigger handleClose in modal context
+            // handleClose now navigates to /listings directly instead of navigate(-1)
+            onNavigate('listings');
+          } else {
+            // For non-modal, navigate directly
+            onNavigate('listings');
+          }
+        } catch (navError: any) {
+          console.error('Navigation error:', navError);
+          // If navigation fails, use window.location as fallback
+          try {
+            window.location.href = '/listings';
+          } catch (fallbackError) {
+            console.error('Fallback navigation also failed:', fallbackError);
+            // Last resort: show success message
+            setError('');
+            alert('Listing created successfully! Please navigate to your listings page.');
+          }
+        }
+      }, 100);
     } catch (err: any) {
       console.error('Error creating listing:', err);
       // Check if it's a redirect error (301)
-      if (err.message?.includes('301') || err.status === 301) {
+      if (err.message?.includes('301') || err.status === 301 || err.code === '301') {
         setError('There was a redirect error. Please try again or refresh the page.');
+      } else if (err.message?.includes('redirect')) {
+        setError('Navigation error occurred. Your listing may have been created. Please check your listings page.');
       } else {
         setError(err.message || 'Failed to create listing. Please check all fields are completed correctly.');
       }
@@ -2038,9 +2084,15 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
               return (
                 <button
                   type="button"
-                  onClick={async (e) => {
+                  onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
+                    
+                    // Prevent multiple submissions
+                    if (loading || uploadingImages) {
+                      return;
+                    }
+                    
                     if (!canProceedToStep(currentStep)) {
                       return;
                     }
@@ -2048,14 +2100,17 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                       setValidationErrors(prev => ({ ...prev, [currentStep]: 'You must accept the commission terms to create the listing' }));
                       return;
                     }
+                    
                     // Call handleSubmit without event for mobile button click
-                    try {
-                      await handleSubmit();
-                    } catch (error) {
+                    // Use a promise handler instead of async/await to avoid React error boundary issues
+                    handleSubmit().catch((error: any) => {
                       console.error('Submit error:', error);
-                    }
+                      // Error is already handled in handleSubmit, but ensure loading state is reset
+                      setLoading(false);
+                      setUploadingImages(false);
+                    });
                   }}
-                  disabled={loading || !canProceedToStep(currentStep) || !commissionAccepted}
+                  disabled={loading || uploadingImages || !canProceedToStep(currentStep) || !commissionAccepted}
                   className="flex-1 px-4 py-3 bg-slate-900 text-white rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? (
