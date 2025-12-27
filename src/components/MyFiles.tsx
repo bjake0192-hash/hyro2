@@ -1,359 +1,454 @@
 import { useEffect, useState } from 'react';
-import { Download, FileText, Calendar, Trash2, Eye } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-import { useAuth } from '../contexts/AuthContext';
+import { useNavigate, useLocation, Outlet } from 'react-router-dom';
+import { Plus, CreditCard as Edit, Trash2, Eye, ChevronDown, ChevronUp, RotateCcw, ArrowLeft } from 'lucide-react';
+import { supabase, Listing } from '../lib/supabase';
 import BrandedLoader from './BrandedLoader';
+import { useAuth } from '../contexts/AuthContext';
 
-type UserFile = {
-  id: string;
-  file_name: string;
-  file_url: string;
-  file_type: string;
-  related_booking_id?: string;
-  created_at: string;
-  mime_type?: string;
-  file_size?: number;
-  booking?: {
-    listing?: {
-      title?: string;
-    };
-  };
-};
-
-export default function MyFiles() {
-  const { user } = useAuth();
-  const [files, setFiles] = useState<UserFile[]>([]);
+export default function MyListings() {
+  const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'after_action_report' | 'invoice' | 'receipt' | 'contract' | 'other'>('all');
-  const [fileLoading, setFileLoading] = useState<string | null>(null);
-  const [loadingMessage, setLoadingMessage] = useState('Loading...');
+  const [showDeletedListings, setShowDeletedListings] = useState(false);
+  const [listingCount, setListingCount] = useState<number | null>(null);
+  const [globalCommissionSettings, setGlobalCommissionSettings] = useState<{
+    effective_from: string;
+    tiers: Array<{
+      price_from?: number | null;
+      price_to?: number | null;
+      commission_rate?: number | null;
+    }>;
+  } | null>(null);
+  const { user, profile } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const formatCommissionPct = (rate?: number | null) => {
+    const pct = (rate ?? 0.10) * 100;
+    const formatted = pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(2);
+    return formatted.replace(/\.?0+$/, '');
+  };
+
+  const getEffectiveCommissionRate = (listing: Listing): number => {
+    const DEFAULT_COMMISSION_RATE = 0.10;
+    const today = new Date().toISOString().slice(0, 10);
+    if (globalCommissionSettings?.effective_from && globalCommissionSettings.effective_from <= today) {
+      const tiers = Array.isArray(globalCommissionSettings.tiers) ? globalCommissionSettings.tiers : [];
+      for (const tier of tiers) {
+        const from = typeof tier.price_from === 'number' ? tier.price_from : null;
+        const to = typeof tier.price_to === 'number' ? tier.price_to : null;
+        const rate = typeof tier.commission_rate === 'number' ? tier.commission_rate : null;
+        if (rate == null) continue;
+        if (from == null && to == null) continue;
+        const lowerOk = from == null ? true : listing.daily_rate >= from;
+        const upperOk = to == null ? true : listing.daily_rate <= to;
+        if (lowerOk && upperOk) return rate;
+      }
+    }
+    return (listing as any).commission_rate ?? DEFAULT_COMMISSION_RATE;
+  };
+
+  // Check if user is a vendor account (not corporate/pro/master)
+  const isVendorAccount = profile && 
+    profile.account_type === 'vendor' && 
+    !profile.is_corporate_account && 
+    !profile.is_master_admin;
+  
+  const hasReachedLimit = isVendorAccount && listingCount !== null && listingCount >= 10;
+
+  const getDashboardPath = () => {
+    if (!profile) return '/dashboard';
+    switch (profile.account_type) {
+      case 'vendor': return '/vendor/dashboard';
+      case 'client': return '/client/dashboard';
+      case 'corporate': return '/corporate/dashboard';
+      case 'child': return '/child/dashboard';
+      default: return '/dashboard';
+    }
+  };
 
   useEffect(() => {
     if (user) {
-      fetchFiles();
+      fetchListings();
+      if (isVendorAccount) {
+        fetchListingCount();
+      }
     }
-  }, [user, filter]);
+  }, [user, isVendorAccount]);
 
-  const fetchFiles = async () => {
+  useEffect(() => {
+    const fetchGlobalCommission = async () => {
+      try {
+        if (!user || !profile?.is_business) return;
+        const { data, error } = await supabase
+          .from('global_commission_settings')
+          .select('effective_from, tiers')
+          .eq('id', 1)
+          .single();
+        if (error) return;
+        if (data) {
+          setGlobalCommissionSettings({
+            effective_from: data.effective_from,
+            tiers: (data.tiers || []) as any[],
+          });
+        }
+      } catch {
+        // ignore
+      }
+    };
+    fetchGlobalCommission();
+  }, [user, profile?.is_business]);
+
+  const fetchListingCount = async () => {
+    try {
+      const { count, error } = await supabase
+        .from('listings')
+        .select('*', { count: 'exact', head: true })
+        .eq('owner_id', user!.id)
+        .eq('is_deleted', false);
+      
+      if (error) {
+        console.error('Error fetching listing count:', error);
+      } else {
+        setListingCount(count || 0);
+      }
+    } catch (error) {
+      console.error('Error fetching listing count:', error);
+    }
+  };
+
+  const fetchListings = async () => {
     try {
       setLoading(true);
-      let query = supabase
-        .from('user_files')
-        .select(`
-          *,
-          booking:bookings(
-            listing:listings(title)
-          )
-        `)
-        .eq('user_id', user!.id)
+      const { data, error } = await supabase
+        .from('listings')
+        .select('*')
+        .eq('owner_id', user!.id)
         .order('created_at', { ascending: false });
-
-      if (filter !== 'all') {
-        query = query.eq('file_type', filter);
+      if (error) throw error;
+      setListings(data || []);
+      // Update count if vendor account
+      if (isVendorAccount && data) {
+        setListingCount(data.length);
       }
-
-      const { data, error } = await query;
-
-      if (error) {
-        console.error('Error fetching files:', error);
-        throw error;
-      }
-      
-      console.log('Fetched files:', data?.length || 0, 'files');
-      console.log('File types:', data?.map(f => f.file_type) || []);
-      console.log('After action reports:', data?.filter(f => f.file_type === 'after_action_report' || f.file_type?.includes('after')).length || 0);
-      
-      setFiles(data || []);
     } catch (error) {
-      console.error('Error fetching files:', error);
+      console.error('Error fetching listings:', error);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDownload = async (file: UserFile) => {
-    if (!file.file_url) {
-      alert('File URL is not available. The file may not exist.');
-      return;
-    }
-
-    setFileLoading(file.id);
-    setLoadingMessage('Downloading file...');
-
-    console.log('[MyFiles] Attempting to download file:', file.file_name);
-    console.log('[MyFiles] File URL:', file.file_url);
-    console.log('[MyFiles] File type:', file.file_type);
-
+  const deleteListing = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this listing? It will be moved to Deleted Listings.')) return;
     try {
-      // Fetch the file as a blob to force download
-      const response = await fetch(file.file_url);
-      
-      if (!response.ok) {
-        console.error('[MyFiles] Download failed:', response.status, response.statusText);
-        alert(`Failed to download file: ${response.status} ${response.statusText}. The file may not exist.`);
+      const { data: existingBookings, error: bookingError } = await supabase
+        .from('bookings')
+        .select('id, status')
+        .eq('listing_id', id)
+        .in('status', ['pending', 'confirmed', 'active']);
+      if (bookingError) throw bookingError;
+      if (existingBookings && existingBookings.length > 0) {
+        alert(
+          'Cannot delete this listing. There are active or upcoming bookings associated with it. ' +
+          'Please contact support for assistance with canceling bookings before deleting this listing.'
+        );
         return;
       }
-
-      // Get the file as a blob
-      const blob = await response.blob();
-      console.log('[MyFiles] File fetched successfully, creating download link');
-
-      // Create a temporary URL for the blob
-      const blobUrl = window.URL.createObjectURL(blob);
-      
-      // Create a temporary anchor element and trigger download
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = file.file_name || 'download';
-      document.body.appendChild(link);
-      link.click();
-      
-      // Clean up
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(blobUrl);
-      
-      console.log('[MyFiles] Download initiated successfully');
-      // Small delay to ensure user sees the loader
-      setTimeout(() => {
-        setFileLoading(null);
-      }, 500);
-    } catch (err: any) {
-      console.error('[MyFiles] Download error:', err);
-      alert(`Failed to download file: ${err.message}. Please check the file URL.`);
-      setFileLoading(null);
+      const { error } = await supabase
+        .from('listings')
+        .update({ is_deleted: true, deleted_at: new Date().toISOString() })
+        .eq('id', id);
+      if (error) throw error;
+      fetchListings();
+    } catch (error) {
+      console.error('Error deleting listing:', error);
+      alert('Failed to delete listing');
     }
   };
 
-  const handleView = async (file: UserFile) => {
-    if (!file.file_url) {
-      alert('File URL is not available.');
-      return;
-    }
-
-    setFileLoading(file.id);
-    setLoadingMessage('Opening file...');
-
-    console.log('[MyFiles] View button clicked');
-    console.log('[MyFiles] File name:', file.file_name);
-    console.log('[MyFiles] File type:', file.file_type);
-    console.log('[MyFiles] File URL:', file.file_url);
-
-    try {
-      // Fetch the file as a blob to create a blob URL (works better on mobile)
-      const response = await fetch(file.file_url);
-      
-      if (!response.ok) {
-        console.error('[MyFiles] View failed:', response.status, response.statusText);
-        alert(`Failed to load PDF: ${response.status} ${response.statusText}. The file may not exist.`);
-        return;
-      }
-
-      // Get the file as a blob
-      const blob = await response.blob();
-      console.log('[MyFiles] File fetched successfully, creating blob URL');
-
-      // Create a blob URL that works reliably on mobile
-      const blobUrl = window.URL.createObjectURL(blob);
-      
-      // Open in new window/tab - this works better on mobile than direct URL
-      const newWindow = window.open(blobUrl, '_blank', 'noopener,noreferrer');
-      
-      if (!newWindow) {
-        // If popup blocked, try direct URL as fallback
-        console.log('[MyFiles] Popup blocked, trying direct URL');
-        window.open(file.file_url, '_blank', 'noopener,noreferrer');
-      } else {
-        // Clean up blob URL after a delay (give time for browser to load it)
-        setTimeout(() => {
-          window.URL.revokeObjectURL(blobUrl);
-        }, 1000);
-      }
-      
-      console.log('[MyFiles] View opened successfully');
-      // Small delay to ensure user sees the loader
-      setTimeout(() => {
-        setFileLoading(null);
-      }, 500);
-    } catch (err: any) {
-      console.error('[MyFiles] View error:', err);
-      alert(`Failed to load PDF: ${err.message}. Please check the file URL.`);
-      setFileLoading(null);
-    }
-  };
-
-  const handleDelete = async (fileId: string) => {
-    if (!confirm('Are you sure you want to delete this file?')) return;
-
+  const restoreListing = async (id: string) => {
     try {
       const { error } = await supabase
-        .from('user_files')
-        .delete()
-        .eq('id', fileId);
-
+        .from('listings')
+        .update({ is_deleted: false, deleted_at: null })
+        .eq('id', id);
       if (error) throw error;
-      setFiles(files.filter(f => f.id !== fileId));
+      fetchListings();
     } catch (error) {
-      console.error('Error deleting file:', error);
-      alert('Failed to delete file');
+      console.error('Error restoring listing:', error);
+      alert('Failed to restore listing');
     }
   };
 
-  const formatFileSize = (bytes?: number) => {
-    if (!bytes) return 'Unknown size';
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-  };
-
-  const getFileTypeLabel = (type: string) => {
-    const labels: Record<string, string> = {
-      after_action_report: 'After-Action Report',
-      invoice: 'Invoice',
-      receipt: 'Receipt',
-      contract: 'Contract',
-      other: 'Other',
-    };
-    return labels[type] || type;
-  };
-
-  const filteredFiles = filter === 'all' ? files : files.filter(f => f.file_type === filter);
+  if (loading) {
+    return (
+      <>
+        <BrandedLoader show={true} message="Loading listings..." />
+        <div className="min-h-screen bg-slate-50" />
+      </>
+    );
+  }
 
   return (
-    <>
-      <BrandedLoader show={fileLoading !== null} message={loadingMessage} />
-      <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900">My Files</h2>
-          <p className="text-slate-600 mt-1">View and download your saved files</p>
-        </div>
-      </div>
-
-      {/* Filter Tabs */}
-      <div className="flex space-x-2 border-b border-slate-200 overflow-x-auto">
-        {(['all', 'after_action_report', 'invoice', 'receipt', 'contract', 'other'] as const).map((type) => (
+    <div className="min-h-screen bg-slate-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Back Button */}
+        <div className="mb-6">
           <button
-            key={type}
-            onClick={() => setFilter(type)}
-            className={`px-4 py-2 font-medium transition-colors border-b-2 whitespace-nowrap ${
-              filter === type
-                ? 'border-slate-900 text-slate-900'
-                : 'border-transparent text-slate-600 hover:text-slate-900'
-            }`}
+            onClick={() => navigate(getDashboardPath())}
+            className="flex items-center space-x-2 text-slate-600 hover:text-slate-900 transition-colors"
           >
-            {type === 'all' ? 'All Files' : getFileTypeLabel(type)}
-            {type !== 'all' && (
-              <span className="ml-2 text-xs bg-slate-100 px-2 py-0.5 rounded-full">
-                {files.filter(f => f.file_type === type).length}
-              </span>
-            )}
+            <ArrowLeft className="w-5 h-5" />
+            <span className="font-medium">Back to Dash</span>
           </button>
-        ))}
-      </div>
-
-      {/* Files List */}
-      {loading ? (
-        <>
-          <BrandedLoader show={true} message="Loading files..." />
-          <div className="py-12" />
-        </>
-      ) : filteredFiles.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-xl border border-slate-200">
-          <FileText className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-slate-900 mb-2">No files found</h3>
-          <p className="text-slate-600">
-            {filter === 'all' 
-              ? 'You don\'t have any files yet. Files will appear here after booking completions.'
-              : `No ${getFileTypeLabel(filter).toLowerCase()} files found.`}
-          </p>
         </div>
-      ) : (
-        <div className="space-y-3">
-          {filteredFiles.map((file) => (
-            <div
-              key={file.id}
-              className="bg-white rounded-lg border border-slate-200 p-4 hover:shadow-md transition-shadow"
+
+        {/* Header */}
+        <div className="flex justify-between items-center mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-slate-900">My Listings</h1>
+            <p className="text-slate-600 mt-1">Manage your equipment and vehicles</p>
+          </div>
+          <div className="relative group">
+            <button
+              onClick={() => {
+                if (!hasReachedLimit) {
+                  navigate('create');
+                }
+              }}
+              disabled={hasReachedLimit}
+              className={`flex items-center space-x-2 px-6 py-3 rounded-lg font-semibold transition-colors ${
+                hasReachedLimit
+                  ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                  : 'bg-slate-900 text-white hover:bg-slate-800'
+              }`}
             >
-              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                      <FileText className="w-6 h-6 text-red-600" />
+              <Plus className="w-5 h-5" />
+              <span>New Listing</span>
+            </button>
+            {hasReachedLimit && (
+              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-4 py-2 bg-slate-900 text-white text-sm rounded-lg shadow-lg whitespace-nowrap z-10 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                You've reached your listing limit, to add more, please upgrade. Check out the other features above
+                <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1">
+                  <div className="border-4 border-transparent border-t-slate-900"></div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* No Listings */}
+        {listings.filter(l => !l.is_deleted).length === 0 && listings.filter(l => l.is_deleted).length === 0 ? (
+          <div className="text-center py-16 bg-white rounded-xl border border-slate-200">
+            <div className="text-6xl mb-4">📦</div>
+            <h2 className="text-2xl font-semibold text-slate-900 mb-2">No listings yet</h2>
+            <p className="text-slate-600 mb-6">Create your first listing to start earning</p>
+            <div className="relative group inline-block">
+              <button
+                onClick={() => {
+                  if (!hasReachedLimit) {
+                    navigate('create');
+                  }
+                }}
+                disabled={hasReachedLimit}
+                className={`inline-flex items-center space-x-2 px-6 py-3 rounded-lg font-semibold transition-colors ${
+                  hasReachedLimit
+                    ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                    : 'bg-slate-900 text-white hover:bg-slate-800'
+                }`}
+              >
+                <Plus className="w-5 h-5" />
+                <span>Create Listing</span>
+              </button>
+              {hasReachedLimit && (
+                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-4 py-2 bg-slate-900 text-white text-sm rounded-lg shadow-lg whitespace-nowrap z-10 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                  You've reached your listing limit, to add more, please upgrade. Check out the other features above
+                  <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1">
+                    <div className="border-4 border-transparent border-t-slate-900"></div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Active Listings */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {listings.filter(l => !l.is_deleted).map(listing => (
+                <div key={listing.id} className="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200">
+                  <div className="relative h-48">
+                    <img
+                      src={listing.images?.[0] || 'https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800&h=600&fit=crop'}
+                      alt={listing.title}
+                      className="w-full h-full object-cover"
+                    />
+                    <div
+                      className={`absolute top-3 left-3 px-3 py-1 rounded-full text-sm font-medium ${
+                        listing.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {listing.status}
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-slate-900 truncate">{file.file_name}</h3>
-                      <div className="flex flex-wrap items-center gap-2 sm:gap-4 mt-1 text-sm text-slate-600">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-4 h-4 flex-shrink-0" />
-                          {new Date(file.created_at).toLocaleDateString('en-GB', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          })}
-                        </span>
-                        <span className="px-2 py-0.5 bg-slate-100 rounded text-xs whitespace-nowrap">
-                          {getFileTypeLabel(file.file_type)}
-                        </span>
-                        {file.file_size && (
-                          <span className="text-xs whitespace-nowrap">{formatFileSize(file.file_size)}</span>
-                        )}
-                        {file.booking?.listing?.title && (
-                          <span className="text-xs text-slate-500 truncate">
-                            • {file.booking.listing.title}
-                          </span>
-                        )}
+                    <div className="absolute top-3 right-3 group">
+                      <div
+                        className="px-3 py-1 rounded-full text-sm font-semibold bg-white/95 border border-slate-200 text-slate-900 shadow-sm z-10 cursor-help"
+                      >
+                        {formatCommissionPct(getEffectiveCommissionRate(listing))}%
+                      </div>
+                      <div className="absolute bottom-full right-0 mb-2 px-4 py-2 bg-slate-900 text-white text-sm rounded-lg shadow-lg whitespace-nowrap z-20 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                        This is the commission paid to Hyro
+                        <div className="absolute top-full right-4 -mt-1">
+                          <div className="border-4 border-transparent border-t-slate-900"></div>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  {file.file_type === 'after_action_report' && file.file_url ? (
-                    <>
+
+                  <div className="p-4">
+                    <h3 className="text-lg font-semibold text-slate-900 mb-2">
+                      {listing.title}
+                      {listing.registration_number && (
+                        <span className="text-sm text-slate-500 font-normal ml-2">
+                          ({listing.registration_number})
+                        </span>
+                      )}
+                    </h3>
+                    <p className="text-slate-600 text-sm mb-3 line-clamp-2">{listing.description}</p>
+                    <div className="flex items-center justify-between mb-4">
+                      <span className="text-2xl font-bold text-slate-900">
+                        £{listing.daily_rate}<span className="text-sm text-slate-600 font-normal">/day <span className="text-xs">incl. VAT</span></span>
+                      </span>
+                      <span className="text-sm text-slate-600">{listing.category}</span>
+                    </div>
+
+                    <div className="flex space-x-2">
                       <button
-                        onClick={() => handleView(file)}
-                        disabled={fileLoading === file.id}
-                        className="px-2 sm:px-3 py-2 text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors flex items-center gap-1.5 font-medium text-sm whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
-                        title="View PDF"
+                        onClick={() => navigate(`${listing.id}`)}
+                        className="flex items-center justify-center px-4 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"
+                        title="View listing"
                       >
-                        <Eye className="w-4 h-4 flex-shrink-0" />
-                        <span className="hidden sm:inline">View</span>
+                        <Eye className="w-4 h-4" />
                       </button>
+
+                      {/* ✅ FIXED EDIT BUTTON */}
                       <button
-                        onClick={() => handleDownload(file)}
-                        disabled={fileLoading === file.id}
-                        className="px-2 sm:px-3 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors flex items-center gap-1.5 font-medium text-sm whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
-                        title="Download"
+                        onClick={() => navigate(`/listings/${listing.id}/edit`)}
+                        className="flex-1 flex items-center justify-center space-x-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors"
                       >
-                        <Download className="w-4 h-4 flex-shrink-0" />
-                        <span className="hidden sm:inline">Download</span>
+                        <Edit className="w-4 h-4" />
+                        <span>Edit</span>
                       </button>
-                    </>
-                  ) : (
-                    <button
-                      onClick={() => handleDownload(file)}
-                      disabled={fileLoading === file.id}
-                      className="px-2 sm:px-3 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors flex items-center gap-1.5 font-medium text-sm whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
-                      title="Download"
-                    >
-                      <Download className="w-4 h-4 flex-shrink-0" />
-                      <span className="hidden sm:inline">Download</span>
-                    </button>
-                  )}
-                  <button
-                    onClick={() => handleDelete(file.id)}
-                    className="p-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"
-                    title="Delete"
-                  >
-                    <Trash2 className="w-5 h-5" />
-                  </button>
+
+                      <button
+                        onClick={() => deleteListing(listing.id)}
+                        className="flex items-center justify-center px-4 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors"
+                        title="Delete listing"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              ))}
             </div>
-          ))}
-        </div>
-      )}
+
+            {/* Deleted Listings */}
+            {listings.filter(l => l.is_deleted).length > 0 && (
+              <div className="mt-8">
+                <button
+                  onClick={() => setShowDeletedListings(!showDeletedListings)}
+                  className="w-full flex items-center justify-between bg-white rounded-xl border border-slate-200 p-4 hover:bg-slate-50 transition-colors"
+                >
+                  <div className="flex items-center gap-2">
+                    <Trash2 className="w-5 h-5 text-slate-600" />
+                    <h2 className="text-lg font-semibold text-slate-900">
+                      Deleted Listings ({listings.filter(l => l.is_deleted).length})
+                    </h2>
+                  </div>
+                  {showDeletedListings ? (
+                    <ChevronUp className="w-5 h-5 text-slate-600" />
+                  ) : (
+                    <ChevronDown className="w-5 h-5 text-slate-600" />
+                  )}
+                </button>
+
+                {showDeletedListings && (
+                  <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {listings.filter(l => l.is_deleted).map(listing => (
+                      <div key={listing.id} className="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200 opacity-75">
+                        <div className="relative h-48">
+                          <img
+                            src={listing.images?.[0] || 'https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800&h=600&fit=crop'}
+                            alt={listing.title}
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute top-3 left-3 px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-700">
+                            Deleted
+                          </div>
+                          <div className="absolute top-3 right-3 group">
+                            <div
+                              className="px-3 py-1 rounded-full text-sm font-semibold bg-white/95 border border-slate-200 text-slate-900 shadow-sm z-10 cursor-help"
+                            >
+                              {formatCommissionPct(getEffectiveCommissionRate(listing))}%
+                            </div>
+                            <div className="absolute bottom-full right-0 mb-2 px-4 py-2 bg-slate-900 text-white text-sm rounded-lg shadow-lg whitespace-nowrap z-20 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                              This is the commission paid to Hyro
+                              <div className="absolute top-full right-4 -mt-1">
+                                <div className="border-4 border-transparent border-t-slate-900"></div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="p-4">
+                          <h3 className="text-lg font-semibold text-slate-900 mb-2">
+                            {listing.title}
+                            {listing.registration_number && (
+                              <span className="text-sm text-slate-500 font-normal ml-2">
+                                ({listing.registration_number})
+                              </span>
+                            )}
+                          </h3>
+                          <p className="text-slate-600 text-sm mb-3 line-clamp-2">{listing.description}</p>
+                          <div className="flex items-center justify-between mb-4">
+                            <span className="text-2xl font-bold text-slate-900">
+                              £{listing.daily_rate}<span className="text-sm text-slate-600 font-normal">/day <span className="text-xs">incl. VAT</span></span>
+                            </span>
+                            <span className="text-sm text-slate-600">{listing.category}</span>
+                          </div>
+
+                          <div className="flex space-x-2">
+
+                            {/* ✅ FIXED EDIT BUTTON (DELETED LISTINGS) */}
+                            <button
+                              onClick={() => navigate(`/listings/${listing.id}/edit`)}
+                              className="flex-1 flex items-center justify-center space-x-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors"
+                            >
+                              <Edit className="w-4 h-4" />
+                              <span>Edit</span>
+                            </button>
+
+                            <button
+                              onClick={() => restoreListing(listing.id)}
+                              className="flex-1 flex items-center justify-center space-x-2 px-4 py-2 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition-colors"
+                            >
+                              <RotateCcw className="w-4 h-4" />
+                              <span>Restore</span>
+                            </button>
+
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Outlet for modal routes */}
+        <Outlet />
       </div>
-    </>
+    </div>
   );
 }
-
