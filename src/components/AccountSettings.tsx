@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
-import { Loader, Save, Building, User, CreditCard, MapPin, Upload, X, Mail, Award } from 'lucide-react';
+import { Loader, Save, Building, User, CreditCard, MapPin, Upload, X, Mail, Award, Clock, Calendar } from 'lucide-react';
 import VendorStripeOnboarding from './VendorStripeOnboarding';
+import LocationAutocomplete from './LocationAutocomplete';
 
 type AccountSettingsProps = {
   onNavigate: (page: string) => void;
@@ -51,6 +52,9 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
     postal_code: '',
     country: '',
   });
+  const [fullAddress, setFullAddress] = useState('');
+  const [addressLat, setAddressLat] = useState<number | undefined>();
+  const [addressLng, setAddressLng] = useState<number | undefined>();
 
   const [payoutData, setPayoutData] = useState({
     bank_account_holder: '',
@@ -66,6 +70,24 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
     email_daily_reminders: true,
     email_marketing: false,
   });
+
+  // Business hours state
+  const [businessHours, setBusinessHours] = useState<Record<string, { open: boolean; start: string; end: string }>>({
+    monday: { open: true, start: '09:00', end: '17:00' },
+    tuesday: { open: true, start: '09:00', end: '17:00' },
+    wednesday: { open: true, start: '09:00', end: '17:00' },
+    thursday: { open: true, start: '09:00', end: '17:00' },
+    friday: { open: true, start: '09:00', end: '17:00' },
+    saturday: { open: false, start: '09:00', end: '17:00' },
+    sunday: { open: false, start: '09:00', end: '17:00' },
+  });
+
+  // Business closures state
+  const [businessClosures, setBusinessClosures] = useState<any[]>([]);
+  const [showClosuresModal, setShowClosuresModal] = useState(false);
+  const [closureStartDate, setClosureStartDate] = useState('');
+  const [closureEndDate, setClosureEndDate] = useState('');
+  const [closureReason, setClosureReason] = useState('');
 
   useEffect(() => {
     if (profile) {
@@ -90,6 +112,17 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
         fetchVendorAccreditations();
       }
       setLogoPreview(profile.logo_url || '');
+      const addr = [
+        profile.address_line1,
+        profile.address_line2,
+        profile.city,
+        profile.state,
+        profile.postal_code,
+        profile.country
+      ].filter(Boolean).join(', ');
+      setFullAddress(addr || '');
+      setAddressLat(profile.business_address_lat);
+      setAddressLng(profile.business_address_lng);
       setAddressData({
         address_line1: profile.address_line1 || '',
         address_line2: profile.address_line2 || '',
@@ -111,8 +144,146 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
         email_daily_reminders: profile.email_daily_reminders ?? true,
         email_marketing: profile.email_marketing ?? false,
       });
+
+      // Load business hours
+      if (profile.business_hours) {
+        try {
+          const hours = typeof profile.business_hours === 'string' 
+            ? JSON.parse(profile.business_hours) 
+            : profile.business_hours;
+          if (hours) {
+            setBusinessHours(hours);
+          }
+        } catch (e) {
+          console.error('Error parsing business hours:', e);
+        }
+      }
+
+      // Load business closures if vendor/corporate
+      if (profile?.is_business || profile?.account_type === 'vendor' || profile?.account_type === 'corporate') {
+        fetchBusinessClosures();
+      }
     }
-  }, [profile]);
+  }, [profile, user?.id]);
+
+  const fetchBusinessClosures = async () => {
+    if (!user?.id) return;
+    try {
+      const { data, error } = await supabase
+        .from('business_closures')
+        .select('*')
+        .eq('vendor_id', user.id)
+        .order('start_date', { ascending: true });
+
+      if (error) throw error;
+      setBusinessClosures(data || []);
+    } catch (err: any) {
+      console.error('Error fetching business closures:', err);
+    }
+  };
+
+  const handleSaveBusinessHours = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    setSuccess('');
+
+    try {
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ business_hours: businessHours })
+        .eq('id', user?.id);
+
+      if (updateError) throw updateError;
+      setSuccess('Business hours updated successfully');
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (err: any) {
+      setError(err.message || 'Failed to update business hours');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddClosure = async () => {
+    if (!closureStartDate || !closureEndDate) {
+      setError('Please select both start and end dates');
+      return;
+    }
+
+    if (new Date(closureEndDate) < new Date(closureStartDate)) {
+      setError('End date must be after start date');
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+    try {
+      const { error: insertError } = await supabase
+        .from('business_closures')
+        .insert({
+          vendor_id: user?.id,
+          start_date: closureStartDate,
+          end_date: closureEndDate,
+          reason: closureReason || null,
+        });
+
+      if (insertError) throw insertError;
+      setSuccess('Business closure added successfully');
+      setClosureStartDate('');
+      setClosureEndDate('');
+      setClosureReason('');
+      setShowClosuresModal(false);
+      fetchBusinessClosures();
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (err: any) {
+      setError(err.message || 'Failed to add business closure');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteClosure = async (closureId: string) => {
+    if (!confirm('Are you sure you want to delete this closure period?')) return;
+
+    setLoading(true);
+    setError('');
+    try {
+      const { error: deleteError } = await supabase
+        .from('business_closures')
+        .delete()
+        .eq('id', closureId)
+        .eq('vendor_id', user?.id);
+
+      if (deleteError) throw deleteError;
+      setSuccess('Business closure deleted successfully');
+      fetchBusinessClosures();
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (err: any) {
+      setError(err.message || 'Failed to delete business closure');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateBusinessHour = (day: string, field: 'open' | 'start' | 'end', value: boolean | string) => {
+    setBusinessHours(prev => ({
+      ...prev,
+      [day]: {
+        ...prev[day],
+        [field]: value,
+      },
+    }));
+  };
+
+  const days = [
+    { key: 'monday', label: 'Monday' },
+    { key: 'tuesday', label: 'Tuesday' },
+    { key: 'wednesday', label: 'Wednesday' },
+    { key: 'thursday', label: 'Thursday' },
+    { key: 'friday', label: 'Friday' },
+    { key: 'saturday', label: 'Saturday' },
+    { key: 'sunday', label: 'Sunday' },
+  ];
 
   const handleSavePersonal = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -243,6 +414,21 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
     }
   };
 
+  const handleAddressChange = (addr: string, lat?: number, lng?: number, cityName?: string) => {
+    setFullAddress(addr);
+    setAddressLat(lat);
+    setAddressLng(lng);
+    
+    // Parse address components
+    const parts = addr.split(',').map(p => p.trim());
+    if (parts.length > 0) setAddressData(prev => ({ ...prev, address_line1: parts[0] }));
+    if (parts.length > 1) setAddressData(prev => ({ ...prev, address_line2: parts[1] }));
+    if (parts.length > 2 || cityName) setAddressData(prev => ({ ...prev, city: parts[2] || cityName || '' }));
+    if (parts.length > 3) setAddressData(prev => ({ ...prev, state: parts[3] }));
+    if (parts.length > 4) setAddressData(prev => ({ ...prev, postal_code: parts[4] }));
+    if (parts.length > 5) setAddressData(prev => ({ ...prev, country: parts[5] }));
+  };
+
   const handleSaveAddress = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -252,7 +438,12 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
     try {
       const { error: updateError } = await supabase
         .from('profiles')
-        .update(addressData)
+        .update({
+          ...addressData,
+          business_address: fullAddress,
+          business_address_lat: addressLat,
+          business_address_lng: addressLng,
+        })
         .eq('id', user?.id);
 
       if (updateError) throw updateError;
@@ -412,6 +603,9 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
     ] : []),
     ...((profile?.account_type === 'corporate' || profile?.account_type === 'pro' || profile?.is_corporate_account) ? [
       { id: 'accreditations', label: 'Accreditations', icon: Award },
+    ] : []),
+    ...((profile?.account_type === 'vendor' || profile?.account_type === 'corporate' || profile?.is_corporate_account) ? [
+      { id: 'opening-hours', label: 'Opening Hours', icon: Clock },
     ] : []),
     { id: 'address', label: 'Saved Addresses', icon: MapPin },
     { id: 'email', label: 'Email Preferences', icon: Mail },
@@ -822,6 +1016,26 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
               <form onSubmit={handleSaveAddress} className="space-y-6">
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-2">
+                    Address <span className="text-slate-500 text-xs">(Use Google autocomplete)</span>
+                  </label>
+                  <LocationAutocomplete
+                    value={fullAddress}
+                    onChange={handleAddressChange}
+                    placeholder="Enter your business address"
+                  />
+                  {fullAddress && (
+                    <p className="text-xs text-slate-500 mt-1">
+                      Selected: {fullAddress}
+                    </p>
+                  )}
+                </div>
+
+                <div className="border-t border-slate-200 pt-6">
+                  <h4 className="text-sm font-semibold text-slate-700 mb-4">Or enter manually:</h4>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
                     Address Line 1
                   </label>
                   <input
@@ -1007,6 +1221,221 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                 </button>
               </form>
               </>
+            )}
+
+            {activeTab === 'opening-hours' && (profile?.account_type === 'vendor' || profile?.account_type === 'corporate' || profile?.is_corporate_account) && (
+              <div className="space-y-6">
+                <div>
+                  <h3 className="text-xl font-semibold text-slate-900 mb-2">Business Hours</h3>
+                  <p className="text-sm text-slate-600 mb-6">
+                    Set your business hours. Listings will be unavailable outside these hours.
+                  </p>
+                </div>
+
+                <form onSubmit={handleSaveBusinessHours} className="space-y-4">
+                  {days.map((day) => {
+                    const hours = businessHours[day.key];
+                    return (
+                      <div key={day.key} className="flex items-center gap-4 p-4 border border-slate-200 rounded-lg">
+                        <div className="w-32">
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={hours.open}
+                              onChange={(e) => updateBusinessHour(day.key, 'open', e.target.checked)}
+                              className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
+                            />
+                            <span className="text-sm font-medium text-slate-700">{day.label}</span>
+                          </label>
+                        </div>
+                        {hours.open && (
+                          <div className="flex items-center gap-2 flex-1">
+                            <input
+                              type="time"
+                              value={hours.start}
+                              onChange={(e) => updateBusinessHour(day.key, 'start', e.target.value)}
+                              className="px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            />
+                            <span className="text-slate-600">to</span>
+                            <input
+                              type="time"
+                              value={hours.end}
+                              onChange={(e) => updateBusinessHour(day.key, 'end', e.target.value)}
+                              className="px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            />
+                          </div>
+                        )}
+                        {!hours.open && (
+                          <span className="text-sm text-slate-500 flex-1">Closed</span>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full bg-slate-900 text-white py-3 px-6 rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                  >
+                    {loading ? (
+                      <>
+                        <Loader className="w-5 h-5 mr-2 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-5 h-5 mr-2" />
+                        Save Business Hours
+                      </>
+                    )}
+                  </button>
+                </form>
+
+                <div className="border-t border-slate-200 pt-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h3 className="text-lg font-semibold text-slate-900 mb-1">Business Closures</h3>
+                      <p className="text-sm text-slate-600">
+                        Mark dates when your business will be closed. All listings will be unavailable during these periods.
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setShowClosuresModal(true)}
+                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                    >
+                      <Calendar className="w-4 h-4" />
+                      Add Closure
+                    </button>
+                  </div>
+
+                  {businessClosures.length === 0 ? (
+                    <div className="p-8 bg-slate-50 rounded-lg border border-slate-200 text-center">
+                      <Calendar className="w-12 h-12 text-slate-400 mx-auto mb-3" />
+                      <p className="text-slate-600">No business closures scheduled</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {businessClosures.map((closure) => (
+                        <div key={closure.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-lg border border-slate-200">
+                          <div>
+                            <p className="font-medium text-slate-900">
+                              {new Date(closure.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                              {closure.start_date !== closure.end_date && (
+                                <> - {new Date(closure.end_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</>
+                              )}
+                            </p>
+                            {closure.reason && (
+                              <p className="text-sm text-slate-600 mt-1">{closure.reason}</p>
+                            )}
+                          </div>
+                          <button
+                            onClick={() => handleDeleteClosure(closure.id)}
+                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Delete closure"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Business Closures Modal */}
+                {showClosuresModal && (
+                  <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
+                      <div className="flex items-center justify-between mb-6">
+                        <h3 className="text-xl font-semibold text-slate-900">Add Business Closure</h3>
+                        <button
+                          onClick={() => {
+                            setShowClosuresModal(false);
+                            setClosureStartDate('');
+                            setClosureEndDate('');
+                            setClosureReason('');
+                            setError('');
+                          }}
+                          className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+                        >
+                          <X className="w-5 h-5 text-slate-600" />
+                        </button>
+                      </div>
+
+                      {error && (
+                        <div className="mb-4 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
+                          {error}
+                        </div>
+                      )}
+
+                      <div className="space-y-4">
+                        <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-2">
+                            Start Date <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="date"
+                            value={closureStartDate}
+                            onChange={(e) => setClosureStartDate(e.target.value)}
+                            min={new Date().toISOString().split('T')[0]}
+                            className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            required
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-2">
+                            End Date <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="date"
+                            value={closureEndDate}
+                            onChange={(e) => setClosureEndDate(e.target.value)}
+                            min={closureStartDate || new Date().toISOString().split('T')[0]}
+                            className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            required
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-2">
+                            Reason (Optional)
+                          </label>
+                          <input
+                            type="text"
+                            value={closureReason}
+                            onChange={(e) => setClosureReason(e.target.value)}
+                            placeholder="e.g., Annual holiday closure"
+                            className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          />
+                        </div>
+
+                        <div className="flex gap-3 pt-4">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowClosuresModal(false);
+                              setClosureStartDate('');
+                              setClosureEndDate('');
+                              setClosureReason('');
+                              setError('');
+                            }}
+                            className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            onClick={handleAddClosure}
+                            disabled={loading || !closureStartDate || !closureEndDate}
+                            className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {loading ? 'Adding...' : 'Add Closure'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
 
             {activeTab === 'email' && (
