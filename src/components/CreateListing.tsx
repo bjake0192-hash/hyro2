@@ -640,8 +640,8 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e?: React.FormEvent | React.MouseEvent) => {
+    if (e) e.preventDefault();
     setError('');
 
     if (!editingId && !commissionAccepted) {
@@ -774,11 +774,24 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
 
       // Clear saved draft on successful submit
       clearDraft();
-      onNavigate('listings');
+      
+      // For mobile/modal, close the modal. For desktop, navigate to listings page
+      if (inModal) {
+        onNavigate('listings'); // This will call handleClose in modal context
+      } else {
+        onNavigate('listings');
+      }
     } catch (err: any) {
-      setError(err.message || 'Failed to create listing');
+      console.error('Error creating listing:', err);
+      // Check if it's a redirect error (301)
+      if (err.message?.includes('301') || err.status === 301) {
+        setError('There was a redirect error. Please try again or refresh the page.');
+      } else {
+        setError(err.message || 'Failed to create listing. Please check all fields are completed correctly.');
+      }
     } finally {
       setLoading(false);
+      setUploadingImages(false);
     }
   };
 
@@ -2025,8 +2038,9 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
               return (
                 <button
                   type="button"
-                  onClick={(e) => {
+                  onClick={async (e) => {
                     e.preventDefault();
+                    e.stopPropagation();
                     if (!canProceedToStep(currentStep)) {
                       return;
                     }
@@ -2034,7 +2048,12 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                       setValidationErrors(prev => ({ ...prev, [currentStep]: 'You must accept the commission terms to create the listing' }));
                       return;
                     }
-                    handleSubmit(e);
+                    // Call handleSubmit without event for mobile button click
+                    try {
+                      await handleSubmit();
+                    } catch (error) {
+                      console.error('Submit error:', error);
+                    }
                   }}
                   disabled={loading || !canProceedToStep(currentStep) || !commissionAccepted}
                   className="flex-1 px-4 py-3 bg-slate-900 text-white rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
