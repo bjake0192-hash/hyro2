@@ -208,6 +208,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.log("AuthContext: Starting signUp for email:", email);
       console.log("AuthContext: Supabase URL:", import.meta.env.VITE_SUPABASE_URL);
       
+      // Proactively check for orphaned users before attempting signup
+      // This helps catch cases where Supabase silently fails
+      try {
+        console.log("Checking for orphaned user before signup...");
+        const { data: fixData, error: fixError } = await supabase.functions.invoke('fix-orphaned-user', {
+          body: { email }
+        });
+        
+        if (!fixError && fixData?.success) {
+          console.log("Pre-signup orphaned user check result:", fixData);
+          if (fixData.userDeleted) {
+            console.log("Orphaned user was deleted, proceeding with signup...");
+          } else if (fixData.profileRecreated) {
+            // Profile was recreated - user should sign in
+            setAuthLoading(false);
+            return {
+              data: null,
+              error: {
+                message: "Your account has been restored. Please sign in instead.",
+                isDuplicate: true,
+                needsSignIn: true
+              }
+            };
+          }
+        } else if (fixError) {
+          console.warn("Pre-signup orphaned user check failed (non-critical):", fixError);
+        }
+      } catch (preCheckErr) {
+        console.warn("Pre-signup orphaned user check error (non-critical, continuing):", preCheckErr);
+        // Continue with signup even if pre-check fails
+      }
+      
       // Call signup directly without timeout race - let it complete naturally
       // Supabase has its own timeout handling
       const { data, error } = await supabase.auth.signUp({
@@ -228,9 +260,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         errorName: error?.name,
         errorKeys: error ? Object.keys(error) : [],
         errorMessage: error?.message,
+        errorStatus: error?.status,
+        errorCode: error?.code,
         userId: data?.user?.id,
         userEmail: data?.user?.email,
-        session: !!data?.session
+        session: !!data?.session,
+        fullError: error ? JSON.stringify(error, null, 2) : null
       });
       
       // Log the full response for debugging
@@ -239,7 +274,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           name: error.name,
           message: error.message,
           status: error.status,
-          fullError: error
+          code: error.code,
+          fullError: JSON.stringify(error, null, 2)
         });
       }
       
@@ -252,20 +288,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
       }
 
-      // Check for duplicate user error
-      const isDuplicateUser = error?.message?.toLowerCase().includes('user already registered') ||
-                             error?.message?.toLowerCase().includes('already registered') ||
-                             error?.message?.toLowerCase().includes('email already exists') ||
-                             error?.message?.toLowerCase().includes('user already exists') ||
-                             error?.message?.toLowerCase().includes('already exists');
+      // Check for duplicate user error - expanded patterns
+      const errorMessage = error?.message?.toLowerCase() || '';
+      const errorCode = error?.code?.toLowerCase() || '';
+      const errorStatus = error?.status;
       
-      if (isDuplicateUser) {
+      const isDuplicateUser = 
+        errorMessage.includes('user already registered') ||
+        errorMessage.includes('already registered') ||
+        errorMessage.includes('email already exists') ||
+        errorMessage.includes('user already exists') ||
+        errorMessage.includes('already exists') ||
+        errorMessage.includes('duplicate') ||
+        errorCode.includes('already_registered') ||
+        errorCode.includes('user_already_exists') ||
+        errorStatus === 422; // 422 often means validation error including duplicate
+      
+      // Also check if no user was created but no error (silent failure)
+      const silentFailure = !data?.user && !error;
+      
+      if (isDuplicateUser || silentFailure) {
+        console.log('Duplicate user detected or silent failure, attempting to fix orphaned user...', {
+          isDuplicateUser,
+          silentFailure,
+          email
+        });
+        
         // User already exists - this could be an orphaned user (user exists but profile was deleted)
         // Try to fix it using the Edge Function
         try {
+          console.log('Calling fix-orphaned-user Edge Function...');
           const { data: fixData, error: fixError } = await supabase.functions.invoke('fix-orphaned-user', {
             body: { email }
           });
+          
+          console.log('fix-orphaned-user response:', { fixData, fixError });
           
           if (!fixError && fixData?.success) {
             if (fixData.userDeleted) {
@@ -281,8 +338,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 },
               });
               
+              console.log('Retry signup result:', { retryData, retryError });
+              
               if (retryData?.user && !retryError) {
                 return { data: retryData, error: undefined };
+              } else {
+                return {
+                  data: null,
+                  error: {
+                    message: retryError?.message || "Account cleaned up but signup failed. Please try again.",
+                    isDuplicate: false
+                  }
+                };
               }
             } else if (fixData.profileRecreated) {
               // Profile was recreated - user should sign in
@@ -304,6 +371,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 }
               };
             }
+          } else {
+            console.error('fix-orphaned-user failed:', fixError);
           }
         } catch (fixErr) {
           console.error('Error fixing orphaned user:', fixErr);
