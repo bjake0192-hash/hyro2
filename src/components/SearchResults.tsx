@@ -97,7 +97,23 @@ export default function SearchResults() {
       let queryBuilder = supabase
         .from('listings')
         .select(`
-          *,
+          id,
+          owner_id,
+          title,
+          description,
+          category,
+          daily_rate,
+          location,
+          latitude,
+          longitude,
+          images,
+          specifications,
+          delivery_area,
+          tags,
+          country_code,
+          status,
+          is_deleted,
+          created_at,
           average_item_rating,
           total_item_ratings,
           owner:profiles!listings_owner_id_fkey(

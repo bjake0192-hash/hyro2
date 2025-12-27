@@ -14,6 +14,12 @@ export default function MyListings() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const formatCommissionPct = (rate?: number | null) => {
+    const pct = (rate ?? 0.10) * 100;
+    const formatted = pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(2);
+    return formatted.replace(/\.?0+$/, '');
+  };
+
   // Check if user is a vendor account (not corporate/pro/master)
   const isVendorAccount = profile && 
     profile.account_type === 'vendor' && 
@@ -232,6 +238,12 @@ export default function MyListings() {
                     >
                       {listing.status}
                     </div>
+                    <div
+                      className="absolute bottom-3 right-3 bg-white/95 border border-slate-200 text-slate-900 text-xs font-semibold px-2.5 py-1 rounded-lg shadow-sm"
+                      title={`${formatCommissionPct(listing.commission_rate)}% commission`}
+                    >
+                      {formatCommissionPct(listing.commission_rate)}%
+                    </div>
                   </div>
 
                   <div className="p-4">
@@ -314,6 +326,12 @@ export default function MyListings() {
                           />
                           <div className="absolute top-3 left-3 px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-700">
                             Deleted
+                          </div>
+                          <div
+                            className="absolute bottom-3 right-3 bg-white/95 border border-slate-200 text-slate-900 text-xs font-semibold px-2.5 py-1 rounded-lg shadow-sm"
+                            title={`${formatCommissionPct(listing.commission_rate)}% commission`}
+                          >
+                            {formatCommissionPct(listing.commission_rate)}%
                           </div>
                         </div>
 

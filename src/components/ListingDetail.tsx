@@ -56,7 +56,20 @@ export default function ListingDetail() {
       let query = supabase
         .from('listings')
         .select(`
-          *,
+          id,
+          owner_id,
+          title,
+          description,
+          category,
+          daily_rate,
+          location,
+          latitude,
+          longitude,
+          images,
+          specifications,
+          minimum_lead_time_days,
+          status,
+          is_deleted,
           owner:profiles!listings_owner_id_fkey(
             id,
             full_name,

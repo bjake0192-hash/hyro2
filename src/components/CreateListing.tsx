@@ -8,6 +8,8 @@ import Lightbox from './Lightbox';
 import { X, Sparkles, Tag, Upload, Search, CheckCircle, AlertCircle, MapPin, ChevronLeft, ChevronRight } from 'lucide-react';
 import BrandedLoader from './BrandedLoader';
 
+const DEFAULT_COMMISSION_RATE = 0.10;
+
 type CreateListingProps = {
   onNavigate: (page: string) => void;
   editingId?: string;
@@ -20,6 +22,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(!!editingId);
   const [error, setError] = useState('');
+  const [commissionRate, setCommissionRate] = useState<number>(DEFAULT_COMMISSION_RATE);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -61,7 +64,6 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   const [isMobile, setIsMobile] = useState(false);
   const [similarListings, setSimilarListings] = useState<any[]>([]);
   const [loadingSimilarListings, setLoadingSimilarListings] = useState(false);
-  const COMMISSION_RATE = 0.10;
 
   // Check if user is a vendor account (not corporate/pro/master)
   const isVendorAccount = profile && 
@@ -408,6 +410,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       if (error) throw error;
 
       if (data) {
+        setCommissionRate(data.commission_rate ?? DEFAULT_COMMISSION_RATE);
         setFormData({
           title: data.title,
           description: data.description,
@@ -546,7 +549,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
         required_certification_id: formData.specialCircumstancesType === 'certification' ? selectedCertificationId : null,
         allow_same_day_booking: formData.allowSameDayBooking,
         minimum_lead_time_days: formData.allowSameDayBooking ? 0 : formData.minimumLeadTimeDays,
-        commission_rate: COMMISSION_RATE,
+        commission_rate: commissionRate,
         tags: formData.tags,
         specifications_text: formData.tags.join(' '),
         registration_number: formData.registrationNumber || null,
@@ -656,7 +659,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       // Use coordinates from autocomplete (no fallback geocoding)
       const finalCoords = locationCoords;
 
-      const listingData = {
+      const listingDataBase = {
         owner_id: user!.id,
         title: formData.title,
         description: formData.description,
@@ -674,7 +677,6 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
         required_certification_id: formData.specialCircumstancesType === 'certification' ? selectedCertificationId : null,
         allow_same_day_booking: formData.allowSameDayBooking,
         minimum_lead_time_days: formData.allowSameDayBooking ? 0 : formData.minimumLeadTimeDays,
-        commission_rate: COMMISSION_RATE,
         tags: formData.tags,
         specifications_text: formData.tags.join(' '),
         registration_number: formData.registrationNumber || null,
@@ -687,11 +689,11 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       if (editingId) {
         const result = await supabase
           .from('listings')
-          .update(listingData)
+          .update(listingDataBase)
           .eq('id', editingId);
         error = result.error;
       } else {
-        const result = await supabase.from('listings').insert(listingData);
+        const result = await supabase.from('listings').insert({ ...listingDataBase, commission_rate: commissionRate });
         error = result.error;
       }
 
@@ -2482,19 +2484,32 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
 
           {formData.dailyRate && parseFloat(formData.dailyRate) > 0 && (
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <h4 className="text-sm font-semibold text-slate-900 mb-2">Commission Breakdown</h4>
+              <p className="text-sm text-slate-700 mb-3">
+                This listing will be subject to{' '}
+                <span className="font-semibold text-slate-900">
+                  {(() => {
+                    const pct = (commissionRate * 100);
+                    const formatted = pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(2);
+                    return formatted.replace(/\.?0+$/, '');
+                  })()}%
+                </span>{' '}
+                commission, please see a breakdown below;
+              </p>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-slate-600">Daily Rate:</span>
-                  <span className="font-semibold text-slate-900">£{parseFloat(formData.dailyRate).toFixed(2)}</span>
+                  <span className="text-slate-600">Your Charge:</span>
+                  <span className="font-semibold text-slate-900">
+                    £{parseFloat(formData.dailyRate).toFixed(2)}{' '}
+                    <span className="text-xs text-slate-500 font-normal">(Per Day Excl. VAT)</span>
+                  </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-600">Our Commission (10%):</span>
-                  <span className="font-semibold text-red-600">-£{(parseFloat(formData.dailyRate) * COMMISSION_RATE).toFixed(2)}</span>
+                  <span className="text-slate-600">Our Commission:</span>
+                  <span className="font-semibold text-red-600">£{(parseFloat(formData.dailyRate) * commissionRate).toFixed(2)}</span>
                 </div>
                 <div className="border-t border-blue-300 pt-2 flex justify-between">
-                  <span className="text-slate-900 font-semibold">You will receive per hire:</span>
-                  <span className="font-bold text-green-600 text-lg">£{(parseFloat(formData.dailyRate) * (1 - COMMISSION_RATE)).toFixed(2)}</span>
+                  <span className="text-slate-900 font-semibold">Total Payable to You:</span>
+                  <span className="font-bold text-green-600 text-lg">£{(parseFloat(formData.dailyRate) * (1 - commissionRate)).toFixed(2)}</span>
                 </div>
               </div>
             </div>
