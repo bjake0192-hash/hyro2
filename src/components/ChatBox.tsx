@@ -361,6 +361,8 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
         if (error) {
           // If function doesn't exist yet, fall back to trying direct query
           console.warn('get_user_last_login function error:', error);
+          
+          // Try direct query to user_activity_logs as fallback
           const { data: activityData, error: activityError } = await supabase
             .from('user_activity_logs')
             .select('created_at')
@@ -368,14 +370,18 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
             .eq('activity_type', 'login')
             .order('created_at', { ascending: false })
             .limit(1)
-            .single();
+            .maybeSingle();
 
-          if (activityError || !activityData?.created_at) {
-            setLastSeenStatus('Never seen');
+          if (activityError) {
+            console.warn('user_activity_logs query error:', activityError);
+          }
+
+          if (activityData?.created_at) {
+            setLastSeenStatus(formatLastSeen(activityData.created_at));
             return;
           }
 
-          setLastSeenStatus(formatLastSeen(activityData.created_at));
+          setLastSeenStatus('Never seen');
           return;
         }
 
