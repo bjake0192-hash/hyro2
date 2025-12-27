@@ -1322,32 +1322,48 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
     }
   };
 
-  const handleDeleteUser = async (userId: string) => {
-    if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) return;
+  const handleDeleteUser = async (userId: string, userEmail?: string) => {
+    // Double confirmation for destructive action
+    const confirmMessage = `Are you absolutely sure you want to COMPLETELY DELETE this user account?\n\nThis will permanently delete:\n- User profile\n- All bookings (as renter and owner)\n- All listings\n- All messages\n- All reviews\n- All related data\n- Auth account\n\nThis action CANNOT be undone!\n\nType "DELETE" to confirm:`;
+    
+    const userConfirmation = prompt(confirmMessage);
+    if (userConfirmation !== 'DELETE') {
+      return;
+    }
+
+    // Final confirmation
+    if (!confirm(`Final confirmation: Delete user ${userEmail || userId}?\n\nThis is your last chance to cancel.`)) {
+      return;
+    }
 
     try {
-      // Note: supabase.auth.admin.deleteUser requires service role key
-      // This will only work from an Edge Function with service role
-      // For now, we'll mark the profile as deleted and show a message
+      setLoading(true);
       
-      // First, try to delete the profile (soft delete)
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update({ is_deleted: true, deleted_at: new Date().toISOString() })
-        .eq('id', userId);
+      // Call the Edge Function to completely delete the user
+      const { data, error } = await supabase.functions.invoke('delete-user-completely', {
+        body: { 
+          userId: userId,
+          email: userEmail 
+        }
+      });
 
-      if (profileError) {
-        console.error('Profile deletion error:', profileError);
-        throw new Error('Failed to delete user profile. This operation requires admin privileges via Edge Function.');
+      if (error) {
+        console.error('Delete user error:', error);
+        throw new Error(error.message || 'Failed to delete user account');
       }
 
-      // Note: The auth user will still exist but the profile is marked as deleted
-      // To fully delete the auth user, you need to call an Edge Function with service role
-      alert('User profile marked as deleted. To fully delete the auth account, use an Edge Function with service role key.');
-      fetchUsers();
+      if (data?.success) {
+        alert(`User account ${userEmail || userId} has been completely deleted.`);
+        // Refresh the users list
+        fetchUsers();
+      } else {
+        throw new Error(data?.error || 'Failed to delete user account');
+      }
     } catch (error: any) {
       console.error('Error deleting user:', error);
-      alert(`Failed to delete user: ${error?.message || 'Unknown error'}\n\nNote: Full user deletion requires an Edge Function with service role access.`);
+      alert(`Failed to delete user: ${error?.message || 'Unknown error'}\n\nPlease check the console for details.`);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -1569,8 +1585,10 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                         </button>
                         {!user.is_master_admin && (
                           <button
-                            onClick={() => handleDeleteUser(user.id)}
-                            className="px-3 sm:px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
+                            onClick={() => handleDeleteUser(user.id, user.email)}
+                            className="px-3 sm:px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            disabled={loading}
+                            title="Completely delete user account and all related data"
                           >
                             <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />
                             <span className="hidden sm:inline">Delete</span>
