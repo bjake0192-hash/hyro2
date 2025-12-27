@@ -1,145 +1,188 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import Stripe from 'npm:stripe@14.21.0'
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "@supabase/supabase-js";
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-Info, Apikey',
+// Load from environment with fallback for production
+// If Bolt doesn't support env vars, these fallbacks will be used
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "https://vcxcrconlsrlfmwhrrqf.supabase.co";
+const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZjeGNyY29ubHNybGZtd2hycnFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk2NjA4NjEsImV4cCI6MjA3NTIzNjg2MX0.u6kS-hXU8OYH_CU1aVO4jQGG7GQKkM023DYCpBtbrgI";
+
+// Debug: Log what we're getting from environment
+if (import.meta.env.DEV) {
+  console.log("🔍 Environment check:", {
+    VITE_SUPABASE_URL: supabaseUrl ? `✓ Set (${supabaseUrl.substring(0, 30)}...)` : "✗ Missing",
+    VITE_SUPABASE_ANON_KEY: import.meta.env.VITE_SUPABASE_ANON_KEY ? "✓ Set" : "✗ Missing",
+    VITE_SUPABASE_KEY: import.meta.env.VITE_SUPABASE_KEY ? "✓ Set" : "✗ Missing",
+    allEnvKeys: Object.keys(import.meta.env).filter(k => k.startsWith('VITE_'))
+  });
 }
 
-Deno.serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, {
-      status: 200,
-      headers: corsHeaders,
-    })
-  }
+// Create Supabase client - use placeholders in dev if missing to allow app to load
+let supabaseClient;
+let isPlaceholderClient = false;
 
-  try {
-    // Initialize Stripe
-    const stripeKey = Deno.env.get('STRIPE_SECRET_KEY')
-    if (!stripeKey) {
-      throw new Error('STRIPE_SECRET_KEY not configured')
-    }
+// Check if we're using the hardcoded fallback values (production)
+const isUsingFallback = supabaseUrl === "https://vcxcrconlsrlfmwhrrqf.supabase.co" && 
+                        supabaseKey === "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZjeGNyY29ubHNybGZtd2hycnFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk2NjA4NjEsImV4cCI6MjA3NTIzNjg2MX0.u6kS-hXU8OYH_CU1aVO4jQGG7GQKkM023DYCpBtbrgI";
 
-    const stripe = new Stripe(stripeKey, {
-      apiVersion: '2023-10-16',
-    })
-
-    // Initialize Supabase
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    const supabase = createClient(supabaseUrl, supabaseKey)
-
-    // Parse request body
-    const body = await req.json()
-    const { bookingId, amount, listingId, ownerId } = body
-
-    if (amount === undefined || amount === null) {
-      return new Response(
-        JSON.stringify({ error: 'Missing required field: amount' }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
-      )
-    }
-
-    const amountNumber = typeof amount === 'string' ? parseFloat(amount) : Number(amount)
+if (!supabaseUrl || !supabaseKey || (!isUsingFallback && (supabaseUrl === "https://placeholder.supabase.co" || supabaseKey === "placeholder-key"))) {
+  const errorMsg = `
+    ⚠️ Missing Supabase environment variables!
     
-    if (isNaN(amountNumber) || amountNumber <= 0) {
-      return new Response(
-        JSON.stringify({ error: `Invalid amount: ${amount}. Must be a positive number.` }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
-      )
-    }
-
-    // Get listing and owner info to calculate commission
-    let vendorAccountId: string | null = null
-    let commissionAmount = 0
-
-    if (listingId && ownerId) {
-      // Get listing to find commission rate
-      const { data: listing } = await supabase
-        .from('listings')
-        .select('commission_rate, owner_id')
-        .eq('id', listingId)
-        .single()
-
-      // Get vendor's Stripe Connect account
-      const { data: vendorProfile } = await supabase
-        .from('profiles')
-        .select('stripe_connect_account_id, stripe_connect_account_status, stripe_connect_charges_enabled')
-        .eq('id', ownerId)
-        .single()
-
-      if (vendorProfile?.stripe_connect_account_id && 
-          vendorProfile.stripe_connect_account_status === 'active' &&
-          vendorProfile.stripe_connect_charges_enabled) {
-        vendorAccountId = vendorProfile.stripe_connect_account_id
-        
-        // Calculate commission (platform fee)
-        const commissionRate = listing?.commission_rate || 0.10 // Default 10%
-        commissionAmount = Math.round(amountNumber * commissionRate)
-      }
-    }
-
-    const amountInPence = Math.round(amountNumber)
-    const commissionInPence = commissionAmount
-
-    // Create payment intent
-    const paymentIntentParams: Stripe.PaymentIntentCreateParams = {
-      amount: amountInPence,
-      currency: 'gbp',
-      metadata: {
-        bookingId: bookingId || 'pending',
-        listingId: listingId || '',
-        ownerId: ownerId || '',
-      },
-      automatic_payment_methods: {
-        enabled: true,
+    Please ensure your .env file contains:
+    VITE_SUPABASE_URL=https://your-project.supabase.co
+    VITE_SUPABASE_ANON_KEY=your-anon-key
+    
+    Then restart your dev server with: npm run dev
+  `;
+  console.error(errorMsg);
+  
+  // Always create a placeholder client to allow app to load
+  // This prevents the app from crashing - API calls will fail but UI will render
+  supabaseClient = createClient(
+    supabaseUrl || "https://placeholder.supabase.co",
+    supabaseKey || "placeholder-key",
+    {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
       },
     }
-
-    // If vendor has Connect account, use Connect for split payment
-    if (vendorAccountId && commissionInPence > 0) {
-      paymentIntentParams.application_fee_amount = commissionInPence
-      paymentIntentParams.on_behalf_of = vendorAccountId
-      paymentIntentParams.transfer_data = {
-        destination: vendorAccountId,
-      }
-    }
-
-    const paymentIntent = await stripe.paymentIntents.create(paymentIntentParams)
-
-    return new Response(
-      JSON.stringify({ 
-        clientSecret: paymentIntent.client_secret,
-        mode: paymentIntent.livemode ? 'live' : 'test',
-        accountId: vendorAccountId || null,
-        commissionAmount: commissionInPence,
-        usingConnect: !!vendorAccountId,
-      }),
-      {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      }
-    )
-  } catch (error: any) {
-    console.error('Payment intent creation error:', error)
-    return new Response(
-      JSON.stringify({ 
-        error: error.message || 'Failed to create payment intent',
-        type: error.type || 'unknown',
-      }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      }
-    )
+  );
+  isPlaceholderClient = true;
+  console.warn("⚠️ Using placeholder Supabase client. Environment variables not loaded!");
+  console.warn("⚠️ Please ensure your .env file is in the project root and restart your dev server with: npm run dev");
+} else {
+  // Create the real client
+  supabaseClient = createClient(supabaseUrl, supabaseKey, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+    },
+  });
+  if (import.meta.env.DEV) {
+    console.log("✅ Supabase client initialized successfully!");
+    console.log("📍 URL:", supabaseUrl);
   }
-})
+  if (isUsingFallback && !import.meta.env.DEV) {
+    console.log("✅ Using production Supabase configuration");
+  }
+}
 
+// Export the client
+export const supabase = supabaseClient;
+
+// Export a helper to check if we're using a placeholder client
+export const isSupabaseConfigured = () => !isPlaceholderClient;
+
+// ----------------------------
+// TYPES
+// ----------------------------
+
+export type Profile = {
+  id: string;
+  email: string;
+  full_name: string;
+  company_name?: string;
+  phone?: string;
+  location?: string;
+  is_business: boolean;
+  business_name?: string;
+  address_line1?: string;
+  address_line2?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+  country?: string;
+  tax_id?: string;
+  bank_account_holder?: string;
+  bank_account_number?: string;
+  bank_routing_number?: string;
+  bank_name?: string;
+  is_admin?: boolean;
+  is_corporate_account?: boolean;
+  is_master_admin?: boolean;
+  account_type?: "master" | "corporate" | "child" | "vendor" | "client";
+  parent_account_id?: string;
+  logo_url?: string;
+  business_description?: string;
+  address?: string;
+  contact_name?: string;
+  // Stripe Connect fields
+  stripe_connect_account_id?: string | null;
+  stripe_connect_account_status?: string | null;
+  stripe_connect_onboarding_complete?: boolean;
+  stripe_connect_payouts_enabled?: boolean;
+  stripe_connect_charges_enabled?: boolean;
+  // VAT Registration fields
+  is_vat_registered?: boolean;
+  vat_registration_number?: string;
+  company_number?: string;
+  business_address?: string;
+  business_address_lat?: number;
+  business_address_lng?: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Listing = {
+  id: string;
+  owner_id: string;
+  title: string;
+  description: string;
+  category: string;
+  daily_rate: number;
+  commission_rate?: number;
+  location: string;
+  latitude?: number;
+  longitude?: number;
+  images: string[];
+  specifications?: {
+    dvla?: {
+      make?: string;
+      model?: string;
+      colour?: string;
+      fuelType?: string;
+      yearOfManufacture?: number;
+      engineCapacity?: number;
+      co2Emissions?: number;
+      vehicleType?: string;
+      [key: string]: any;
+    };
+    [key: string]: any;
+  };
+  status: "active" | "inactive" | "maintenance";
+  delivery_area?: string;
+  tags?: string[];
+  specifications_text?: string;
+  ai_enriched?: boolean;
+  allow_same_day_booking?: boolean;
+  minimum_lead_time_days?: number;
+  is_deleted?: boolean;
+  deleted_at?: string;
+  registration_number?: string;
+  distance?: number;
+  created_at: string;
+  updated_at: string;
+  owner?: {
+    id?: string;
+    account_type?: 'vendor' | 'corporate' | 'client' | 'child' | 'master';
+    is_vat_registered?: boolean;
+    is_corporate_account?: boolean;
+    [key: string]: any;
+  };
+};
+
+export type Booking = {
+  id: string;
+  listing_id: string;
+  renter_id: string;
+  owner_id: string;
+  start_date: string;
+  end_date: string;
+  total_amount: number;
+  status: "pending" | "confirmed" | "active" | "completed" | "cancelled";
+  assigned_to?: string;
+  created_at: string;
+  updated_at: string;
+};
