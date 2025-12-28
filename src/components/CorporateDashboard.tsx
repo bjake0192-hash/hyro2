@@ -942,28 +942,44 @@ export default function CorporateDashboard(): JSX.Element {
           // Refresh team data
           if (user?.id) {
             console.log("Fetching child accounts for parent:", user.id);
+            
+            // Try RPC first
             const { data: updatedTeam, error: rpcError } = await supabase
               .rpc("get_child_accounts_with_email_status", { parent_id: user.id });
             
             if (rpcError) {
               console.error("Error refreshing team via RPC:", rpcError);
               console.log("Falling back to regular query...");
-              // Fallback to regular query
-              const { data: fallbackData, error: fallbackError } = await supabase
-                .from("profiles")
-                .select("id, full_name, email, logo_url, is_admin")
-                .eq("parent_account_id", user.id)
-                .limit(200);
-              
-              if (fallbackError) {
-                console.error("Fallback query error:", fallbackError);
-              } else {
-                console.log("Fallback query returned", fallbackData?.length || 0, "child accounts");
-                setTeam(fallbackData || []);
+            }
+            
+            // Always also try fallback query to ensure we get the latest data
+            const { data: fallbackData, error: fallbackError } = await supabase
+              .from("profiles")
+              .select("id, full_name, email, logo_url, is_admin")
+              .eq("parent_account_id", user.id)
+              .limit(200);
+            
+            if (fallbackError) {
+              console.error("Fallback query error:", fallbackError);
+            } else {
+              console.log("Fallback query returned", fallbackData?.length || 0, "child accounts");
+            }
+            
+            // Use fallback data if RPC failed, otherwise prefer RPC (has email status)
+            if (rpcError || !updatedTeam) {
+              if (fallbackData) {
+                console.log("Using fallback query results");
+                setTeam(fallbackData);
               }
             } else {
               console.log("RPC query returned", updatedTeam?.length || 0, "child accounts");
-              setTeam(updatedTeam || []);
+              // If RPC returned fewer accounts than fallback, use fallback (RPC might be stale)
+              if (fallbackData && fallbackData.length > updatedTeam.length) {
+                console.log("Fallback has more accounts, using fallback instead");
+                setTeam(fallbackData);
+              } else {
+                setTeam(updatedTeam);
+              }
             }
           } else {
             console.error("No user ID available for team update");
