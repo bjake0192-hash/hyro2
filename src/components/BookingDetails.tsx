@@ -54,9 +54,10 @@ type BookingDetailsProps = {
   onRequestCancel?: () => void; // Callback for cancel button click
   showCancelButton?: boolean; // Whether to show cancel button in header
   triggerCancel?: number; // Increment this to trigger cancel modal from parent
+  triggerComplete?: number; // Increment this to trigger complete action from parent
 };
 
-export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAssignedChat, onRefresh, noWrapper = false, onRequestCancel, showCancelButton, triggerCancel }: BookingDetailsProps) {
+export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAssignedChat, onRefresh, noWrapper = false, onRequestCancel, showCancelButton, triggerCancel, triggerComplete }: BookingDetailsProps) {
   const { user, profile } = useAuth();
   
   // Early return if booking is not provided
@@ -95,6 +96,14 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
       setShowCancelModal(true);
     }
   }, [triggerCancel]);
+
+  // Watch for complete trigger from parent (when header button is clicked)
+  useEffect(() => {
+    if (triggerComplete && triggerComplete > 0 && canMarkComplete) {
+      handleMarkComplete();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [triggerComplete]);
 
   // Fetch full booking details on mount to ensure customer fields are loaded (especially for manual bookings)
   useEffect(() => {
@@ -721,68 +730,6 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
         </div>
       )}
 
-      {/* Header buttons for noWrapper mode */}
-      {noWrapper && (
-        <div className="px-4 sm:px-6 py-3 border-b border-slate-200 bg-gradient-to-r from-blue-500 to-cyan-500 flex items-center justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <h3 className="text-base sm:text-lg font-semibold text-white truncate">Booking Details</h3>
-            <p className="text-xs sm:text-sm text-blue-100">#{localBooking.id.slice(0, 8)}</p>
-          </div>
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-            {/* Chat and Cancel buttons on the left */}
-            {showChatButton && (
-              <button
-                onClick={handleChatClick}
-                className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-white text-blue-600 rounded-lg text-xs sm:text-sm font-medium hover:bg-blue-50 transition-colors"
-              >
-                <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span className="hidden md:inline">{isChildAccount ? 'Chat with Client' : 'Chat'}</span>
-                <span className="md:hidden">Chat</span>
-              </button>
-            )}
-            {showCancelBtn && (
-              <button
-                onClick={handleCancelClick}
-                className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-red-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-red-600 transition-colors"
-              >
-                <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span className="hidden md:inline">Cancel</span>
-                <span className="md:hidden">Cancel</span>
-              </button>
-            )}
-            {/* Complete button next to Cancel */}
-            {canMarkComplete && (
-              <button
-                onClick={handleMarkComplete}
-                disabled={completing}
-                className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-green-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {completing ? (
-                  <>
-                    <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span className="hidden md:inline">Completing...</span>
-                    <span className="md:hidden">...</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    <span className="hidden md:inline">Mark Complete</span>
-                    <span className="md:hidden">Complete</span>
-                  </>
-                )}
-              </button>
-            )}
-            {/* Close button */}
-            <button
-              onClick={onClose}
-              className="p-1.5 sm:p-2 hover:bg-white/20 rounded-lg transition-colors flex-shrink-0 text-white"
-              aria-label="Close"
-            >
-              <X className="w-4 h-4 sm:w-5 sm:h-5" />
-            </button>
-          </div>
-        </div>
-      )}
 
       <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
           {/* Show assigned user info at the top if booking is assigned */}
