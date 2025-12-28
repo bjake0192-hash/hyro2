@@ -13,6 +13,7 @@ export type Member = {
   email: string;
   role?: string;
   logo_url?: string;
+  email_confirmed_at?: string | null; // Timestamp when email was confirmed, null if not confirmed
 };
 
 export type Job = {
@@ -134,7 +135,14 @@ export default function TeamManagementLightbox({ team, jobs = {}, bookings = {},
                       <div className="text-xs text-slate-500">{m.email}</div>
                     </div>
                   </div>
-                  <div className="text-sm text-slate-600">{m.role || "Member"}</div>
+                  <div className="flex items-center gap-2">
+                    {!m.email_confirmed_at && (
+                      <span className="text-xs px-2 py-1 rounded-full bg-yellow-100 text-yellow-700 font-medium">
+                        Pending Email Confirmation
+                      </span>
+                    )}
+                    <div className="text-sm text-slate-600">{m.role || "Member"}</div>
+                  </div>
                 </div>
               ))
           )}
