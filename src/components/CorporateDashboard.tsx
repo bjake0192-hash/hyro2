@@ -74,7 +74,7 @@ export default function CorporateDashboard(): JSX.Element {
 
         const [lRes, pRes] = await Promise.all([
           supabase.from("listings").select("*").eq("owner_id", userId).eq("is_deleted", false).limit(200),
-          supabase.from("profiles").select("id, full_name, email, logo_url, is_admin").eq("parent_account_id", userId).limit(200),
+          supabase.rpc("get_child_accounts_with_email_status", { parent_id: userId }),
         ]);
 
         if (!mounted) return;
@@ -920,10 +920,7 @@ export default function CorporateDashboard(): JSX.Element {
           // Refresh team data
           if (user?.id) {
             const { data: updatedTeam } = await supabase
-              .from("profiles")
-              .select("id, full_name, email, logo_url, is_admin")
-              .eq("parent_account_id", user.id)
-              .limit(200);
+              .rpc("get_child_accounts_with_email_status", { parent_id: user.id });
             
             if (updatedTeam) {
               setTeam(updatedTeam);
