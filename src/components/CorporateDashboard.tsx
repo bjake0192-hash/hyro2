@@ -643,7 +643,14 @@ export default function CorporateDashboard(): JSX.Element {
       </Lightbox>
 
       <Lightbox open={lightbox === "monthly"} onClose={closeLightbox} title="Monthly Bookings">
-        <MonthlyBookings bookings={monthlyBookings} />
+        <MonthlyBookings 
+          bookings={monthlyBookings}
+          onViewBooking={(booking) => {
+            setBookingDetailsBooking(booking);
+            setShowBookingDetails(true);
+            setLightbox(null);
+          }}
+        />
       </Lightbox>
 
       <Lightbox open={lightbox === "files"} onClose={closeLightbox} title="My Files">
