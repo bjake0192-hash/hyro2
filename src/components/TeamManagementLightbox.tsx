@@ -657,40 +657,25 @@ function CreateChildAccountForm({ onCancel, onSuccess }: CreateChildAccountFormP
       console.log('Updating profile ID:', authData.user.id);
       console.log('Setting parent_account_id to:', user.id);
       
-      // First check current state of the profile
-      const { data: beforeUpdate } = await supabase
-        .from('profiles')
-        .select('id, parent_account_id, account_type, full_name')
-        .eq('id', authData.user.id)
-        .single();
-      
-      console.log('Profile before update:', beforeUpdate);
-      
-      // Update the profile to link it to the corporate account
-      const { data: updateData, error: updateError, count } = await supabase
-        .from('profiles')
-        .update({
-          parent_account_id: user.id,
-          account_type: 'child',
-          full_name: fullName.trim(),
-        })
-        .eq('id', authData.user.id)
-        .select();
+      // Use Edge Function to bypass RLS policies
+      const { data: linkResult, error: linkError } = await supabase.functions.invoke('link-child-account', {
+        body: {
+          childUserId: authData.user.id,
+          fullName: fullName.trim(),
+        }
+      });
 
-      console.log('Update result:', { updateData, updateError, count });
+      if (linkError) {
+        console.error('Error linking child account via Edge Function:', linkError);
+        throw new Error(`Failed to link account: ${linkError.message}`);
+      }
 
-      if (updateError) {
-        console.error('Error linking child account:', updateError);
-        throw new Error(`Failed to link account: ${updateError.message}`);
+      if (!linkResult?.success) {
+        console.error('Link failed:', linkResult);
+        throw new Error(linkResult?.error || 'Failed to link account');
       }
       
-      // Check if any rows were actually updated
-      if (!updateData || updateData.length === 0) {
-        console.error('Update returned no rows - RLS policy may have blocked the update');
-        throw new Error('Failed to link account: Update was blocked. Please check RLS policies.');
-      }
-      
-      console.log('Update successful, updated profile:', updateData[0]);
+      console.log('Update successful, updated profile:', linkResult.profile);
 
       console.log('Profile update completed, waiting for database to sync...');
       
