@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 
 type LocationAutocompleteProps = {
   value: string;
-  onChange: (address: string, lat?: number, lng?: number, city?: string) => void;
+  onChange: (address: string, lat?: number, lng?: number, city?: string, postalCode?: string) => void;
   placeholder?: string;
   className?: string;
   required?: boolean;
@@ -200,8 +200,9 @@ export default function LocationAutocomplete({
         const lat = place.geometry.location.lat();
         const lng = place.geometry.location.lng();
 
-        // Extract city/town from address components
+        // Extract city/town and postal code from address components
         let cityName = '';
+        let postalCode = '';
         if (place.address_components) {
           // Look for locality (city), administrative_area_level_2 (county), or postal_town
           const cityComponent = place.address_components.find(
@@ -213,11 +214,19 @@ export default function LocationAutocomplete({
           if (cityComponent) {
             cityName = cityComponent.long_name;
           }
+          
+          // Extract postal code
+          const postalCodeComponent = place.address_components.find(
+            (component: any) => component.types.includes('postal_code')
+          );
+          if (postalCodeComponent) {
+            postalCode = postalCodeComponent.long_name;
+          }
         }
 
         setIsValidSelection(true);
-        // Pass city name as fourth parameter if available
-        onChange(address, lat, lng, cityName);
+        // Pass city name as fourth parameter and postal code as fifth parameter if available
+        onChange(address, lat, lng, cityName, postalCode);
       } else {
         // If place doesn't have geometry, it's not a valid selection
         setIsValidSelection(false);
