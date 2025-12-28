@@ -87,6 +87,7 @@ export default function CorporateDashboard(): JSX.Element {
         let childAccounts = [];
         if (pRes.error) {
           console.error("Error fetching child accounts via RPC:", pRes.error);
+          console.log("Falling back to regular query...");
           // Fallback to regular query if RPC function doesn't exist
           const { data: fallbackData, error: fallbackError } = await supabase
             .from("profiles")
@@ -98,10 +99,14 @@ export default function CorporateDashboard(): JSX.Element {
             console.error("Error fetching profiles (fallback):", fallbackError);
           } else {
             childAccounts = fallbackData || [];
+            console.log("Fallback query returned", childAccounts.length, "child accounts");
           }
         } else {
           childAccounts = pRes.data || [];
+          console.log("RPC query returned", childAccounts.length, "child accounts");
         }
+        
+        console.log("Child accounts to set:", childAccounts);
 
         const myListings = lRes.data || [];
 
@@ -933,13 +938,16 @@ export default function CorporateDashboard(): JSX.Element {
           setShowBookingDetails(true);
         }}
         onTeamUpdate={async () => {
+          console.log("onTeamUpdate called, refreshing team list...");
           // Refresh team data
           if (user?.id) {
+            console.log("Fetching child accounts for parent:", user.id);
             const { data: updatedTeam, error: rpcError } = await supabase
               .rpc("get_child_accounts_with_email_status", { parent_id: user.id });
             
             if (rpcError) {
               console.error("Error refreshing team via RPC:", rpcError);
+              console.log("Falling back to regular query...");
               // Fallback to regular query
               const { data: fallbackData, error: fallbackError } = await supabase
                 .from("profiles")
@@ -947,12 +955,18 @@ export default function CorporateDashboard(): JSX.Element {
                 .eq("parent_account_id", user.id)
                 .limit(200);
               
-              if (!fallbackError && fallbackData) {
-                setTeam(fallbackData);
+              if (fallbackError) {
+                console.error("Fallback query error:", fallbackError);
+              } else {
+                console.log("Fallback query returned", fallbackData?.length || 0, "child accounts");
+                setTeam(fallbackData || []);
               }
-            } else if (updatedTeam) {
-              setTeam(updatedTeam);
+            } else {
+              console.log("RPC query returned", updatedTeam?.length || 0, "child accounts");
+              setTeam(updatedTeam || []);
             }
+          } else {
+            console.error("No user ID available for team update");
           }
         }}
       />
