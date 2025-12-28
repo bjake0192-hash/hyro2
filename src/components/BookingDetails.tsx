@@ -259,7 +259,10 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
   // Exclude maintenance bookings - they don't use AAR
   // Allow both vendors and child accounts (assigned users) to mark as complete
   const canMarkComplete = (() => {
-    if (!localBooking?.end_date) return false;
+    if (!localBooking?.end_date) {
+      console.log('canMarkComplete: No end_date');
+      return false;
+    }
     
     // Get today's date components (year, month, day) in local timezone
     const today = new Date();
@@ -270,17 +273,39 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
     // Parse end_date string properly to avoid timezone issues
     // If it's a date string like "2024-01-15", parse it as local date
     let endDate: Date;
-    if (typeof localBooking.end_date === 'string' && localBooking.end_date.includes('T')) {
-      // Has time component, parse normally
-      endDate = new Date(localBooking.end_date);
-    } else {
-      // Date-only string, parse as local date to avoid UTC conversion
-      const dateParts = localBooking.end_date.split('T')[0].split('-');
-      if (dateParts.length === 3) {
-        endDate = new Date(parseInt(dateParts[0]), parseInt(dateParts[1]) - 1, parseInt(dateParts[2]));
+    const endDateStr = String(localBooking.end_date);
+    
+    try {
+      if (endDateStr.includes('T')) {
+        // Has time component, parse normally but adjust to local timezone
+        endDate = new Date(endDateStr);
+        // If parsing resulted in invalid date, try date-only parsing
+        if (isNaN(endDate.getTime())) {
+          const dateOnly = endDateStr.split('T')[0];
+          const parts = dateOnly.split('-');
+          if (parts.length === 3) {
+            endDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+          } else {
+            console.error('canMarkComplete: Invalid date format', endDateStr);
+            return false;
+          }
+        }
       } else {
-        endDate = new Date(localBooking.end_date);
+        // Date-only string, parse as local date to avoid UTC conversion
+        const dateParts = endDateStr.split('-');
+        if (dateParts.length === 3) {
+          endDate = new Date(parseInt(dateParts[0]), parseInt(dateParts[1]) - 1, parseInt(dateParts[2]));
+        } else {
+          endDate = new Date(endDateStr);
+          if (isNaN(endDate.getTime())) {
+            console.error('canMarkComplete: Invalid date format', endDateStr);
+            return false;
+          }
+        }
       }
+    } catch (error) {
+      console.error('canMarkComplete: Error parsing date', error, endDateStr);
+      return false;
     }
     
     const endYear = endDate.getFullYear();
@@ -293,11 +318,43 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
       (todayYear === endYear && todayMonth > endMonth) ||
       (todayYear === endYear && todayMonth === endMonth && todayDay >= endDay);
     
+    // Allow completion if booking is past end date and not already completed/cancelled
+    // Status can be 'confirmed', 'active', or even 'pending' if past end date
+    const isValidStatus = localBooking.status === 'confirmed' || 
+                          localBooking.status === 'active' || 
+                          (isOnOrAfterEndDate && localBooking.status === 'pending');
+    
     const result = (isVendor || isChildAccount) && 
       !isMaintenance &&
-      (localBooking.status === 'confirmed' || localBooking.status === 'active') &&
+      isValidStatus &&
       !isCompleted &&
+      localBooking.status !== 'cancelled' &&
       isOnOrAfterEndDate;
+    
+    // Debug logging
+    console.log('canMarkComplete check:', {
+      isVendor,
+      isChildAccount,
+      isMaintenance,
+      status: localBooking.status,
+      isCompleted,
+      isCancelled: localBooking.status === 'cancelled',
+      isValidStatus,
+      isOnOrAfterEndDate,
+      end_date: localBooking.end_date,
+      endDateStr,
+      today: `${todayYear}-${String(todayMonth + 1).padStart(2, '0')}-${String(todayDay).padStart(2, '0')}`,
+      endDateParsed: `${endYear}-${String(endMonth + 1).padStart(2, '0')}-${String(endDay).padStart(2, '0')}`,
+      result,
+      allConditions: {
+        vendorOrChild: (isVendor || isChildAccount),
+        notMaintenance: !isMaintenance,
+        validStatus: isValidStatus,
+        notCompleted: !isCompleted,
+        notCancelled: localBooking.status !== 'cancelled',
+        onOrAfterEndDate: isOnOrAfterEndDate
+      }
+    });
     
     return result;
   })();
