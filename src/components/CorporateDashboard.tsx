@@ -12,6 +12,7 @@ import {
   X,
   MessageCircle,
   AlertTriangle,
+  CheckCircle,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -52,6 +53,7 @@ export default function CorporateDashboard(): JSX.Element {
   const [chatOpen, setChatOpen] = useState(false);
   const [selectedBookingForChat, setSelectedBookingForChat] = useState<any>(null);
   const [triggerCancel, setTriggerCancel] = useState(0);
+  const [triggerComplete, setTriggerComplete] = useState(0);
 
   // -------------------------------
   // FETCH DATA
@@ -740,35 +742,102 @@ export default function CorporateDashboard(): JSX.Element {
         onClose={() => setShowBookingDetails(false)}
         title="Booking Details"
         headerAction={
-          bookingDetailsBooking && (
-            <div className="flex items-center gap-2">
-              {(user?.id === bookingDetailsBooking.renter_id || user?.id === bookingDetailsBooking.owner_id) && (
-                <button
-                  onClick={() => {
-                    setSelectedBookingForChat(bookingDetailsBooking);
-                    setChatOpen(true);
-                    setShowBookingDetails(false);
-                  }}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  Chat
-                </button>
-              )}
-              {user?.id === bookingDetailsBooking?.owner_id && 
-               (bookingDetailsBooking.status === 'pending' || bookingDetailsBooking.status === 'confirmed') && (
-                <button
-                  onClick={() => {
-                    setTriggerCancel(prev => prev + 1);
-                  }}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-red-500 text-white rounded-lg text-sm font-medium hover:bg-red-600 transition-colors"
-                >
-                  <AlertTriangle className="w-4 h-4" />
-                  Cancel
-                </button>
-              )}
-            </div>
-          )
+          bookingDetailsBooking && (() => {
+            // Check if can mark complete
+            const isVendor = user?.id === bookingDetailsBooking?.owner_id;
+            const isChildAccount = user?.id === bookingDetailsBooking?.assigned_to;
+            const isMaintenance = bookingDetailsBooking?.payment_status === 'service' || 
+                                  bookingDetailsBooking?.is_service || 
+                                  bookingDetailsBooking?.type === 'service';
+            const isCompleted = bookingDetailsBooking?.status === 'completed';
+            
+            // Date check
+            let canMarkComplete = false;
+            if (bookingDetailsBooking?.end_date && (isVendor || isChildAccount) && !isMaintenance && !isCompleted) {
+              const today = new Date();
+              const todayYear = today.getFullYear();
+              const todayMonth = today.getMonth();
+              const todayDay = today.getDate();
+              
+              const endDateStr = String(bookingDetailsBooking.end_date);
+              let endDate: Date;
+              if (endDateStr.includes('T')) {
+                endDate = new Date(endDateStr);
+                if (isNaN(endDate.getTime())) {
+                  const dateOnly = endDateStr.split('T')[0];
+                  const parts = dateOnly.split('-');
+                  if (parts.length === 3) {
+                    endDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+                  }
+                }
+              } else {
+                const dateParts = endDateStr.split('-');
+                if (dateParts.length === 3) {
+                  endDate = new Date(parseInt(dateParts[0]), parseInt(dateParts[1]) - 1, parseInt(dateParts[2]));
+                } else {
+                  endDate = new Date(endDateStr);
+                }
+              }
+              
+              const endYear = endDate.getFullYear();
+              const endMonth = endDate.getMonth();
+              const endDay = endDate.getDate();
+              
+              const isOnOrAfterEndDate = 
+                todayYear > endYear ||
+                (todayYear === endYear && todayMonth > endMonth) ||
+                (todayYear === endYear && todayMonth === endMonth && todayDay >= endDay);
+              
+              const isValidStatus = bookingDetailsBooking.status === 'confirmed' || 
+                                    bookingDetailsBooking.status === 'active' || 
+                                    bookingDetailsBooking.status === 'pending';
+              
+              canMarkComplete = isValidStatus && 
+                                bookingDetailsBooking.status !== 'cancelled' &&
+                                isOnOrAfterEndDate;
+            }
+            
+            return (
+              <div className="flex items-center gap-2">
+                {(user?.id === bookingDetailsBooking.renter_id || user?.id === bookingDetailsBooking.owner_id) && (
+                  <button
+                    onClick={() => {
+                      setSelectedBookingForChat(bookingDetailsBooking);
+                      setChatOpen(true);
+                      setShowBookingDetails(false);
+                    }}
+                    className="flex items-center gap-2 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    Chat
+                  </button>
+                )}
+                {user?.id === bookingDetailsBooking?.owner_id && 
+                 (bookingDetailsBooking.status === 'pending' || bookingDetailsBooking.status === 'confirmed') && (
+                  <button
+                    onClick={() => {
+                      setTriggerCancel(prev => prev + 1);
+                    }}
+                    className="flex items-center gap-2 px-3 py-1.5 bg-red-500 text-white rounded-lg text-sm font-medium hover:bg-red-600 transition-colors"
+                  >
+                    <AlertTriangle className="w-4 h-4" />
+                    Cancel
+                  </button>
+                )}
+                {canMarkComplete && (
+                  <button
+                    onClick={() => {
+                      setTriggerComplete(prev => prev + 1);
+                    }}
+                    className="flex items-center gap-2 px-3 py-1.5 bg-green-500 text-white rounded-lg text-sm font-medium hover:bg-green-600 transition-colors"
+                  >
+                    <CheckCircle className="w-4 h-4" />
+                    Complete
+                  </button>
+                )}
+              </div>
+            );
+          })()
         }
       >
         <BookingDetails
@@ -783,6 +852,7 @@ export default function CorporateDashboard(): JSX.Element {
           showCancelButton={user?.id === bookingDetailsBooking?.owner_id && 
                            (bookingDetailsBooking?.status === 'pending' || bookingDetailsBooking?.status === 'confirmed')}
           triggerCancel={triggerCancel}
+          triggerComplete={triggerComplete}
         />
       </Lightbox>
 
