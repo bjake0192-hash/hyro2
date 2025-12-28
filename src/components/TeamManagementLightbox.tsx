@@ -655,15 +655,14 @@ function CreateChildAccountForm({ onCancel, onSuccess }: CreateChildAccountFormP
 
       console.log('Updating profile to link to corporate account...');
       // Update the profile to link it to the corporate account
-      const { data: updateData, error: updateError } = await supabase
+      const { error: updateError } = await supabase
         .from('profiles')
         .update({
           parent_account_id: user.id,
           account_type: 'child',
           full_name: fullName.trim(),
         })
-        .eq('id', authData.user.id)
-        .select();
+        .eq('id', authData.user.id);
 
       if (updateError) {
         console.error('Error linking child account:', updateError);
@@ -672,10 +671,36 @@ function CreateChildAccountForm({ onCancel, onSuccess }: CreateChildAccountFormP
         throw new Error(`Failed to link account: ${updateError.message}`);
       }
 
-      console.log('Profile updated successfully:', updateData);
+      console.log('Profile update completed, waiting for database to sync...');
       
-      // Wait a bit more to ensure the database has updated
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // Wait a bit for the database to sync
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Try to verify by querying as the corporate account (which should have access)
+      // Query child accounts to see if the new one appears
+      const { data: verifyData, error: verifyError } = await supabase
+        .from('profiles')
+        .select('id, parent_account_id, account_type, full_name')
+        .eq('parent_account_id', user.id)
+        .eq('id', authData.user.id)
+        .single();
+      
+      if (verifyError) {
+        console.warn('Could not verify via direct query (may be RLS):', verifyError);
+        console.log('Proceeding anyway - update may have succeeded');
+      } else {
+        console.log('Profile verified:', verifyData);
+        console.log('Parent account ID:', verifyData?.parent_account_id, 'Expected:', user.id);
+        console.log('Account type:', verifyData?.account_type, 'Expected: child');
+        
+        if (verifyData?.parent_account_id !== user.id || verifyData?.account_type !== 'child') {
+          console.error('Verification failed! Profile data:', verifyData);
+          throw new Error('Profile update verification failed. The account may not be properly linked.');
+        }
+      }
+      
+      // Wait a bit more to ensure the database has updated and RPC function can see it
+      await new Promise(resolve => setTimeout(resolve, 1000));
 
       console.log('Calling onSuccess to refresh team list...');
       // Success - refresh team list
