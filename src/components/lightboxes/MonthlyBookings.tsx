@@ -26,9 +26,10 @@ type Booking = {
 
 type MonthlyBookingsProps = {
   bookings?: Booking[];
+  onViewBooking?: (booking: Booking) => void; // Callback to open booking in parent's lightbox
 };
 
-export default function MonthlyBookings({ bookings = [] }: MonthlyBookingsProps) {
+export default function MonthlyBookings({ bookings = [], onViewBooking }: MonthlyBookingsProps) {
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [filter, setFilter] = useState<'all' | 'active' | 'completed'>('all');
@@ -98,8 +99,14 @@ export default function MonthlyBookings({ bookings = [] }: MonthlyBookingsProps)
 
   // Handle booking click
   const handleBookingClick = (booking: Booking) => {
-    setSelectedBooking(booking);
-    setShowDetails(true);
+    // If onViewBooking callback is provided, use parent's lightbox
+    if (onViewBooking) {
+      onViewBooking(booking);
+    } else {
+      // Otherwise, use local lightbox (fallback)
+      setSelectedBooking(booking);
+      setShowDetails(true);
+    }
   };
 
   // Handle close details
