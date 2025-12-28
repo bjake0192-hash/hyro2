@@ -692,17 +692,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
         console.warn('User ID mismatch:', { sessionUserId: session.user.id, userObjectId: user.id });
       }
 
-      // Create insurance certificate record
-      // Ensure user_id matches auth.uid() for RLS policy
-      const insertData = {
-        user_id: session.user.id, // Use session.user.id to ensure it matches auth.uid()
-        certificate_file_url: publicUrl,
-        certificate_name: insuranceName.trim(),
-        start_date: insuranceStartDate,
-        expiry_date: insuranceExpiryDate,
-        status: 'pending',
-      };
-      
+      // Create insurance certificate record using RPC function to bypass RLS
       console.log('Inserting insurance certificate:', {
         user_id: session.user.id,
         auth_uid: session.user.id,
@@ -712,29 +702,71 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
         expiry_date: insuranceExpiryDate,
       });
 
-      const { data: insertData_result, error: insertError } = await supabase
-        .from('insurance_certificates')
-        .insert(insertData)
-        .select();
-
-      if (insertError) {
-        console.error('Insurance certificate insert error:', insertError);
-        console.error('Error details:', {
-          code: insertError.code,
-          message: insertError.message,
-          details: insertError.details,
-          hint: insertError.hint,
+      // Try RPC function first (bypasses RLS)
+      const { data: certificateId, error: rpcError } = await supabase
+        .rpc('insert_insurance_certificate', {
+          p_user_id: session.user.id,
+          p_certificate_file_url: publicUrl,
+          p_certificate_name: insuranceName.trim(),
+          p_start_date: insuranceStartDate,
+          p_expiry_date: insuranceExpiryDate,
         });
+
+      if (rpcError) {
+        console.error('RPC function error:', rpcError);
         
-        // Provide more helpful error message
-        if (insertError.code === '42501' || insertError.message?.includes('row-level security')) {
-          throw new Error('Permission denied. Please ensure you are signed in and the database migration has been applied. If the issue persists, contact support.');
+        // If function doesn't exist (42883), try direct insert as fallback
+        if (rpcError.code === '42883' || rpcError.message?.includes('function') || rpcError.message?.includes('does not exist')) {
+          console.warn('RPC function not found, trying direct insert...');
+          
+          // Fallback to direct insert
+          const { data: insertData_result, error: insertError } = await supabase
+            .from('insurance_certificates')
+            .insert({
+              user_id: session.user.id,
+              certificate_file_url: publicUrl,
+              certificate_name: insuranceName.trim(),
+              start_date: insuranceStartDate,
+              expiry_date: insuranceExpiryDate,
+              status: 'pending',
+            })
+            .select();
+
+          if (insertError) {
+            console.error('Direct insert error:', insertError);
+            console.error('Error details:', {
+              code: insertError.code,
+              message: insertError.message,
+              details: insertError.details,
+              hint: insertError.hint,
+            });
+            
+            if (insertError.code === '42501' || insertError.message?.includes('row-level security')) {
+              throw new Error('Permission denied. Please run the database migration "20250201000008_create_insert_insurance_certificate_function.sql" in your Supabase SQL editor to fix this issue.');
+            }
+            
+            throw insertError;
+          }
+          
+          console.log('Insurance certificate inserted successfully via direct insert:', insertData_result);
+        } else {
+          // RPC function exists but failed for another reason
+          console.error('RPC function error details:', {
+            code: rpcError.code,
+            message: rpcError.message,
+            details: rpcError.details,
+            hint: rpcError.hint,
+          });
+          
+          if (rpcError.code === '42501' || rpcError.message?.includes('row-level security')) {
+            throw new Error('Permission denied. Please ensure the database migration has been applied correctly.');
+          }
+          
+          throw rpcError;
         }
-        
-        throw insertError;
+      } else {
+        console.log('Insurance certificate inserted successfully via RPC:', certificateId);
       }
-      
-      console.log('Insurance certificate inserted successfully:', insertData_result);
 
       setInsuranceFile(null);
       setInsuranceName('');
