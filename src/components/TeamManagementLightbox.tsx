@@ -1,6 +1,7 @@
 // src/components/TeamManagementLightbox.tsx
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Plus } from "lucide-react";
 import Lightbox from "./Lightbox";
 import { Button } from "@/components/ui/button";
 import { supabase } from "../lib/supabase";
@@ -29,13 +30,19 @@ type Props = {
   open: boolean;
   onClose: () => void;
   onViewBooking?: (booking: any) => void;
+  onTeamUpdate?: () => void; // Callback to refresh team list after adding user
 };
 
-export default function TeamManagementLightbox({ team, jobs = {}, bookings = {}, open, onClose, onViewBooking }: Props) {
+export default function TeamManagementLightbox({ team, jobs = {}, bookings = {}, open, onClose, onViewBooking, onTeamUpdate }: Props) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [viewJobs, setViewJobs] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
+  const [showAddUserForm, setShowAddUserForm] = useState(false);
+  
+  const maxChildAccounts = 3;
+  const canAddUser = team.length < maxChildAccounts;
 
   const handleSave = (updated: Member) => {
     setSelectedMember(updated);
@@ -57,16 +64,47 @@ export default function TeamManagementLightbox({ team, jobs = {}, bookings = {},
         onClose();
         setSelectedMember(null);
         setViewJobs(false);
+        setShowAddUserForm(false);
       }}
       title={
         selectedMember
           ? viewJobs
             ? `Jobs for ${selectedMember.full_name}`
             : `Account Details — ${selectedMember.full_name}`
+          : showAddUserForm
+          ? "Add Team Member"
           : "Team Management"
       }
+      headerAction={
+        !selectedMember && !showAddUserForm && (
+          <Button
+            onClick={() => {
+              if (canAddUser) {
+                setShowAddUserForm(true);
+              } else {
+                alert(`You have reached the maximum limit of ${maxChildAccounts} child accounts. Please upgrade to add more team members.`);
+              }
+            }}
+            disabled={!canAddUser}
+            className="flex items-center gap-2 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Plus className="w-4 h-4" />
+            Add User
+          </Button>
+        )
+      }
     >
-      {!selectedMember ? (
+      {showAddUserForm ? (
+        <CreateChildAccountForm
+          onCancel={() => setShowAddUserForm(false)}
+          onSuccess={() => {
+            setShowAddUserForm(false);
+            if (onTeamUpdate) {
+              onTeamUpdate();
+            }
+          }}
+        />
+      ) : !selectedMember ? (
         <div className="space-y-2 max-h-96 overflow-auto">
           {team.length === 0 ? (
             <div className="text-sm text-slate-500">No team members yet.</div>
@@ -377,5 +415,228 @@ function ChildAccountForm({ member, onSave, onCancel, onViewJobs }: FormProps) {
         </Button>
       </div>
     </div>
+  );
+}
+
+type CreateChildAccountFormProps = {
+  onCancel: () => void;
+  onSuccess: () => void;
+};
+
+function CreateChildAccountForm({ onCancel, onSuccess }: CreateChildAccountFormProps) {
+  const { user } = useAuth();
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [role, setRole] = useState("Member");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const generatePassword = () => {
+    // Generate a secure random password
+    const length = 16;
+    const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+    let password = "";
+    for (let i = 0; i < length; i++) {
+      password += charset.charAt(Math.floor(Math.random() * charset.length));
+    }
+    setPassword(password);
+    setConfirmPassword(password);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    
+    if (!fullName.trim()) {
+      setError("Name is required");
+      return;
+    }
+    
+    if (!email.trim()) {
+      setError("Email is required");
+      return;
+    }
+    
+    if (!password) {
+      setError("Password is required");
+      return;
+    }
+    
+    if (password !== confirmPassword) {
+      setError("Passwords do not match");
+      return;
+    }
+    
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters");
+      return;
+    }
+    
+    if (!user?.id) {
+      setError("You must be logged in to create child accounts");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      // Create the user account via Supabase Auth
+      const { data: authData, error: signUpError } = await supabase.auth.signUp({
+        email: email.trim(),
+        password: password,
+        options: {
+          data: {
+            fullName: fullName.trim(),
+            account_type: 'child',
+          },
+          emailRedirectTo: `${window.location.origin}/email-confirmed`
+        }
+      });
+
+      if (signUpError) {
+        throw signUpError;
+      }
+
+      if (!authData.user) {
+        throw new Error("Failed to create user account");
+      }
+
+      // Wait a moment for the profile to be created by the trigger
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
+      // Update the profile to link it to the corporate account
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({
+          parent_account_id: user.id,
+          account_type: 'child',
+          full_name: fullName.trim(),
+        })
+        .eq('id', authData.user.id);
+
+      if (updateError) {
+        console.error('Error linking child account:', updateError);
+        // Note: Cannot delete auth user from client - admin function required
+        // The account will remain but won't be linked. Admin can clean up if needed.
+        throw new Error(`Failed to link account: ${updateError.message}`);
+      }
+
+      // Success - refresh team list
+      onSuccess();
+    } catch (err: any) {
+      console.error('Error creating child account:', err);
+      setError(err.message || 'Failed to create child account. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4 max-w-md">
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+          {error}
+        </div>
+      )}
+
+      <div>
+        <label className="block text-sm font-medium text-slate-700 mb-2">
+          Full Name <span className="text-red-500">*</span>
+        </label>
+        <input
+          type="text"
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none"
+          placeholder="John Doe"
+          required
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-slate-700 mb-2">
+          Email <span className="text-red-500">*</span>
+        </label>
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none"
+          placeholder="john@example.com"
+          required
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-slate-700 mb-2">
+          Password <span className="text-red-500">*</span>
+        </label>
+        <div className="flex gap-2">
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none"
+            placeholder="Enter password (min 8 characters)"
+            required
+            minLength={8}
+          />
+          <Button
+            type="button"
+            onClick={generatePassword}
+            className="bg-slate-200 text-slate-700 hover:bg-slate-300 whitespace-nowrap"
+          >
+            Generate
+          </Button>
+        </div>
+        <p className="text-xs text-slate-500 mt-1">Minimum 8 characters</p>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-slate-700 mb-2">
+          Confirm Password <span className="text-red-500">*</span>
+        </label>
+        <input
+          type="password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none"
+          placeholder="Confirm password"
+          required
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-slate-700 mb-2">Role</label>
+        <select
+          value={role}
+          onChange={(e) => setRole(e.target.value)}
+          className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none"
+        >
+          <option>Member</option>
+          <option>Admin</option>
+        </select>
+      </div>
+
+      <div className="flex justify-end gap-2 mt-6">
+        <Button
+          type="button"
+          onClick={onCancel}
+          className="bg-slate-200 text-slate-900 hover:bg-slate-300"
+          disabled={loading}
+        >
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          className="bg-blue-600 text-white hover:bg-blue-700"
+          disabled={loading}
+        >
+          {loading ? "Creating..." : "Create Account"}
+        </Button>
+      </div>
+    </form>
   );
 }
