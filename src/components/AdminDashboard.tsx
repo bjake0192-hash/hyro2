@@ -203,7 +203,7 @@ export default function AdminDashboard({ onNavigate, onOpenChat }: AdminDashboar
       // Generate receipt PDF
       try {
         console.log('Generating receipt PDF for booking:', bookingId);
-        const { data: receiptData, error: receiptError } = await supabase.functions.invoke('generate-receipt-pdf', {
+        const { data: receiptData, error: receiptError } = await supabase.functions.invoke('generate-receipt', {
           body: { bookingId },
         });
         if (receiptError) {
