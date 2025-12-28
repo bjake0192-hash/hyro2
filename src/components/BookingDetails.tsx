@@ -715,6 +715,29 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
         </div>
       )}
 
+      {/* Complete button for noWrapper mode */}
+      {noWrapper && canMarkComplete && (
+        <div className="px-4 sm:px-6 pt-4 pb-2 border-b border-slate-200">
+          <button
+            onClick={handleMarkComplete}
+            disabled={completing}
+            className="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg text-sm font-medium hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {completing ? (
+              <>
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <span>Completing...</span>
+              </>
+            ) : (
+              <>
+                <CheckCircle className="w-4 h-4" />
+                <span>Mark Complete</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
+
       <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
           {/* Show assigned user info at the top if booking is assigned */}
           {localBooking.assigned_to && (localBooking.assigned_user || assignedUserInfo) && (
