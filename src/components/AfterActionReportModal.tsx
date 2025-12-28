@@ -146,7 +146,7 @@ export default function AfterActionReportModal({
       // Generate receipt PDF (for all completed bookings)
       try {
         console.log('Generating receipt PDF for booking:', bookingId);
-        const { data: receiptData, error: receiptError } = await supabase.functions.invoke('generate-receipt-pdf', {
+        const { data: receiptData, error: receiptError } = await supabase.functions.invoke('generate-receipt', {
           body: { bookingId },
         });
         if (receiptError) {
