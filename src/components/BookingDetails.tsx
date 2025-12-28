@@ -518,9 +518,11 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
   // - Only client (not child account) can rate vendor and item
   // - Only owner (not child account) can rate client
   // - Child accounts cannot view or rate anyone
-  const canRateVendor = isClient && !isChildAccount && isCompleted && !localBooking.vendor_rating;
-  const canRateClient = isVendor && !isChildAccount && isCompleted && !localBooking.client_rating;
-  const canRateItem = isClient && !isChildAccount && isCompleted && !localBooking.item_rating;
+  // - Prevent self-rating: vendors cannot rate themselves or their own items
+  // - Prevent self-rating: clients cannot rate themselves
+  const canRateVendor = isClient && !isVendor && !isChildAccount && isCompleted && !localBooking.vendor_rating;
+  const canRateClient = isVendor && !isClient && !isChildAccount && isCompleted && !localBooking.client_rating;
+  const canRateItem = isClient && !isVendor && !isChildAccount && isCompleted && !localBooking.item_rating;
 
   const handleOpenRating = (type: 'vendor' | 'client' | 'item') => {
     setRatingType(type);
