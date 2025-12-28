@@ -195,6 +195,10 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
   // Pending approvals state
   const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
+  const [pendingInsuranceCertificates, setPendingInsuranceCertificates] = useState<any[]>([]);
+  const [viewingInsurance, setViewingInsurance] = useState<any>(null);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
   const [viewingApproval, setViewingApproval] = useState<any>(null);
   
   // Outstanding tasks state
@@ -232,6 +236,21 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
       
       // Fetch tab-specific data
       if (activeTab === 'users' || activeTab === 'bookings' || activeTab === 'finances' || activeTab === 'vacancies' || activeTab === 'accreditations' || activeTab === 'pending-approvals' || activeTab === 'certifications' || activeTab === 'listings' || activeTab === 'social-media' || activeTab === 'investor-news') {
+        if (activeTab === 'pending-approvals') {
+          fetchPendingApprovals();
+          fetchPendingInsuranceCertificates();
+          fetchCategoriesForInsurance();
+        } else if (activeTab === 'accreditations') {
+          fetchAccreditations();
+        } else if (activeTab === 'certifications') {
+          fetchCertifications();
+        } else if (activeTab === 'listings') {
+          fetchListings();
+        } else if (activeTab === 'social-media') {
+          fetchSocialMediaPosts();
+        } else if (activeTab === 'investor-news') {
+          fetchInvestorNews();
+        }
         fetchData();
       }
       if (activeTab === 'vacancies') {
@@ -963,11 +982,53 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
     }
   };
 
+  const fetchPendingInsuranceCertificates = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('insurance_certificates')
+        .select(`
+          *,
+          user:profiles!insurance_certificates_user_id_fkey(id, full_name, company_name, business_name, email)
+        `)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching pending insurance certificates:', error);
+        return;
+      }
+
+      setPendingInsuranceCertificates(data || []);
+    } catch (error) {
+      console.error('Error in fetchPendingInsuranceCertificates:', error);
+    }
+  };
+
+  const fetchCategoriesForInsurance = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('categories')
+        .select('id, name')
+        .eq('is_active', true)
+        .order('display_order', { ascending: true });
+
+      if (error) throw error;
+      setCategories(data || []);
+    } catch (err: any) {
+      console.error('Error fetching categories:', err);
+    }
+  };
+
   const fetchOutstandingTasks = async () => {
     try {
-      // Fetch pending approvals count
+      // Fetch pending approvals count (accreditations + insurance certificates)
       const { count: pendingApprovalsCount } = await supabase
         .from('vendor_accreditations')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending');
+      
+      const { count: pendingInsuranceCount } = await supabase
+        .from('insurance_certificates')
         .select('*', { count: 'exact', head: true })
         .eq('status', 'pending');
 
@@ -990,7 +1051,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
         .eq('status', 'pending');
 
       setOutstandingTasks({
-        pendingApprovals: pendingApprovalsCount || 0,
+        pendingApprovals: (pendingApprovalsCount || 0) + (pendingInsuranceCount || 0),
         unreadMessages: unreadMessagesCount || 0,
         flaggedContent: flaggedContentCount || 0,
         pendingBookings: pendingBookingsCount || 0,
@@ -1116,6 +1177,58 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
     } catch (error: any) {
       console.error('Error denying accreditation:', error);
       alert(`Failed to deny accreditation: ${error?.message || 'Unknown error'}`);
+    }
+  };
+
+  const handleApproveInsurance = async (certificateId: string, categoryIds: string[]) => {
+    try {
+      const { error } = await supabase
+        .from('insurance_certificates')
+        .update({
+          status: 'approved',
+          category_coverage: categoryIds,
+          reviewed_by: user?.id,
+          reviewed_at: new Date().toISOString(),
+        })
+        .eq('id', certificateId);
+
+      if (error) throw error;
+
+      fetchPendingInsuranceCertificates();
+      setViewingInsurance(null);
+      setSelectedCategories([]);
+      alert('Insurance certificate approved successfully!');
+    } catch (error: any) {
+      console.error('Error approving insurance certificate:', error);
+      alert(`Failed to approve insurance certificate: ${error?.message || 'Unknown error'}`);
+    }
+  };
+
+  const handleDenyInsurance = async (certificateId: string, reason: string) => {
+    if (!reason.trim()) {
+      alert('Please provide a reason for denial');
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('insurance_certificates')
+        .update({
+          status: 'denied',
+          denied_reason: reason,
+          reviewed_by: user?.id,
+          reviewed_at: new Date().toISOString(),
+        })
+        .eq('id', certificateId);
+
+      if (error) throw error;
+
+      fetchPendingInsuranceCertificates();
+      setViewingInsurance(null);
+      alert('Insurance certificate denied');
+    } catch (error: any) {
+      console.error('Error denying insurance certificate:', error);
+      alert(`Failed to deny insurance certificate: ${error?.message || 'Unknown error'}`);
     }
   };
 
@@ -1819,7 +1932,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <h2 className="text-lg sm:text-xl font-bold text-slate-900">Pending Approvals</h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-2">
-                Total Pending: {pendingApprovals.length}
+                Accreditations: {pendingApprovals.length} | Insurance Certificates: {pendingInsuranceCertificates.length}
               </p>
             </div>
 
@@ -1827,13 +1940,14 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
               <div className="text-center py-8 sm:py-12">
                 <p className="text-sm sm:text-base text-slate-600">Loading pending approvals...</p>
               </div>
-            ) : pendingApprovals.length === 0 ? (
+            ) : pendingApprovals.length === 0 && pendingInsuranceCertificates.length === 0 ? (
               <div className="text-center py-8 sm:py-12 bg-white rounded-xl shadow-sm">
                 <FileText className="w-10 h-10 sm:w-12 sm:h-12 text-slate-400 mx-auto mb-4" />
                 <p className="text-sm sm:text-base text-slate-600">No pending approvals</p>
               </div>
             ) : (
               <div className="grid gap-3 sm:gap-4">
+                {/* Accreditations */}
                 {pendingApprovals.map(approval => {
                   const vendor = approval.vendor;
                   const accreditation = approval.accreditation;
@@ -1886,6 +2000,76 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                               const reason = prompt('Please provide a reason for denial:');
                               if (reason) {
                                 handleDenyAccreditation(approval.id, reason);
+                              }
+                            }}
+                            className="px-3 sm:px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
+                          >
+                            <XCircle className="w-3 h-3 sm:w-4 sm:h-4" />
+                            <span className="hidden sm:inline">Deny</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+                
+                {/* Insurance Certificates */}
+                {pendingInsuranceCertificates.map(cert => {
+                  const certUser = cert.user;
+                  return (
+                    <div key={cert.id} className="bg-white rounded-xl shadow-sm p-4 sm:p-6 border-l-4 border-blue-500">
+                      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4 mb-3 sm:mb-4">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-wrap items-start gap-3 mb-2">
+                            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
+                              <Shield className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <h3 className="text-base sm:text-lg font-semibold text-slate-900 break-words">
+                                {cert.certificate_name}
+                              </h3>
+                              <p className="text-xs sm:text-sm text-slate-600 break-words">
+                                User: {certUser?.company_name || certUser?.business_name || certUser?.full_name || 'Unknown'}
+                              </p>
+                              <p className="text-xs text-slate-500 mt-1">
+                                Valid: {new Date(cert.start_date).toLocaleDateString()} - {new Date(cert.expiry_date).toLocaleDateString()}
+                              </p>
+                              <p className="text-xs text-slate-500">
+                                Submitted: {new Date(cert.created_at).toLocaleDateString()}
+                              </p>
+                            </div>
+                          </div>
+                          {cert.certificate_file_url && (
+                            <div className="mt-3">
+                              <button
+                                onClick={() => {
+                                  setViewingInsurance(cert);
+                                  setSelectedCategories(cert.category_coverage || []);
+                                }}
+                                className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-xs sm:text-sm"
+                              >
+                                <Eye className="w-3 h-3 sm:w-4 sm:h-4" />
+                                View Certificate & Approve
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex gap-2 flex-shrink-0">
+                          <button
+                            onClick={() => {
+                              setViewingInsurance(cert);
+                              setSelectedCategories(cert.category_coverage || []);
+                            }}
+                            className="px-3 sm:px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
+                          >
+                            <CheckCircle className="w-3 h-3 sm:w-4 sm:h-4" />
+                            <span className="hidden sm:inline">Review</span>
+                          </button>
+                          <button
+                            onClick={() => {
+                              const reason = prompt('Please provide a reason for denial:');
+                              if (reason) {
+                                handleDenyInsurance(cert.id, reason);
                               }
                             }}
                             className="px-3 sm:px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
@@ -3738,6 +3922,128 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                       if (reason) {
                         handleDenyAccreditation(viewingApproval.id, reason);
                         setViewingApproval(null);
+                      }
+                    }}
+                    className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center justify-center gap-2 text-sm sm:text-base"
+                  >
+                    <XCircle className="w-4 h-4" />
+                    Deny
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* View Insurance Certificate Modal */}
+        {viewingInsurance && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+            <div className="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 my-auto">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg sm:text-xl font-bold text-slate-900">Insurance Certificate</h3>
+                <button onClick={() => {
+                  setViewingInsurance(null);
+                  setSelectedCategories([]);
+                }} className="text-slate-400 hover:text-slate-600 p-1">
+                  <X className="w-5 h-5 sm:w-6 sm:h-6" />
+                </button>
+              </div>
+              <div className="space-y-3 sm:space-y-4">
+                <div>
+                  <p className="text-sm font-medium text-slate-700 mb-1">Certificate Name</p>
+                  <p className="text-slate-900">{viewingInsurance.certificate_name}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-slate-700 mb-1">User</p>
+                  <p className="text-slate-900">
+                    {viewingInsurance.user?.company_name || viewingInsurance.user?.business_name || viewingInsurance.user?.full_name || 'Unknown'}
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-slate-700 mb-1">Start Date</p>
+                    <p className="text-slate-900">{new Date(viewingInsurance.start_date).toLocaleDateString()}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-slate-700 mb-1">Expiry Date</p>
+                    <p className="text-slate-900">{new Date(viewingInsurance.expiry_date).toLocaleDateString()}</p>
+                  </div>
+                </div>
+                {viewingInsurance.certificate_file_url && (
+                  <div>
+                    <p className="text-xs sm:text-sm font-medium text-slate-700 mb-2">Certificate Document</p>
+                    <div className="overflow-x-auto">
+                      <iframe
+                        src={viewingInsurance.certificate_file_url}
+                        className="w-full h-[400px] sm:h-[600px] border border-slate-200 rounded-lg"
+                        title="Insurance Certificate File"
+                      />
+                    </div>
+                    <div className="mt-3 sm:mt-4">
+                      <a
+                        href={viewingInsurance.certificate_file_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs sm:text-sm text-blue-600 hover:text-blue-700 underline break-all"
+                      >
+                        Open in new tab
+                      </a>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Category Selection */}
+                <div className="border-t pt-4">
+                  <p className="text-sm font-medium text-slate-700 mb-3">Select Categories This Insurance Covers</p>
+                  <p className="text-xs text-slate-500 mb-3">
+                    Select which equipment categories this insurance certificate covers. The green tick will only show for bookings in selected categories.
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-60 overflow-y-auto border border-slate-200 rounded-lg p-3">
+                    {categories.map(category => (
+                      <label key={category.id} className="flex items-center gap-2 p-2 hover:bg-slate-50 rounded cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={selectedCategories.includes(category.id)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedCategories([...selectedCategories, category.id]);
+                            } else {
+                              setSelectedCategories(selectedCategories.filter(id => id !== category.id));
+                            }
+                          }}
+                          className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                        />
+                        <span className="text-sm text-slate-700">{category.name}</span>
+                      </label>
+                    ))}
+                  </div>
+                  {selectedCategories.length === 0 && (
+                    <p className="text-xs text-amber-600 mt-2">⚠️ Please select at least one category</p>
+                  )}
+                </div>
+                
+                <div className="flex flex-col sm:flex-row gap-2 pt-4 border-t">
+                  <button
+                    onClick={() => {
+                      if (selectedCategories.length === 0) {
+                        alert('Please select at least one category this insurance covers');
+                        return;
+                      }
+                      handleApproveInsurance(viewingInsurance.id, selectedCategories);
+                    }}
+                    disabled={selectedCategories.length === 0}
+                    className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center justify-center gap-2 text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <CheckCircle className="w-4 h-4" />
+                    Approve
+                  </button>
+                  <button
+                    onClick={() => {
+                      const reason = prompt('Please provide a reason for denial:');
+                      if (reason) {
+                        handleDenyInsurance(viewingInsurance.id, reason);
+                        setViewingInsurance(null);
+                        setSelectedCategories([]);
                       }
                     }}
                     className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center justify-center gap-2 text-sm sm:text-base"
