@@ -626,18 +626,44 @@ function CreateChildAccountForm({ onCancel, onSuccess }: CreateChildAccountFormP
         throw new Error("Failed to create user account");
       }
 
-      // Wait a moment for the profile to be created by the trigger
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      console.log('Child account created, user ID:', authData.user.id);
+      console.log('Waiting for profile to be created...');
+      
+      // Wait and check if profile exists, retry if needed
+      let profileExists = false;
+      let retries = 0;
+      while (!profileExists && retries < 5) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        const { data: profileCheck } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('id', authData.user.id)
+          .single();
+        
+        if (profileCheck) {
+          profileExists = true;
+          console.log('Profile found after', retries + 1, 'attempt(s)');
+        } else {
+          retries++;
+          console.log('Profile not found yet, retry', retries);
+        }
+      }
 
+      if (!profileExists) {
+        throw new Error('Profile was not created. Please try again.');
+      }
+
+      console.log('Updating profile to link to corporate account...');
       // Update the profile to link it to the corporate account
-      const { error: updateError } = await supabase
+      const { data: updateData, error: updateError } = await supabase
         .from('profiles')
         .update({
           parent_account_id: user.id,
           account_type: 'child',
           full_name: fullName.trim(),
         })
-        .eq('id', authData.user.id);
+        .eq('id', authData.user.id)
+        .select();
 
       if (updateError) {
         console.error('Error linking child account:', updateError);
@@ -646,9 +672,12 @@ function CreateChildAccountForm({ onCancel, onSuccess }: CreateChildAccountFormP
         throw new Error(`Failed to link account: ${updateError.message}`);
       }
 
+      console.log('Profile updated successfully:', updateData);
+      
       // Wait a bit more to ensure the database has updated
       await new Promise(resolve => setTimeout(resolve, 500));
 
+      console.log('Calling onSuccess to refresh team list...');
       // Success - refresh team list
       onSuccess();
     } catch (err: any) {
