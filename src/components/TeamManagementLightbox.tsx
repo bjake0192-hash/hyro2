@@ -654,22 +654,43 @@ function CreateChildAccountForm({ onCancel, onSuccess }: CreateChildAccountFormP
       }
 
       console.log('Updating profile to link to corporate account...');
+      console.log('Updating profile ID:', authData.user.id);
+      console.log('Setting parent_account_id to:', user.id);
+      
+      // First check current state of the profile
+      const { data: beforeUpdate } = await supabase
+        .from('profiles')
+        .select('id, parent_account_id, account_type, full_name')
+        .eq('id', authData.user.id)
+        .single();
+      
+      console.log('Profile before update:', beforeUpdate);
+      
       // Update the profile to link it to the corporate account
-      const { error: updateError } = await supabase
+      const { data: updateData, error: updateError, count } = await supabase
         .from('profiles')
         .update({
           parent_account_id: user.id,
           account_type: 'child',
           full_name: fullName.trim(),
         })
-        .eq('id', authData.user.id);
+        .eq('id', authData.user.id)
+        .select();
+
+      console.log('Update result:', { updateData, updateError, count });
 
       if (updateError) {
         console.error('Error linking child account:', updateError);
-        // Note: Cannot delete auth user from client - admin function required
-        // The account will remain but won't be linked. Admin can clean up if needed.
         throw new Error(`Failed to link account: ${updateError.message}`);
       }
+      
+      // Check if any rows were actually updated
+      if (!updateData || updateData.length === 0) {
+        console.error('Update returned no rows - RLS policy may have blocked the update');
+        throw new Error('Failed to link account: Update was blocked. Please check RLS policies.');
+      }
+      
+      console.log('Update successful, updated profile:', updateData[0]);
 
       console.log('Profile update completed, waiting for database to sync...');
       
