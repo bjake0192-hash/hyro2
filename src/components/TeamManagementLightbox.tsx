@@ -244,6 +244,12 @@ export default function TeamManagementLightbox({ team, jobs = {}, bookings = {},
           onCancel={() => setSelectedMember(null)}
           onSave={handleSave}
           onViewJobs={() => setViewJobs(true)}
+          onDelete={() => {
+            setSelectedMember(null);
+            if (onTeamUpdate) {
+              onTeamUpdate();
+            }
+          }}
         />
       )}
     </Lightbox>
@@ -255,9 +261,10 @@ type FormProps = {
   onSave: (m: Member) => void;
   onCancel: () => void;
   onViewJobs: () => void;
+  onDelete?: () => void; // Callback to refresh team list after deletion
 };
 
-function ChildAccountForm({ member, onSave, onCancel, onViewJobs }: FormProps) {
+function ChildAccountForm({ member, onSave, onCancel, onViewJobs, onDelete }: FormProps) {
   const { user } = useAuth();
   const [name, setName] = useState(member.full_name);
   const [email, setEmail] = useState(member.email);
@@ -265,6 +272,9 @@ function ChildAccountForm({ member, onSave, onCancel, onViewJobs }: FormProps) {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoUrl, setLogoUrl] = useState(member.logo_url || '');
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteConfirmationText, setDeleteConfirmationText] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -352,6 +362,44 @@ function ChildAccountForm({ member, onSave, onCancel, onViewJobs }: FormProps) {
     }
   };
 
+  const handleDelete = async () => {
+    if (deleteConfirmationText !== "DELETE") {
+      alert('Please type "DELETE" exactly to confirm deletion.');
+      return;
+    }
+
+    setDeleting(true);
+    try {
+      // Call the delete-user-completely edge function
+      const { data, error } = await supabase.functions.invoke('delete-user-completely', {
+        body: {
+          userId: member.id,
+          email: member.email
+        }
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      if (data?.success) {
+        alert(`Child account "${member.full_name}" has been deleted successfully.`);
+        setShowDeleteConfirm(false);
+        setDeleteConfirmationText("");
+        if (onDelete) {
+          onDelete();
+        }
+      } else if (data?.error) {
+        throw new Error(data.error);
+      }
+    } catch (err: any) {
+      console.error('Error deleting child account:', err);
+      alert(err.message || 'Failed to delete child account. Please try again.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <div className="space-y-4 max-w-md">
       <div>
@@ -422,6 +470,74 @@ function ChildAccountForm({ member, onSave, onCancel, onViewJobs }: FormProps) {
           {uploadingLogo ? 'Uploading...' : 'Save'}
         </Button>
       </div>
+
+      <div className="mt-6 pt-6 border-t border-red-200">
+        <div className="mb-3">
+          <h3 className="text-sm font-semibold text-red-700 mb-1">Danger Zone</h3>
+          <p className="text-xs text-slate-600">Permanently delete this child account. This action cannot be undone.</p>
+        </div>
+        <Button
+          onClick={() => setShowDeleteConfirm(true)}
+          className="bg-red-600 text-white hover:bg-red-700"
+          disabled={deleting}
+        >
+          Delete Account
+        </Button>
+      </div>
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+            <h3 className="text-lg font-semibold text-red-700 mb-4">Delete Child Account</h3>
+            <p className="text-sm text-slate-700 mb-4">
+              Are you absolutely sure you want to delete <strong>{member.full_name}</strong> ({member.email})?
+            </p>
+            <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-4">
+              <p className="text-xs text-red-800 font-semibold mb-2">This will permanently delete:</p>
+              <ul className="text-xs text-red-700 list-disc list-inside space-y-1">
+                <li>User profile and all account data</li>
+                <li>All assigned bookings</li>
+                <li>All related records</li>
+                <li>Auth account</li>
+              </ul>
+              <p className="text-xs text-red-800 font-semibold mt-2">This action CANNOT be undone!</p>
+            </div>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-slate-700 mb-2">
+                Type <strong>"DELETE"</strong> to confirm:
+              </label>
+              <input
+                type="text"
+                value={deleteConfirmationText}
+                onChange={(e) => setDeleteConfirmationText(e.target.value)}
+                className="w-full rounded-lg border border-red-300 px-3 py-2 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none"
+                placeholder="Type DELETE to confirm"
+                autoFocus
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  setDeleteConfirmationText("");
+                }}
+                className="bg-slate-200 text-slate-900 hover:bg-slate-300"
+                disabled={deleting}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleDelete}
+                className="bg-red-600 text-white hover:bg-red-700"
+                disabled={deleting || deleteConfirmationText !== "DELETE"}
+              >
+                {deleting ? "Deleting..." : "Delete Account"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -511,7 +627,7 @@ function CreateChildAccountForm({ onCancel, onSuccess }: CreateChildAccountFormP
       }
 
       // Wait a moment for the profile to be created by the trigger
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await new Promise(resolve => setTimeout(resolve, 1500));
 
       // Update the profile to link it to the corporate account
       const { error: updateError } = await supabase
@@ -529,6 +645,9 @@ function CreateChildAccountForm({ onCancel, onSuccess }: CreateChildAccountFormP
         // The account will remain but won't be linked. Admin can clean up if needed.
         throw new Error(`Failed to link account: ${updateError.message}`);
       }
+
+      // Wait a bit more to ensure the database has updated
+      await new Promise(resolve => setTimeout(resolve, 500));
 
       // Success - refresh team list
       onSuccess();
