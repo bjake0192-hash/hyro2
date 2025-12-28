@@ -82,17 +82,33 @@ export default function CorporateDashboard(): JSX.Element {
         if (lRes.error) {
           console.error("Error fetching listings:", lRes.error);
         }
+        
+        // Handle RPC function - fallback to regular query if RPC doesn't exist
+        let childAccounts = [];
         if (pRes.error) {
-          console.error("Error fetching profiles:", pRes.error);
+          console.error("Error fetching child accounts via RPC:", pRes.error);
+          // Fallback to regular query if RPC function doesn't exist
+          const { data: fallbackData, error: fallbackError } = await supabase
+            .from("profiles")
+            .select("id, full_name, email, logo_url, is_admin")
+            .eq("parent_account_id", userId)
+            .limit(200);
+          
+          if (fallbackError) {
+            console.error("Error fetching profiles (fallback):", fallbackError);
+          } else {
+            childAccounts = fallbackData || [];
+          }
+        } else {
+          childAccounts = pRes.data || [];
         }
 
         const myListings = lRes.data || [];
-        const childProfiles = pRes.data || [];
 
         setListings(myListings);
-        setTeam(childProfiles);
+        setTeam(childAccounts);
 
-        const childIds = childProfiles.map((p) => p.id).filter(Boolean);
+        const childIds = childAccounts.map((p) => p.id).filter(Boolean);
         const listingIds = myListings.map((l) => l.id).filter(Boolean);
 
         const bookingSelect = `
@@ -919,10 +935,22 @@ export default function CorporateDashboard(): JSX.Element {
         onTeamUpdate={async () => {
           // Refresh team data
           if (user?.id) {
-            const { data: updatedTeam } = await supabase
+            const { data: updatedTeam, error: rpcError } = await supabase
               .rpc("get_child_accounts_with_email_status", { parent_id: user.id });
             
-            if (updatedTeam) {
+            if (rpcError) {
+              console.error("Error refreshing team via RPC:", rpcError);
+              // Fallback to regular query
+              const { data: fallbackData, error: fallbackError } = await supabase
+                .from("profiles")
+                .select("id, full_name, email, logo_url, is_admin")
+                .eq("parent_account_id", user.id)
+                .limit(200);
+              
+              if (!fallbackError && fallbackData) {
+                setTeam(fallbackData);
+              }
+            } else if (updatedTeam) {
               setTeam(updatedTeam);
             }
           }
