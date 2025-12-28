@@ -516,12 +516,24 @@ Deno.serve(async (req: Request) => {
     }
 
     // Call send-receipt-email function
-    await supabase.functions.invoke("send-receipt-email", {
-      body: {
-        bookingId: bookingId,
-        pdfUrl: publicUrl,
-      },
-    });
+    try {
+      const { data: emailData, error: emailError } = await supabase.functions.invoke("send-receipt-email", {
+        body: {
+          bookingId: bookingId,
+          pdfUrl: publicUrl,
+        },
+      });
+      
+      if (emailError) {
+        console.error('Error sending receipt email:', emailError);
+        // Don't throw - PDF generation succeeded, email failure shouldn't fail the whole operation
+      } else {
+        console.log('Receipt email sent successfully');
+      }
+    } catch (emailErr: any) {
+      console.error('Failed to invoke receipt email function:', emailErr);
+      // Don't throw - continue with success response
+    }
 
     return new Response(
       JSON.stringify({ success: true, pdfUrl: publicUrl }),
