@@ -322,7 +322,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
     // Status can be 'confirmed', 'active', or even 'pending' if past end date
     const isValidStatus = localBooking.status === 'confirmed' || 
                           localBooking.status === 'active' || 
-                          (isOnOrAfterEndDate && localBooking.status === 'pending');
+                          localBooking.status === 'pending';
     
     const result = (isVendor || isChildAccount) && 
       !isMaintenance &&
@@ -331,30 +331,21 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
       localBooking.status !== 'cancelled' &&
       isOnOrAfterEndDate;
     
-    // Debug logging
-    console.log('canMarkComplete check:', {
-      isVendor,
-      isChildAccount,
-      isMaintenance,
-      status: localBooking.status,
-      isCompleted,
-      isCancelled: localBooking.status === 'cancelled',
-      isValidStatus,
-      isOnOrAfterEndDate,
-      end_date: localBooking.end_date,
-      endDateStr,
-      today: `${todayYear}-${String(todayMonth + 1).padStart(2, '0')}-${String(todayDay).padStart(2, '0')}`,
-      endDateParsed: `${endYear}-${String(endMonth + 1).padStart(2, '0')}-${String(endDay).padStart(2, '0')}`,
-      result,
-      allConditions: {
-        vendorOrChild: (isVendor || isChildAccount),
-        notMaintenance: !isMaintenance,
-        validStatus: isValidStatus,
-        notCompleted: !isCompleted,
-        notCancelled: localBooking.status !== 'cancelled',
-        onOrAfterEndDate: isOnOrAfterEndDate
-      }
-    });
+    // Debug logging - log key values separately for visibility
+    console.log('=== canMarkComplete CHECK ===');
+    console.log('isVendor:', isVendor);
+    console.log('isChildAccount:', isChildAccount);
+    console.log('isMaintenance:', isMaintenance);
+    console.log('status:', localBooking.status);
+    console.log('isCompleted:', isCompleted);
+    console.log('isCancelled:', localBooking.status === 'cancelled');
+    console.log('isValidStatus:', isValidStatus);
+    console.log('isOnOrAfterEndDate:', isOnOrAfterEndDate, '← CHECK THIS');
+    console.log('end_date:', localBooking.end_date);
+    console.log('today:', `${todayYear}-${String(todayMonth + 1).padStart(2, '0')}-${String(todayDay).padStart(2, '0')}`);
+    console.log('endDateParsed:', `${endYear}-${String(endMonth + 1).padStart(2, '0')}-${String(endDay).padStart(2, '0')}`);
+    console.log('FINAL RESULT:', result);
+    console.log('=============================');
     
     return result;
   })();
