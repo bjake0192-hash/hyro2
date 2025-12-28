@@ -387,7 +387,7 @@ export default function Checkout() {
           
           // Generate receipt/invoice PDF
           try {
-            await supabase.functions.invoke('generate-receipt-pdf', {
+            await supabase.functions.invoke('generate-receipt', {
               body: { bookingId: bookingResult.id }
             });
           } catch (receiptError) {
@@ -1296,7 +1296,7 @@ function PaymentForm({ bookingData, amount, onSuccess, currencySymbol }: any) {
           
           // Generate receipt/invoice PDF
           try {
-            await supabase.functions.invoke('generate-receipt-pdf', {
+            await supabase.functions.invoke('generate-receipt', {
               body: { bookingId: bookingResult.id }
             });
           } catch (receiptError) {
