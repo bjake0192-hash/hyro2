@@ -794,6 +794,8 @@ export default function CorporateDashboard(): JSX.Element {
               
               canMarkComplete = isValidStatus && 
                                 bookingDetailsBooking.status !== 'cancelled' &&
+                                bookingDetailsBooking.status !== 'completed' &&
+                                !isCompleted &&
                                 isOnOrAfterEndDate;
             }
             
@@ -848,6 +850,28 @@ export default function CorporateDashboard(): JSX.Element {
             setSelectedBookingForChat(bookingDetailsBooking);
             setChatOpen(true);
             setShowBookingDetails(false);
+          }}
+          onRefresh={async () => {
+            // Refresh the booking data after completion
+            if (bookingDetailsBooking?.id) {
+              const { data: updatedBooking, error } = await supabase
+                .from('bookings')
+                .select(`
+                  *,
+                  listing:listings(title),
+                  renter:profiles!bookings_renter_id_fkey(full_name, email, phone, business_name, company_name, average_client_rating, total_client_ratings),
+                  owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
+                  assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+                `)
+                .eq('id', bookingDetailsBooking.id)
+                .single();
+              
+              if (!error && updatedBooking) {
+                setBookingDetailsBooking(updatedBooking as any);
+              }
+            }
+            // Also refresh the bookings list
+            // The existing useEffect will handle fetching updated bookings
           }}
           showCancelButton={user?.id === bookingDetailsBooking?.owner_id && 
                            (bookingDetailsBooking?.status === 'pending' || bookingDetailsBooking?.status === 'confirmed')}
