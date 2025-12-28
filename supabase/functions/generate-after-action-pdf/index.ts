@@ -484,12 +484,25 @@ Deno.serve(async (req: Request) => {
       console.log('Renter file already exists, skipping insert');
     }
 
-    await supabase.functions.invoke('send-after-action-email', {
-      body: {
-        reportId: report.id,
-        pdfUrl: publicUrl,
-      },
-    });
+    // Send email with after-action report
+    try {
+      const { data: emailData, error: emailError } = await supabase.functions.invoke('send-after-action-email', {
+        body: {
+          reportId: report.id,
+          pdfUrl: publicUrl,
+        },
+      });
+      
+      if (emailError) {
+        console.error('Error sending after-action email:', emailError);
+        // Don't throw - PDF generation succeeded, email failure shouldn't fail the whole operation
+      } else {
+        console.log('After-action email sent successfully');
+      }
+    } catch (emailErr: any) {
+      console.error('Failed to invoke email function:', emailErr);
+      // Don't throw - continue with success response
+    }
 
     return new Response(
       JSON.stringify({ success: true, pdfUrl: publicUrl }),
