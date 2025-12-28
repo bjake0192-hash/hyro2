@@ -916,6 +916,20 @@ export default function CorporateDashboard(): JSX.Element {
           setBookingDetailsBooking(booking);
           setShowBookingDetails(true);
         }}
+        onTeamUpdate={async () => {
+          // Refresh team data
+          if (user?.id) {
+            const { data: updatedTeam } = await supabase
+              .from("profiles")
+              .select("id, full_name, email, logo_url, is_admin")
+              .eq("parent_account_id", user.id)
+              .limit(200);
+            
+            if (updatedTeam) {
+              setTeam(updatedTeam);
+            }
+          }
+        }}
       />
 
 
