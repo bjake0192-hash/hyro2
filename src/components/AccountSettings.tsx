@@ -752,10 +752,10 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
   };
 
   const tabs = [
-    { id: 'personal', label: 'Personal Details', icon: User },
+    { id: 'personal', label: 'Personal', icon: User },
     ...(profile?.is_business ? [
-      { id: 'business', label: 'Business Details', icon: Building },
-      { id: 'payout', label: 'Payout Details', icon: CreditCard },
+      { id: 'business', label: 'Business', icon: Building },
+      { id: 'payout', label: 'Banking', icon: CreditCard },
     ] : []),
     ...((profile?.account_type === 'corporate' || profile?.account_type === 'pro' || profile?.is_corporate_account) ? [
       { id: 'accreditations', label: 'Accreditations', icon: Award },
@@ -764,7 +764,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
       { id: 'opening-hours', label: 'Opening Hours', icon: Clock },
     ] : []),
     { id: 'insurance', label: 'Insurance', icon: Shield },
-    { id: 'email', label: 'Email Preferences', icon: Mail },
+    { id: 'email', label: 'Emails', icon: Mail },
   ];
 
   return (
