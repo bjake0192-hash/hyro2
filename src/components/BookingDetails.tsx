@@ -81,6 +81,9 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
   const [showAfterActionReport, setShowAfterActionReport] = useState(false);
   const [downloadingInvoice, setDownloadingInvoice] = useState(false);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
+  const [isInsured, setIsInsured] = useState(false);
+  const [insuranceCertificate, setInsuranceCertificate] = useState<any>(null);
+  const [listingCategoryName, setListingCategoryName] = useState<string | null>(null);
   // Local state for booking to update in real-time
   const [localBooking, setLocalBooking] = useState(booking);
   const hasCoordinates = localBooking?.delivery_latitude && localBooking?.delivery_longitude;
@@ -123,7 +126,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
             subtotal,
             tax_amount,
             discount_amount,
-            listing:listings(title, daily_rate, pickup_available, pickup_address),
+            listing:listings(title, daily_rate, pickup_available, pickup_address, category),
             renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings),
             owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
             assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
@@ -148,6 +151,11 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
             allFields: fullBooking,
           });
           setLocalBooking(fullBooking as any);
+          
+          // Store category name for insurance check
+          if ((fullBooking as any).listing?.category) {
+            setListingCategoryName((fullBooking as any).listing.category);
+          }
         }
       } catch (error) {
         console.error('Error in fetchFullBooking:', error);
@@ -188,6 +196,75 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
     
     fetchInvoiceUrl();
   }, [localBooking?.id, user?.id]);
+
+  // Check if renter has valid insurance for the listing category
+  useEffect(() => {
+    const checkInsurance = async () => {
+      // Only check insurance if:
+      // 1. User is the vendor/owner (they need to see if client is insured)
+      // 2. We have a renter_id and category name
+      if (!isVendor || !localBooking?.renter_id || !listingCategoryName) {
+        setIsInsured(false);
+        return;
+      }
+
+      try {
+        // First, get the category ID from the category name
+        const { data: categoryData, error: categoryError } = await supabase
+          .from('categories')
+          .select('id')
+          .eq('name', listingCategoryName)
+          .eq('is_active', true)
+          .maybeSingle();
+
+        if (categoryError || !categoryData) {
+          console.error('Error fetching category:', categoryError);
+          setIsInsured(false);
+          return;
+        }
+
+        const categoryId = categoryData.id;
+
+        // Use the RPC function to check insurance
+        const { data, error } = await supabase.rpc('has_valid_insurance_for_category', {
+          p_user_id: localBooking.renter_id,
+          p_category_id: categoryId,
+        });
+
+        if (error) {
+          console.error('Error checking insurance:', error);
+          setIsInsured(false);
+          return;
+        }
+
+        if (data) {
+          // Also fetch the certificate details for viewing
+          const { data: certData, error: certError } = await supabase
+            .from('insurance_certificates')
+            .select('*')
+            .eq('user_id', localBooking.renter_id)
+            .eq('status', 'approved')
+            .gte('expiry_date', new Date().toISOString().split('T')[0])
+            .lte('start_date', new Date().toISOString().split('T')[0])
+            .contains('category_coverage', [categoryId])
+            .order('expiry_date', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          if (certData) {
+            setInsuranceCertificate(certData);
+          }
+        }
+
+        setIsInsured(data || false);
+      } catch (err: any) {
+        console.error('Error in checkInsurance:', err);
+        setIsInsured(false);
+      }
+    };
+
+    checkInsurance();
+  }, [isVendor, localBooking?.renter_id, listingCategoryName]);
 
   const handleDownloadInvoice = async () => {
     if (!localBooking?.id || !user?.id) return;
@@ -885,16 +962,31 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
           )}
 
           <div className="bg-white rounded-xl border-2 border-slate-200 p-4 sm:p-5 shadow-sm">
-            <div className="flex items-center gap-2 mb-4">
-              <User className="w-5 h-5 text-slate-700 flex-shrink-0" />
-              <h4 className="font-semibold text-slate-900 text-base sm:text-lg">
-                {isMaintenance 
-                  ? (isVendor ? 'Maintenance facilitator' : 'Maintenance facilitator')
-                  : (isManualBooking && isVendor
-                      ? 'Customer Information'  // For manual bookings, vendor always sees customer info
-                      : (isClient ? 'Vendor Information' : 'Customer Information'))
-                }
-              </h4>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <User className="w-5 h-5 text-slate-700 flex-shrink-0" />
+                <h4 className="font-semibold text-slate-900 text-base sm:text-lg">
+                  {isMaintenance 
+                    ? (isVendor ? 'Maintenance facilitator' : 'Maintenance facilitator')
+                    : (isManualBooking && isVendor
+                        ? 'Customer Information'  // For manual bookings, vendor always sees customer info
+                        : (isClient ? 'Vendor Information' : 'Customer Information'))
+                  }
+                </h4>
+              </div>
+              {/* Insurance Indicator - Only show for vendors viewing client info */}
+              {isVendor && !isClient && isInsured && insuranceCertificate && (
+                <button
+                  onClick={() => {
+                    window.open(insuranceCertificate.certificate_file_url, '_blank');
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-green-50 border border-green-200 rounded-lg hover:bg-green-100 transition-colors group"
+                  title="View Insurance Certificate"
+                >
+                  <CheckCircle className="w-4 h-4 text-green-600" />
+                  <span className="text-xs font-medium text-green-700">Insured</span>
+                </button>
+              )}
             </div>
             <div className="space-y-3 sm:space-y-2.5">
               <div>
