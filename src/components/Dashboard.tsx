@@ -299,7 +299,7 @@ export default function Dashboard() {
             // Generate receipt PDF for maintenance bookings
             try {
               console.log('Generating receipt PDF for maintenance booking:', bookingId);
-              const { data: receiptData, error: receiptError } = await supabase.functions.invoke('generate-receipt-pdf', {
+              const { data: receiptData, error: receiptError } = await supabase.functions.invoke('generate-receipt', {
                 body: { bookingId },
               });
               if (receiptError) {
