@@ -267,9 +267,22 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
     const todayMonth = today.getMonth();
     const todayDay = today.getDate();
     
-    // Get end date components (year, month, day) in local timezone
-    // Parse the date string and create a date object
-    const endDate = new Date(localBooking.end_date);
+    // Parse end_date string properly to avoid timezone issues
+    // If it's a date string like "2024-01-15", parse it as local date
+    let endDate: Date;
+    if (typeof localBooking.end_date === 'string' && localBooking.end_date.includes('T')) {
+      // Has time component, parse normally
+      endDate = new Date(localBooking.end_date);
+    } else {
+      // Date-only string, parse as local date to avoid UTC conversion
+      const dateParts = localBooking.end_date.split('T')[0].split('-');
+      if (dateParts.length === 3) {
+        endDate = new Date(parseInt(dateParts[0]), parseInt(dateParts[1]) - 1, parseInt(dateParts[2]));
+      } else {
+        endDate = new Date(localBooking.end_date);
+      }
+    }
+    
     const endYear = endDate.getFullYear();
     const endMonth = endDate.getMonth();
     const endDay = endDate.getDate();
