@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
-import { Loader, Save, Building, User, CreditCard, MapPin, Upload, X, Mail, Award, Clock, Calendar } from 'lucide-react';
+import { Loader, Save, Building, User, CreditCard, MapPin, Upload, X, Mail, Award, Clock, Calendar, Shield, FileText, CheckCircle } from 'lucide-react';
 import VendorStripeOnboarding from './VendorStripeOnboarding';
 import LocationAutocomplete from './LocationAutocomplete';
 
@@ -89,6 +89,15 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
   const [closureEndDate, setClosureEndDate] = useState('');
   const [closureReason, setClosureReason] = useState('');
 
+  // Insurance certificates state
+  const [insuranceCertificates, setInsuranceCertificates] = useState<any[]>([]);
+  const [insuranceFile, setInsuranceFile] = useState<File | null>(null);
+  const [insuranceName, setInsuranceName] = useState('');
+  const [insuranceStartDate, setInsuranceStartDate] = useState('');
+  const [insuranceExpiryDate, setInsuranceExpiryDate] = useState('');
+  const [uploadingInsurance, setUploadingInsurance] = useState(false);
+  const [categories, setCategories] = useState<any[]>([]);
+
   useEffect(() => {
     if (profile) {
       setPersonalData({
@@ -163,6 +172,10 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
       if (profile?.is_business || profile?.account_type === 'vendor' || profile?.account_type === 'corporate') {
         fetchBusinessClosures();
       }
+
+      // Load insurance certificates
+      fetchInsuranceCertificates();
+      fetchCategories();
     }
   }, [profile, user?.id]);
 
@@ -400,6 +413,11 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
           is_vat_registered: businessData.is_vat_registered,
           vat_registration_number: businessData.is_vat_registered ? businessData.vat_registration_number : null,
           company_number: businessData.company_number || null,
+          // Also save address data
+          ...addressData,
+          business_address: fullAddress,
+          business_address_lat: addressLat,
+          business_address_lng: addressLng,
         })
         .eq('id', user?.id);
 
@@ -414,7 +432,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
     }
   };
 
-  const handleAddressChange = (addr: string, lat?: number, lng?: number, cityName?: string) => {
+  const handleAddressChange = (addr: string, lat?: number, lng?: number, cityName?: string, postalCode?: string) => {
     setFullAddress(addr);
     setAddressLat(lat);
     setAddressLng(lng);
@@ -425,7 +443,12 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
     if (parts.length > 1) setAddressData(prev => ({ ...prev, address_line2: parts[1] }));
     if (parts.length > 2 || cityName) setAddressData(prev => ({ ...prev, city: parts[2] || cityName || '' }));
     if (parts.length > 3) setAddressData(prev => ({ ...prev, state: parts[3] }));
-    if (parts.length > 4) setAddressData(prev => ({ ...prev, postal_code: parts[4] }));
+    // Use postal_code from Google Places API if available, otherwise try to parse from address string
+    if (postalCode) {
+      setAddressData(prev => ({ ...prev, postal_code: postalCode }));
+    } else if (parts.length > 4) {
+      setAddressData(prev => ({ ...prev, postal_code: parts[4] }));
+    }
     if (parts.length > 5) setAddressData(prev => ({ ...prev, country: parts[5] }));
   };
 
@@ -595,6 +618,94 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
     }
   };
 
+  const fetchCategories = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('categories')
+        .select('id, name')
+        .eq('is_active', true)
+        .order('display_order', { ascending: true });
+
+      if (error) throw error;
+      setCategories(data || []);
+    } catch (err: any) {
+      console.error('Error fetching categories:', err);
+    }
+  };
+
+  const fetchInsuranceCertificates = async () => {
+    if (!user?.id) return;
+    try {
+      const { data, error } = await supabase
+        .from('insurance_certificates')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setInsuranceCertificates(data || []);
+    } catch (err: any) {
+      console.error('Error fetching insurance certificates:', err);
+    }
+  };
+
+  const handleInsuranceUpload = async () => {
+    if (!insuranceFile || !user || !insuranceName || !insuranceStartDate || !insuranceExpiryDate) {
+      setError('Please fill in all fields and select a certificate file');
+      return;
+    }
+
+    if (new Date(insuranceExpiryDate) < new Date(insuranceStartDate)) {
+      setError('Expiry date must be after start date');
+      return;
+    }
+
+    setUploadingInsurance(true);
+    setError('');
+    try {
+      // Upload file to storage
+      const fileExt = insuranceFile.name.split('.').pop();
+      const fileName = `insurance/${user.id}/${Date.now()}-${insuranceFile.name}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('business-assets')
+        .upload(fileName, insuranceFile);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('business-assets')
+        .getPublicUrl(fileName);
+
+      // Create insurance certificate record
+      const { error: insertError } = await supabase
+        .from('insurance_certificates')
+        .insert({
+          user_id: user.id,
+          certificate_file_url: publicUrl,
+          certificate_name: insuranceName.trim(),
+          start_date: insuranceStartDate,
+          expiry_date: insuranceExpiryDate,
+          status: 'pending',
+        });
+
+      if (insertError) throw insertError;
+
+      setInsuranceFile(null);
+      setInsuranceName('');
+      setInsuranceStartDate('');
+      setInsuranceExpiryDate('');
+      fetchInsuranceCertificates();
+      setSuccess('Insurance certificate uploaded successfully! It will be reviewed by an administrator.');
+      setTimeout(() => setSuccess(''), 5000);
+    } catch (err: any) {
+      console.error('Error uploading insurance certificate:', err);
+      setError(err.message || 'Failed to upload insurance certificate');
+    } finally {
+      setUploadingInsurance(false);
+    }
+  };
+
   const tabs = [
     { id: 'personal', label: 'Personal Details', icon: User },
     ...(profile?.is_business ? [
@@ -607,7 +718,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
     ...((profile?.account_type === 'vendor' || profile?.account_type === 'corporate' || profile?.is_corporate_account) ? [
       { id: 'opening-hours', label: 'Opening Hours', icon: Clock },
     ] : []),
-    { id: 'address', label: 'Saved Addresses', icon: MapPin },
+    { id: 'insurance', label: 'Insurance', icon: Shield },
     { id: 'email', label: 'Email Preferences', icon: Mail },
   ];
 
@@ -869,6 +980,113 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                 </div>
                 )}
 
+                {/* Business Address Section */}
+                <div className="border-t border-slate-200 pt-6 mt-6">
+                  <h3 className="text-lg font-semibold text-slate-900 mb-4">Business Address</h3>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                      Address <span className="text-slate-500 text-xs">(Use Google autocomplete)</span>
+                    </label>
+                    <LocationAutocomplete
+                      value={fullAddress}
+                      onChange={handleAddressChange}
+                      placeholder="Enter your business address"
+                    />
+                    {fullAddress && (
+                      <p className="text-xs text-slate-500 mt-1">
+                        Selected: {fullAddress}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="border-t border-slate-200 pt-6 mt-6">
+                    <h4 className="text-sm font-semibold text-slate-700 mb-4">Or enter manually:</h4>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                      Address Line 1
+                    </label>
+                    <input
+                      type="text"
+                      value={addressData.address_line1}
+                      onChange={(e) => setAddressData({ ...addressData, address_line1: e.target.value })}
+                      className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                      placeholder="123 Main St"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                      Address Line 2
+                    </label>
+                    <input
+                      type="text"
+                      value={addressData.address_line2}
+                      onChange={(e) => setAddressData({ ...addressData, address_line2: e.target.value })}
+                      className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                      placeholder="Apt 4B"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">
+                        City
+                      </label>
+                      <input
+                        type="text"
+                        value={addressData.city}
+                        onChange={(e) => setAddressData({ ...addressData, city: e.target.value })}
+                        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                        placeholder="New York"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">
+                        State
+                      </label>
+                      <input
+                        type="text"
+                        value={addressData.state}
+                        onChange={(e) => setAddressData({ ...addressData, state: e.target.value })}
+                        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                        placeholder="NY"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">
+                        Postal Code
+                      </label>
+                      <input
+                        type="text"
+                        value={addressData.postal_code}
+                        onChange={(e) => setAddressData({ ...addressData, postal_code: e.target.value })}
+                        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                        placeholder="10001"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">
+                        Country
+                      </label>
+                      <input
+                        type="text"
+                        value={addressData.country}
+                        onChange={(e) => setAddressData({ ...addressData, country: e.target.value })}
+                        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                        placeholder="United States"
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 <button
                   type="submit"
                   disabled={loading}
@@ -969,38 +1187,49 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                       <p className="text-slate-600">No accreditations yet</p>
                     </div>
                   ) : (
-                    <div className="space-y-4">
+                    <div className="grid grid-cols-5 gap-4">
                       {vendorAccreditations.map((va) => {
                         const acc = va.accreditation || {};
                         return (
-                          <div key={va.id} className="bg-white border border-slate-200 rounded-xl p-4">
-                            <div className="flex items-start justify-between">
-                              <div className="flex items-center gap-4">
-                                {acc.icon_url ? (
-                                  <img src={acc.icon_url} alt={acc.name} className="w-12 h-12 rounded-lg object-contain" />
-                                ) : (
-                                  <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center">
-                                    <Award className="w-6 h-6 text-white" />
-                                  </div>
-                                )}
-                                <div>
-                                  <h4 className="font-semibold text-slate-900">{acc.name}</h4>
-                                  {acc.description && (
-                                    <p className="text-sm text-slate-600 mt-1">{acc.description}</p>
-                                  )}
-                                  <span className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-medium ${
-                                    va.status === 'approved' ? 'bg-green-100 text-green-800' :
-                                    va.status === 'denied' ? 'bg-red-100 text-red-800' :
-                                    'bg-yellow-100 text-yellow-800'
-                                  }`}>
-                                    {va.status === 'approved' ? 'Approved' :
-                                     va.status === 'denied' ? 'Denied' :
-                                     'Pending Review'}
-                                  </span>
-                                  {va.denied_reason && (
-                                    <p className="text-xs text-red-600 mt-2">Reason: {va.denied_reason}</p>
-                                  )}
+                          <div 
+                            key={va.id} 
+                            className="relative group bg-white border border-slate-200 rounded-xl p-4 hover:border-teal-300 transition-colors cursor-pointer"
+                          >
+                            <div className="flex flex-col items-center text-center">
+                              {acc.icon_url ? (
+                                <img 
+                                  src={acc.icon_url} 
+                                  alt={acc.name} 
+                                  className="w-16 h-16 rounded-lg object-contain border border-slate-200 p-2 bg-white mb-3" 
+                                />
+                              ) : (
+                                <div className="w-16 h-16 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center mb-3 border border-slate-200">
+                                  <Award className="w-8 h-8 text-white" />
                                 </div>
+                              )}
+                              <h4 className="font-semibold text-slate-900 text-sm mb-2 line-clamp-2">{acc.name}</h4>
+                              <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${
+                                va.status === 'approved' ? 'bg-green-100 text-green-800' :
+                                va.status === 'denied' ? 'bg-red-100 text-red-800' :
+                                'bg-yellow-100 text-yellow-800'
+                              }`}>
+                                {va.status === 'approved' ? 'Approved' :
+                                 va.status === 'denied' ? 'Denied' :
+                                 'Pending'}
+                              </span>
+                            </div>
+                            
+                            {/* Tooltip */}
+                            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block z-10">
+                              <div className="bg-slate-900 text-white text-xs rounded-lg py-2 px-3 shadow-lg whitespace-nowrap">
+                                <div className="font-semibold mb-1">{acc.name}</div>
+                                {acc.description && (
+                                  <div className="text-slate-300 text-xs">{acc.description}</div>
+                                )}
+                                {va.denied_reason && (
+                                  <div className="text-red-300 text-xs mt-1">Reason: {va.denied_reason}</div>
+                                )}
+                                <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900"></div>
                               </div>
                             </div>
                           </div>
@@ -1012,129 +1241,6 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
               </div>
             )}
 
-            {activeTab === 'address' && (
-              <form onSubmit={handleSaveAddress} className="space-y-6">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Address <span className="text-slate-500 text-xs">(Use Google autocomplete)</span>
-                  </label>
-                  <LocationAutocomplete
-                    value={fullAddress}
-                    onChange={handleAddressChange}
-                    placeholder="Enter your business address"
-                  />
-                  {fullAddress && (
-                    <p className="text-xs text-slate-500 mt-1">
-                      Selected: {fullAddress}
-                    </p>
-                  )}
-                </div>
-
-                <div className="border-t border-slate-200 pt-6">
-                  <h4 className="text-sm font-semibold text-slate-700 mb-4">Or enter manually:</h4>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Address Line 1
-                  </label>
-                  <input
-                    type="text"
-                    value={addressData.address_line1}
-                    onChange={(e) => setAddressData({ ...addressData, address_line1: e.target.value })}
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
-                    placeholder="123 Main St"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Address Line 2
-                  </label>
-                  <input
-                    type="text"
-                    value={addressData.address_line2}
-                    onChange={(e) => setAddressData({ ...addressData, address_line2: e.target.value })}
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
-                    placeholder="Apt 4B"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">
-                      City
-                    </label>
-                    <input
-                      type="text"
-                      value={addressData.city}
-                      onChange={(e) => setAddressData({ ...addressData, city: e.target.value })}
-                      className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
-                      placeholder="New York"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">
-                      State
-                    </label>
-                    <input
-                      type="text"
-                      value={addressData.state}
-                      onChange={(e) => setAddressData({ ...addressData, state: e.target.value })}
-                      className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
-                      placeholder="NY"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">
-                      Postal Code
-                    </label>
-                    <input
-                      type="text"
-                      value={addressData.postal_code}
-                      onChange={(e) => setAddressData({ ...addressData, postal_code: e.target.value })}
-                      className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
-                      placeholder="10001"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">
-                      Country
-                    </label>
-                    <input
-                      type="text"
-                      value={addressData.country}
-                      onChange={(e) => setAddressData({ ...addressData, country: e.target.value })}
-                      className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
-                      placeholder="United States"
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full bg-slate-900 text-white py-3 px-6 rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
-                >
-                  {loading ? (
-                    <>
-                      <Loader className="w-5 h-5 mr-2 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-5 h-5 mr-2" />
-                      Save Changes
-                    </>
-                  )}
-                </button>
-              </form>
-            )}
 
             {activeTab === 'payout' && profile?.is_business && (
               <>
@@ -1435,6 +1541,171 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                     </div>
                   </div>
                 )}
+              </div>
+            )}
+
+            {activeTab === 'insurance' && (
+              <div className="space-y-6">
+                <div>
+                  <h2 className="text-xl font-bold text-slate-900 mb-4">Insurance Certificates</h2>
+                  <p className="text-slate-600 mb-6">
+                    Upload your insurance certificates for approval. Once approved, they will be visible to equipment owners when you make bookings.
+                  </p>
+                </div>
+
+                {/* Upload New Insurance Certificate */}
+                <div className="bg-slate-50 rounded-xl p-6 border border-slate-200">
+                  <h3 className="text-lg font-semibold text-slate-900 mb-4">Upload New Certificate</h3>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">
+                        Certificate Name <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={insuranceName}
+                        onChange={(e) => setInsuranceName(e.target.value)}
+                        placeholder="e.g., Public Liability Insurance"
+                        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                          Start Date <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="date"
+                          value={insuranceStartDate}
+                          onChange={(e) => setInsuranceStartDate(e.target.value)}
+                          className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                          Expiry Date <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="date"
+                          value={insuranceExpiryDate}
+                          onChange={(e) => setInsuranceExpiryDate(e.target.value)}
+                          min={insuranceStartDate || new Date().toISOString().split('T')[0]}
+                          className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">
+                        Certificate File <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        onChange={(e) => setInsuranceFile(e.target.files?.[0] || null)}
+                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      />
+                      <p className="text-xs text-slate-500 mt-1">PDF, JPG, or PNG. Max 10MB</p>
+                    </div>
+
+                    <button
+                      onClick={handleInsuranceUpload}
+                      disabled={uploadingInsurance || !insuranceFile || !insuranceName || !insuranceStartDate || !insuranceExpiryDate}
+                      className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    >
+                      {uploadingInsurance ? (
+                        <>
+                          <Loader className="w-4 h-4 animate-spin" />
+                          Uploading...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-4 h-4" />
+                          Submit for Approval
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Current Insurance Certificates */}
+                <div>
+                  <h3 className="text-lg font-semibold text-slate-900 mb-4">Your Insurance Certificates</h3>
+                  {insuranceCertificates.length === 0 ? (
+                    <div className="bg-slate-50 rounded-xl p-8 text-center border border-slate-200">
+                      <Shield className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+                      <p className="text-slate-600">No insurance certificates uploaded yet</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {insuranceCertificates.map((cert) => {
+                        const isExpired = new Date(cert.expiry_date) < new Date();
+                        const isActive = cert.status === 'approved' && !isExpired;
+                        return (
+                          <div key={cert.id} className="bg-white border border-slate-200 rounded-xl p-4">
+                            <div className="flex items-start justify-between">
+                              <div className="flex items-start gap-4 flex-1">
+                                <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
+                                  <FileText className="w-6 h-6 text-blue-600" />
+                                </div>
+                                <div className="flex-1">
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <h4 className="font-semibold text-slate-900">{cert.certificate_name}</h4>
+                                    {isActive && (
+                                      <CheckCircle className="w-5 h-5 text-green-600" />
+                                    )}
+                                  </div>
+                                  <div className="text-sm text-slate-600 space-y-1">
+                                    <p>
+                                      <span className="font-medium">Valid:</span> {new Date(cert.start_date).toLocaleDateString()} - {new Date(cert.expiry_date).toLocaleDateString()}
+                                    </p>
+                                    {cert.category_coverage && cert.category_coverage.length > 0 && (
+                                      <p>
+                                        <span className="font-medium">Covers:</span> {cert.category_coverage.length} categor{cert.category_coverage.length === 1 ? 'y' : 'ies'}
+                                      </p>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-2 mt-2">
+                                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${
+                                      cert.status === 'approved' 
+                                        ? (isExpired ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800')
+                                        : cert.status === 'denied' 
+                                        ? 'bg-red-100 text-red-800'
+                                        : 'bg-yellow-100 text-yellow-800'
+                                    }`}>
+                                      {cert.status === 'approved' 
+                                        ? (isExpired ? 'Expired' : 'Approved')
+                                        : cert.status === 'denied' 
+                                        ? 'Denied'
+                                        : 'Pending Review'}
+                                    </span>
+                                    {isExpired && cert.status === 'approved' && (
+                                      <span className="text-xs text-amber-600">Certificate has expired</span>
+                                    )}
+                                  </div>
+                                  {cert.denied_reason && (
+                                    <p className="text-xs text-red-600 mt-2">Reason: {cert.denied_reason}</p>
+                                  )}
+                                </div>
+                              </div>
+                              <a
+                                href={cert.certificate_file_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-4 py-2 text-sm bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors flex items-center gap-2"
+                              >
+                                <FileText className="w-4 h-4" />
+                                View
+                              </a>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
