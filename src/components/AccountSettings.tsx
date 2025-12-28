@@ -723,58 +723,61 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 py-12">
-      <div className="max-w-5xl mx-auto px-4">
-        <div className="mb-8">
+    <div className="min-h-screen bg-slate-50 py-4 sm:py-12">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6">
+        <div className="mb-4 sm:mb-8">
           <button
             onClick={() => onNavigate('home')}
-            className="text-slate-600 hover:text-slate-900 flex items-center text-sm mb-4"
+            className="text-slate-600 hover:text-slate-900 flex items-center text-sm mb-3 sm:mb-4"
           >
             <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
             Back
           </button>
-          <h1 className="text-3xl font-bold text-slate-900">Account Settings</h1>
-          <p className="text-slate-600 mt-2">Manage your account details and preferences</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Account Settings</h1>
+          <p className="text-sm sm:text-base text-slate-600 mt-1 sm:mt-2">Manage your account details and preferences</p>
         </div>
 
         {success && (
-          <div className="mb-6 p-4 bg-green-50 border border-green-200 text-green-700 rounded-lg">
+          <div className="mb-4 sm:mb-6 p-3 sm:p-4 bg-green-50 border border-green-200 text-green-700 rounded-lg text-sm sm:text-base">
             {success}
           </div>
         )}
 
         {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
+          <div className="mb-4 sm:mb-6 p-3 sm:p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm sm:text-base">
             {error}
           </div>
         )}
 
-        <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-          <div className="flex border-b border-slate-200">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex-1 px-6 py-4 text-sm font-medium transition-colors flex items-center justify-center space-x-2 ${
-                    activeTab === tab.id
-                      ? 'text-slate-900 border-b-2 border-slate-900 bg-slate-50'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span className="hidden sm:inline">{tab.label}</span>
-                </button>
-              );
-            })}
+        <div className="bg-white rounded-xl sm:rounded-2xl shadow-lg overflow-hidden">
+          {/* Tabs - Scrollable on mobile */}
+          <div className="overflow-x-auto">
+            <div className="flex border-b border-slate-200 min-w-max sm:min-w-0">
+              {tabs.map((tab) => {
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex-shrink-0 px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap ${
+                      activeTab === tab.id
+                        ? 'text-slate-900 border-b-2 border-slate-900 bg-slate-50'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 flex-shrink-0" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="p-8">
+          <div className="p-4 sm:p-6 lg:p-8">
             {activeTab === 'personal' && (
-              <form onSubmit={handleSavePersonal} className="space-y-6">
+              <form onSubmit={handleSavePersonal} className="space-y-4 sm:space-y-6">
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-2">
                     Full Name
@@ -783,7 +786,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                     type="text"
                     value={personalData.full_name}
                     onChange={(e) => setPersonalData({ ...personalData, full_name: e.target.value })}
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
                   />
                 </div>
 
@@ -795,7 +798,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                     type="email"
                     value={personalData.email}
                     onChange={(e) => setPersonalData({ ...personalData, email: e.target.value })}
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent bg-slate-50"
+                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent bg-slate-50 text-sm sm:text-base"
                     disabled
                   />
                   <p className="text-xs text-slate-500 mt-1">Email cannot be changed</p>
@@ -809,7 +812,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                     type="tel"
                     value={personalData.phone}
                     onChange={(e) => setPersonalData({ ...personalData, phone: e.target.value })}
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
                     placeholder="+1 (555) 123-4567"
                   />
                 </div>
@@ -817,16 +820,16 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-slate-900 text-white py-3 px-6 rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                  className="w-full bg-slate-900 text-white py-2.5 sm:py-3 px-4 sm:px-6 rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-sm sm:text-base"
                 >
                   {loading ? (
                     <>
-                      <Loader className="w-5 h-5 mr-2 animate-spin" />
+                      <Loader className="w-4 h-4 sm:w-5 sm:h-5 mr-2 animate-spin" />
                       Saving...
                     </>
                   ) : (
                     <>
-                      <Save className="w-5 h-5 mr-2" />
+                      <Save className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
                       Save Changes
                     </>
                   )}
@@ -836,35 +839,35 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
 
             {activeTab === 'business' && profile?.is_business && (
               <>
-                <form onSubmit={handleSaveBusiness} className="space-y-6">
+                <form onSubmit={handleSaveBusiness} className="space-y-4 sm:space-y-6">
                 {/* Only show logo upload for corporate and pro accounts */}
                 {(profile?.account_type === 'corporate' || profile?.account_type === 'pro' || profile?.is_corporate_account) && (
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-2">
                     Business Logo
                   </label>
-                  <div className="flex items-start space-x-4">
+                  <div className="flex flex-col sm:flex-row items-start gap-4">
                     {logoPreview ? (
                       <div className="relative">
                         <img
                           src={logoPreview}
                           alt="Business logo"
-                          className="w-32 h-32 object-contain border-2 border-slate-200 rounded-lg bg-white p-2"
+                          className="w-24 h-24 sm:w-32 sm:h-32 object-contain border-2 border-slate-200 rounded-lg bg-white p-2"
                         />
                         <button
                           type="button"
                           onClick={handleRemoveLogo}
                           className="absolute -top-2 -right-2 bg-red-500 text-white p-1 rounded-full hover:bg-red-600 transition-colors shadow-md"
                         >
-                          <X className="w-4 h-4" />
+                          <X className="w-3 h-3 sm:w-4 sm:h-4" />
                         </button>
                       </div>
                     ) : (
-                      <div className="w-32 h-32 border-2 border-dashed border-slate-300 rounded-lg flex items-center justify-center bg-slate-50">
-                        <Upload className="w-8 h-8 text-slate-400" />
+                      <div className="w-24 h-24 sm:w-32 sm:h-32 border-2 border-dashed border-slate-300 rounded-lg flex items-center justify-center bg-slate-50">
+                        <Upload className="w-6 h-6 sm:w-8 sm:h-8 text-slate-400" />
                       </div>
                     )}
-                    <div className="flex-1">
+                    <div className="flex-1 w-full sm:w-auto">
                       <input
                         ref={fileInputRef}
                         type="file"
@@ -875,7 +878,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                       />
                       <label
                         htmlFor="logo-upload"
-                        className="inline-block px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors cursor-pointer font-medium"
+                        className="inline-block px-3 sm:px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors cursor-pointer font-medium text-sm sm:text-base"
                       >
                         Choose Logo
                       </label>
@@ -898,7 +901,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                     type="text"
                     value={businessData.business_name}
                     onChange={(e) => setBusinessData({ ...businessData, business_name: e.target.value })}
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
                     placeholder="Acme Equipment Rentals"
                   />
                 </div>
@@ -911,7 +914,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                     type="text"
                     value={businessData.tax_id}
                     onChange={(e) => setBusinessData({ ...businessData, tax_id: e.target.value })}
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
                     placeholder="12-3456789"
                   />
                 </div>
@@ -941,7 +944,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                           type="text"
                           value={businessData.vat_registration_number}
                           onChange={(e) => setBusinessData({ ...businessData, vat_registration_number: e.target.value })}
-                          className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                          className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
                           placeholder="e.g., GB123456789"
                           required={businessData.is_vat_registered}
                         />
@@ -956,7 +959,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                         type="text"
                         value={businessData.company_number}
                         onChange={(e) => setBusinessData({ ...businessData, company_number: e.target.value })}
-                        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                        className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
                         placeholder="Optional"
                       />
                     </div>
@@ -974,15 +977,15 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                     onChange={(e) => setBusinessData({ ...businessData, business_description: e.target.value })}
                     rows={6}
                     placeholder="Describe your company, services, and expertise..."
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base resize-y"
                   />
                   <p className="text-xs text-slate-500 mt-1">This description will appear on your vendor profile</p>
                 </div>
                 )}
 
                 {/* Business Address Section */}
-                <div className="border-t border-slate-200 pt-6 mt-6">
-                  <h3 className="text-lg font-semibold text-slate-900 mb-4">Business Address</h3>
+                <div className="border-t border-slate-200 pt-4 sm:pt-6 mt-4 sm:mt-6">
+                  <h3 className="text-base sm:text-lg font-semibold text-slate-900 mb-3 sm:mb-4">Business Address</h3>
                   
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-2">
@@ -1000,89 +1003,91 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                     )}
                   </div>
 
-                  <div className="border-t border-slate-200 pt-6 mt-6">
-                    <h4 className="text-sm font-semibold text-slate-700 mb-4">Or enter manually:</h4>
+                  <div className="border-t border-slate-200 pt-4 sm:pt-6 mt-4 sm:mt-6">
+                    <h4 className="text-sm font-semibold text-slate-700 mb-3 sm:mb-4">Or enter manually:</h4>
                   </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">
-                      Address Line 1
-                    </label>
-                    <input
-                      type="text"
-                      value={addressData.address_line1}
-                      onChange={(e) => setAddressData({ ...addressData, address_line1: e.target.value })}
-                      className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
-                      placeholder="123 Main St"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">
-                      Address Line 2
-                    </label>
-                    <input
-                      type="text"
-                      value={addressData.address_line2}
-                      onChange={(e) => setAddressData({ ...addressData, address_line2: e.target.value })}
-                      className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
-                      placeholder="Apt 4B"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-4 sm:space-y-4">
                     <div>
                       <label className="block text-sm font-medium text-slate-700 mb-2">
-                        City
+                        Address Line 1
                       </label>
                       <input
                         type="text"
-                        value={addressData.city}
-                        onChange={(e) => setAddressData({ ...addressData, city: e.target.value })}
-                        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
-                        placeholder="New York"
+                        value={addressData.address_line1}
+                        onChange={(e) => setAddressData({ ...addressData, address_line1: e.target.value })}
+                        className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
+                        placeholder="123 Main St"
                       />
                     </div>
 
                     <div>
                       <label className="block text-sm font-medium text-slate-700 mb-2">
-                        State
+                        Address Line 2
                       </label>
                       <input
                         type="text"
-                        value={addressData.state}
-                        onChange={(e) => setAddressData({ ...addressData, state: e.target.value })}
-                        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
-                        placeholder="NY"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-2">
-                        Postal Code
-                      </label>
-                      <input
-                        type="text"
-                        value={addressData.postal_code}
-                        onChange={(e) => setAddressData({ ...addressData, postal_code: e.target.value })}
-                        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
-                        placeholder="10001"
+                        value={addressData.address_line2}
+                        onChange={(e) => setAddressData({ ...addressData, address_line2: e.target.value })}
+                        className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
+                        placeholder="Apt 4B"
                       />
                     </div>
 
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-2">
-                        Country
-                      </label>
-                      <input
-                        type="text"
-                        value={addressData.country}
-                        onChange={(e) => setAddressData({ ...addressData, country: e.target.value })}
-                        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
-                        placeholder="United States"
-                      />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                          City
+                        </label>
+                        <input
+                          type="text"
+                          value={addressData.city}
+                          onChange={(e) => setAddressData({ ...addressData, city: e.target.value })}
+                          className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
+                          placeholder="New York"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                          State
+                        </label>
+                        <input
+                          type="text"
+                          value={addressData.state}
+                          onChange={(e) => setAddressData({ ...addressData, state: e.target.value })}
+                          className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
+                          placeholder="NY"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                          Postal Code
+                        </label>
+                        <input
+                          type="text"
+                          value={addressData.postal_code}
+                          onChange={(e) => setAddressData({ ...addressData, postal_code: e.target.value })}
+                          className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
+                          placeholder="10001"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                          Country
+                        </label>
+                        <input
+                          type="text"
+                          value={addressData.country}
+                          onChange={(e) => setAddressData({ ...addressData, country: e.target.value })}
+                          className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
+                          placeholder="United States"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1090,16 +1095,16 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-slate-900 text-white py-3 px-6 rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                  className="w-full bg-slate-900 text-white py-2.5 sm:py-3 px-4 sm:px-6 rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-sm sm:text-base"
                 >
                   {loading ? (
                     <>
-                      <Loader className="w-5 h-5 mr-2 animate-spin" />
+                      <Loader className="w-4 h-4 sm:w-5 sm:h-5 mr-2 animate-spin" />
                       Saving...
                     </>
                   ) : (
                     <>
-                      <Save className="w-5 h-5 mr-2" />
+                      <Save className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
                       Save Changes
                     </>
                   )}
@@ -1109,18 +1114,18 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
             )}
 
             {activeTab === 'accreditations' && (profile?.account_type === 'corporate' || profile?.account_type === 'pro' || profile?.is_corporate_account) && (
-              <div className="space-y-6">
+              <div className="space-y-4 sm:space-y-6">
                 <div>
-                  <h2 className="text-xl font-bold text-slate-900 mb-4">Manage Accreditations</h2>
-                  <p className="text-slate-600 mb-6">
+                  <h2 className="text-lg sm:text-xl font-bold text-slate-900 mb-3 sm:mb-4">Manage Accreditations</h2>
+                  <p className="text-sm sm:text-base text-slate-600 mb-4 sm:mb-6">
                     Select an accreditation and upload your certification file. Once approved, it will appear on your vendor profile.
                   </p>
                 </div>
 
                 {/* Request New Accreditation */}
-                <div className="bg-slate-50 rounded-xl p-6 border border-slate-200">
-                  <h3 className="text-lg font-semibold text-slate-900 mb-4">Request New Accreditation</h3>
-                  <div className="space-y-4">
+                <div className="bg-slate-50 rounded-xl p-4 sm:p-6 border border-slate-200">
+                  <h3 className="text-base sm:text-lg font-semibold text-slate-900 mb-3 sm:mb-4">Request New Accreditation</h3>
+                  <div className="space-y-3 sm:space-y-4">
                     <div>
                       <label className="block text-sm font-medium text-slate-700 mb-2">
                         Select Accreditation
@@ -1128,7 +1133,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                       <select
                         value={selectedAccreditation}
                         onChange={(e) => setSelectedAccreditation(e.target.value)}
-                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        className="w-full px-3 sm:px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base"
                       >
                         <option value="">Choose an accreditation...</option>
                         {availableAccreditations
@@ -1150,7 +1155,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                           type="file"
                           accept=".pdf,.jpg,.jpeg,.png"
                           onChange={(e) => setCertificationFile(e.target.files?.[0] || null)}
-                          className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                          className="w-full px-3 sm:px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base"
                         />
                         <p className="text-xs text-slate-500 mt-1">PDF, JPG, or PNG. Max 10MB</p>
                       </div>
@@ -1160,7 +1165,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                       <button
                         onClick={() => handleCertificationUpload(selectedAccreditation)}
                         disabled={uploadingCertification}
-                        className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                        className="w-full px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm sm:text-base"
                       >
                         {uploadingCertification ? (
                           <>
@@ -1180,34 +1185,34 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
 
                 {/* Current Accreditations */}
                 <div>
-                  <h3 className="text-lg font-semibold text-slate-900 mb-4">Your Accreditations</h3>
+                  <h3 className="text-base sm:text-lg font-semibold text-slate-900 mb-3 sm:mb-4">Your Accreditations</h3>
                   {vendorAccreditations.length === 0 ? (
-                    <div className="bg-slate-50 rounded-xl p-8 text-center border border-slate-200">
-                      <Award className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-                      <p className="text-slate-600">No accreditations yet</p>
+                    <div className="bg-slate-50 rounded-xl p-6 sm:p-8 text-center border border-slate-200">
+                      <Award className="w-10 h-10 sm:w-12 sm:h-12 text-slate-400 mx-auto mb-3 sm:mb-4" />
+                      <p className="text-sm sm:text-base text-slate-600">No accreditations yet</p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-5 gap-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
                       {vendorAccreditations.map((va) => {
                         const acc = va.accreditation || {};
                         return (
                           <div 
                             key={va.id} 
-                            className="relative group bg-white border border-slate-200 rounded-xl p-4 hover:border-teal-300 transition-colors cursor-pointer"
+                            className="relative group bg-white border border-slate-200 rounded-xl p-3 sm:p-4 hover:border-teal-300 transition-colors cursor-pointer"
                           >
                             <div className="flex flex-col items-center text-center">
                               {acc.icon_url ? (
                                 <img 
                                   src={acc.icon_url} 
                                   alt={acc.name} 
-                                  className="w-16 h-16 rounded-lg object-contain border border-slate-200 p-2 bg-white mb-3" 
+                                  className="w-12 h-12 sm:w-16 sm:h-16 rounded-lg object-contain border border-slate-200 p-1.5 sm:p-2 bg-white mb-2 sm:mb-3" 
                                 />
                               ) : (
-                                <div className="w-16 h-16 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center mb-3 border border-slate-200">
-                                  <Award className="w-8 h-8 text-white" />
+                                <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center mb-2 sm:mb-3 border border-slate-200">
+                                  <Award className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
                                 </div>
                               )}
-                              <h4 className="font-semibold text-slate-900 text-sm mb-2 line-clamp-2">{acc.name}</h4>
+                              <h4 className="font-semibold text-slate-900 text-xs sm:text-sm mb-1.5 sm:mb-2 line-clamp-2">{acc.name}</h4>
                               <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${
                                 va.status === 'approved' ? 'bg-green-100 text-green-800' :
                                 va.status === 'denied' ? 'bg-red-100 text-red-800' :
@@ -1245,13 +1250,13 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
             {activeTab === 'payout' && profile?.is_business && (
               <>
                 {/* Stripe Connect Onboarding */}
-                <div className="mb-8">
+                <div className="mb-6 sm:mb-8">
                   <VendorStripeOnboarding />
                 </div>
                 
-                <form onSubmit={handleSavePayout} className="space-y-6">
-                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg mb-6">
-                    <p className="text-sm text-amber-800">
+                <form onSubmit={handleSavePayout} className="space-y-4 sm:space-y-6">
+                  <div className="p-3 sm:p-4 bg-amber-50 border border-amber-200 rounded-lg mb-4 sm:mb-6">
+                    <p className="text-xs sm:text-sm text-amber-800">
                       <strong>Security Note:</strong> Your banking information is stored securely and encrypted.
                     </p>
                   </div>
@@ -1264,7 +1269,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                     type="text"
                     value={payoutData.bank_account_holder}
                     onChange={(e) => setPayoutData({ ...payoutData, bank_account_holder: e.target.value })}
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
                     placeholder="John Doe"
                   />
                 </div>
@@ -1277,7 +1282,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                     type="text"
                     value={payoutData.bank_name}
                     onChange={(e) => setPayoutData({ ...payoutData, bank_name: e.target.value })}
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
                     placeholder="Chase Bank"
                   />
                 </div>
@@ -1290,7 +1295,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                     type="text"
                     value={payoutData.bank_routing_number}
                     onChange={(e) => setPayoutData({ ...payoutData, bank_routing_number: e.target.value })}
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
                     placeholder="123456789"
                   />
                 </div>
@@ -1303,7 +1308,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                     type="text"
                     value={payoutData.bank_account_number}
                     onChange={(e) => setPayoutData({ ...payoutData, bank_account_number: e.target.value })}
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
                     placeholder="1234567890"
                   />
                 </div>
@@ -1311,16 +1316,16 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-slate-900 text-white py-3 px-6 rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                  className="w-full bg-slate-900 text-white py-2.5 sm:py-3 px-4 sm:px-6 rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-sm sm:text-base"
                 >
                   {loading ? (
                     <>
-                      <Loader className="w-5 h-5 mr-2 animate-spin" />
+                      <Loader className="w-4 h-4 sm:w-5 sm:h-5 mr-2 animate-spin" />
                       Saving...
                     </>
                   ) : (
                     <>
-                      <Save className="w-5 h-5 mr-2" />
+                      <Save className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
                       Save Changes
                     </>
                   )}
@@ -1330,20 +1335,20 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
             )}
 
             {activeTab === 'opening-hours' && (profile?.account_type === 'vendor' || profile?.account_type === 'corporate' || profile?.is_corporate_account) && (
-              <div className="space-y-6">
+              <div className="space-y-4 sm:space-y-6">
                 <div>
-                  <h3 className="text-xl font-semibold text-slate-900 mb-2">Business Hours</h3>
-                  <p className="text-sm text-slate-600 mb-6">
+                  <h3 className="text-lg sm:text-xl font-semibold text-slate-900 mb-2">Business Hours</h3>
+                  <p className="text-xs sm:text-sm text-slate-600 mb-4 sm:mb-6">
                     Set your business hours. Listings will be unavailable outside these hours.
                   </p>
                 </div>
 
-                <form onSubmit={handleSaveBusinessHours} className="space-y-4">
+                <form onSubmit={handleSaveBusinessHours} className="space-y-3 sm:space-y-4">
                   {days.map((day) => {
                     const hours = businessHours[day.key];
                     return (
-                      <div key={day.key} className="flex items-center gap-4 p-4 border border-slate-200 rounded-lg">
-                        <div className="w-32">
+                      <div key={day.key} className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 p-3 sm:p-4 border border-slate-200 rounded-lg">
+                        <div className="w-full sm:w-32 flex-shrink-0">
                           <label className="flex items-center gap-2 cursor-pointer">
                             <input
                               type="checkbox"
@@ -1355,19 +1360,19 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                           </label>
                         </div>
                         {hours.open && (
-                          <div className="flex items-center gap-2 flex-1">
+                          <div className="flex items-center gap-2 flex-1 w-full sm:w-auto">
                             <input
                               type="time"
                               value={hours.start}
                               onChange={(e) => updateBusinessHour(day.key, 'start', e.target.value)}
-                              className="px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                              className="flex-1 sm:flex-none px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                             />
-                            <span className="text-slate-600">to</span>
+                            <span className="text-sm text-slate-600">to</span>
                             <input
                               type="time"
                               value={hours.end}
                               onChange={(e) => updateBusinessHour(day.key, 'end', e.target.value)}
-                              className="px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                              className="flex-1 sm:flex-none px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                             />
                           </div>
                         )}
@@ -1381,7 +1386,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-slate-900 text-white py-3 px-6 rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                    className="w-full bg-slate-900 text-white py-2.5 sm:py-3 px-4 sm:px-6 rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-sm sm:text-base"
                   >
                     {loading ? (
                       <>
@@ -1397,17 +1402,17 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                   </button>
                 </form>
 
-                <div className="border-t border-slate-200 pt-6">
-                  <div className="flex items-center justify-between mb-4">
+                <div className="border-t border-slate-200 pt-4 sm:pt-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
                     <div>
-                      <h3 className="text-lg font-semibold text-slate-900 mb-1">Business Closures</h3>
-                      <p className="text-sm text-slate-600">
+                      <h3 className="text-base sm:text-lg font-semibold text-slate-900 mb-1">Business Closures</h3>
+                      <p className="text-xs sm:text-sm text-slate-600">
                         Mark dates when your business will be closed. All listings will be unavailable during these periods.
                       </p>
                     </div>
                     <button
                       onClick={() => setShowClosuresModal(true)}
-                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                      className="px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 text-sm sm:text-base"
                     >
                       <Calendar className="w-4 h-4" />
                       Add Closure
@@ -1415,14 +1420,14 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                   </div>
 
                   {businessClosures.length === 0 ? (
-                    <div className="p-8 bg-slate-50 rounded-lg border border-slate-200 text-center">
-                      <Calendar className="w-12 h-12 text-slate-400 mx-auto mb-3" />
-                      <p className="text-slate-600">No business closures scheduled</p>
+                    <div className="p-6 sm:p-8 bg-slate-50 rounded-lg border border-slate-200 text-center">
+                      <Calendar className="w-10 h-10 sm:w-12 sm:h-12 text-slate-400 mx-auto mb-3" />
+                      <p className="text-sm sm:text-base text-slate-600">No business closures scheduled</p>
                     </div>
                   ) : (
                     <div className="space-y-3">
                       {businessClosures.map((closure) => (
-                        <div key={closure.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-lg border border-slate-200">
+                        <div key={closure.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 sm:p-4 bg-slate-50 rounded-lg border border-slate-200">
                           <div>
                             <p className="font-medium text-slate-900">
                               {new Date(closure.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -1545,18 +1550,18 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
             )}
 
             {activeTab === 'insurance' && (
-              <div className="space-y-6">
+              <div className="space-y-4 sm:space-y-6">
                 <div>
-                  <h2 className="text-xl font-bold text-slate-900 mb-4">Insurance Certificates</h2>
-                  <p className="text-slate-600 mb-6">
+                  <h2 className="text-lg sm:text-xl font-bold text-slate-900 mb-3 sm:mb-4">Insurance Certificates</h2>
+                  <p className="text-sm sm:text-base text-slate-600 mb-4 sm:mb-6">
                     Upload your insurance certificates for approval. Once approved, they will be visible to equipment owners when you make bookings.
                   </p>
                 </div>
 
                 {/* Upload New Insurance Certificate */}
-                <div className="bg-slate-50 rounded-xl p-6 border border-slate-200">
-                  <h3 className="text-lg font-semibold text-slate-900 mb-4">Upload New Certificate</h3>
-                  <div className="space-y-4">
+                <div className="bg-slate-50 rounded-xl p-4 sm:p-6 border border-slate-200">
+                  <h3 className="text-base sm:text-lg font-semibold text-slate-900 mb-3 sm:mb-4">Upload New Certificate</h3>
+                  <div className="space-y-3 sm:space-y-4">
                     <div>
                       <label className="block text-sm font-medium text-slate-700 mb-2">
                         Certificate Name <span className="text-red-500">*</span>
@@ -1566,11 +1571,11 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                         value={insuranceName}
                         onChange={(e) => setInsuranceName(e.target.value)}
                         placeholder="e.g., Public Liability Insurance"
-                        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium text-slate-700 mb-2">
                           Start Date <span className="text-red-500">*</span>
@@ -1579,7 +1584,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                           type="date"
                           value={insuranceStartDate}
                           onChange={(e) => setInsuranceStartDate(e.target.value)}
-                          className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                         />
                       </div>
 
@@ -1592,7 +1597,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                           value={insuranceExpiryDate}
                           onChange={(e) => setInsuranceExpiryDate(e.target.value)}
                           min={insuranceStartDate || new Date().toISOString().split('T')[0]}
-                          className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                         />
                       </div>
                     </div>
@@ -1605,7 +1610,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                         type="file"
                         accept=".pdf,.jpg,.jpeg,.png"
                         onChange={(e) => setInsuranceFile(e.target.files?.[0] || null)}
-                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        className="w-full px-3 sm:px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                       />
                       <p className="text-xs text-slate-500 mt-1">PDF, JPG, or PNG. Max 10MB</p>
                     </div>
@@ -1632,32 +1637,32 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
 
                 {/* Current Insurance Certificates */}
                 <div>
-                  <h3 className="text-lg font-semibold text-slate-900 mb-4">Your Insurance Certificates</h3>
+                  <h3 className="text-base sm:text-lg font-semibold text-slate-900 mb-3 sm:mb-4">Your Insurance Certificates</h3>
                   {insuranceCertificates.length === 0 ? (
-                    <div className="bg-slate-50 rounded-xl p-8 text-center border border-slate-200">
-                      <Shield className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-                      <p className="text-slate-600">No insurance certificates uploaded yet</p>
+                    <div className="bg-slate-50 rounded-xl p-6 sm:p-8 text-center border border-slate-200">
+                      <Shield className="w-10 h-10 sm:w-12 sm:h-12 text-slate-400 mx-auto mb-3 sm:mb-4" />
+                      <p className="text-sm sm:text-base text-slate-600">No insurance certificates uploaded yet</p>
                     </div>
                   ) : (
-                    <div className="space-y-4">
+                    <div className="space-y-3 sm:space-y-4">
                       {insuranceCertificates.map((cert) => {
                         const isExpired = new Date(cert.expiry_date) < new Date();
                         const isActive = cert.status === 'approved' && !isExpired;
                         return (
-                          <div key={cert.id} className="bg-white border border-slate-200 rounded-xl p-4">
-                            <div className="flex items-start justify-between">
-                              <div className="flex items-start gap-4 flex-1">
-                                <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
-                                  <FileText className="w-6 h-6 text-blue-600" />
+                          <div key={cert.id} className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4">
+                            <div className="flex flex-col sm:flex-row items-start sm:items-start justify-between gap-3">
+                              <div className="flex items-start gap-3 sm:gap-4 flex-1 min-w-0">
+                                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
+                                  <FileText className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600" />
                                 </div>
-                                <div className="flex-1">
+                                <div className="flex-1 min-w-0">
                                   <div className="flex items-center gap-2 mb-2">
-                                    <h4 className="font-semibold text-slate-900">{cert.certificate_name}</h4>
+                                    <h4 className="font-semibold text-sm sm:text-base text-slate-900 break-words">{cert.certificate_name}</h4>
                                     {isActive && (
-                                      <CheckCircle className="w-5 h-5 text-green-600" />
+                                      <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-600 flex-shrink-0" />
                                     )}
                                   </div>
-                                  <div className="text-sm text-slate-600 space-y-1">
+                                  <div className="text-xs sm:text-sm text-slate-600 space-y-1">
                                     <p>
                                       <span className="font-medium">Valid:</span> {new Date(cert.start_date).toLocaleDateString()} - {new Date(cert.expiry_date).toLocaleDateString()}
                                     </p>
@@ -1667,8 +1672,8 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                                       </p>
                                     )}
                                   </div>
-                                  <div className="flex items-center gap-2 mt-2">
-                                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${
+                                  <div className="flex flex-wrap items-center gap-2 mt-2">
+                                    <span className={`inline-block px-2 sm:px-3 py-1 rounded-full text-xs font-medium ${
                                       cert.status === 'approved' 
                                         ? (isExpired ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800')
                                         : cert.status === 'denied' 
@@ -1686,7 +1691,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                                     )}
                                   </div>
                                   {cert.denied_reason && (
-                                    <p className="text-xs text-red-600 mt-2">Reason: {cert.denied_reason}</p>
+                                    <p className="text-xs text-red-600 mt-2 break-words">Reason: {cert.denied_reason}</p>
                                   )}
                                 </div>
                               </div>
@@ -1694,7 +1699,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                                 href={cert.certificate_file_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="px-4 py-2 text-sm bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors flex items-center gap-2"
+                                className="px-3 sm:px-4 py-2 text-xs sm:text-sm bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors flex items-center gap-2 flex-shrink-0"
                               >
                                 <FileText className="w-4 h-4" />
                                 View
@@ -1710,76 +1715,76 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
             )}
 
             {activeTab === 'email' && (
-              <form onSubmit={handleSaveEmailPreferences} className="space-y-6">
-                <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg mb-6">
-                  <p className="text-sm text-blue-800">
+              <form onSubmit={handleSaveEmailPreferences} className="space-y-4 sm:space-y-6">
+                <div className="p-3 sm:p-4 bg-blue-50 border border-blue-200 rounded-lg mb-4 sm:mb-6">
+                  <p className="text-xs sm:text-sm text-blue-800">
                     <strong>Email Preferences:</strong> Control which email notifications you receive. You can always update these settings.
                   </p>
                 </div>
 
-                <div className="space-y-4">
-                  <label className="flex items-start space-x-3 p-4 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
+                <div className="space-y-3 sm:space-y-4">
+                  <label className="flex items-start gap-3 p-3 sm:p-4 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
                     <input
                       type="checkbox"
                       checked={emailPreferences.email_booking_confirmations}
                       onChange={(e) => setEmailPreferences({ ...emailPreferences, email_booking_confirmations: e.target.checked })}
-                      className="mt-1 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-slate-900"
+                      className="mt-0.5 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-slate-900 flex-shrink-0"
                     />
-                    <div className="flex-1">
-                      <div className="font-medium text-slate-900">Booking Confirmations</div>
-                      <div className="text-sm text-slate-600">Receive email when a booking is confirmed</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-sm sm:text-base text-slate-900">Booking Confirmations</div>
+                      <div className="text-xs sm:text-sm text-slate-600">Receive email when a booking is confirmed</div>
                     </div>
                   </label>
 
-                  <label className="flex items-start space-x-3 p-4 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
+                  <label className="flex items-start gap-3 p-3 sm:p-4 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
                     <input
                       type="checkbox"
                       checked={emailPreferences.email_booking_updates}
                       onChange={(e) => setEmailPreferences({ ...emailPreferences, email_booking_updates: e.target.checked })}
-                      className="mt-1 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-slate-900"
+                      className="mt-0.5 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-slate-900 flex-shrink-0"
                     />
-                    <div className="flex-1">
-                      <div className="font-medium text-slate-900">Booking Updates</div>
-                      <div className="text-sm text-slate-600">Receive email when booking status changes (cancelled, completed, etc.)</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-sm sm:text-base text-slate-900">Booking Updates</div>
+                      <div className="text-xs sm:text-sm text-slate-600">Receive email when booking status changes (cancelled, completed, etc.)</div>
                     </div>
                   </label>
 
-                  <label className="flex items-start space-x-3 p-4 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
+                  <label className="flex items-start gap-3 p-3 sm:p-4 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
                     <input
                       type="checkbox"
                       checked={emailPreferences.email_after_action_reports}
                       onChange={(e) => setEmailPreferences({ ...emailPreferences, email_after_action_reports: e.target.checked })}
-                      className="mt-1 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-slate-900"
+                      className="mt-0.5 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-slate-900 flex-shrink-0"
                     />
-                    <div className="flex-1">
-                      <div className="font-medium text-slate-900">After-Action Reports</div>
-                      <div className="text-sm text-slate-600">Receive email with after-action reports and collection documentation</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-sm sm:text-base text-slate-900">After-Action Reports</div>
+                      <div className="text-xs sm:text-sm text-slate-600">Receive email with after-action reports and collection documentation</div>
                     </div>
                   </label>
 
-                  <label className="flex items-start space-x-3 p-4 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
+                  <label className="flex items-start gap-3 p-3 sm:p-4 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
                     <input
                       type="checkbox"
                       checked={emailPreferences.email_daily_reminders}
                       onChange={(e) => setEmailPreferences({ ...emailPreferences, email_daily_reminders: e.target.checked })}
-                      className="mt-1 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-slate-900"
+                      className="mt-0.5 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-slate-900 flex-shrink-0"
                     />
-                    <div className="flex-1">
-                      <div className="font-medium text-slate-900">Daily Reminders</div>
-                      <div className="text-sm text-slate-600">Receive daily email reminders about upcoming bookings</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-sm sm:text-base text-slate-900">Daily Reminders</div>
+                      <div className="text-xs sm:text-sm text-slate-600">Receive daily email reminders about upcoming bookings</div>
                     </div>
                   </label>
 
-                  <label className="flex items-start space-x-3 p-4 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
+                  <label className="flex items-start gap-3 p-3 sm:p-4 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
                     <input
                       type="checkbox"
                       checked={emailPreferences.email_marketing}
                       onChange={(e) => setEmailPreferences({ ...emailPreferences, email_marketing: e.target.checked })}
-                      className="mt-1 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-slate-900"
+                      className="mt-0.5 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-slate-900 flex-shrink-0"
                     />
-                    <div className="flex-1">
-                      <div className="font-medium text-slate-900">Marketing & Promotions</div>
-                      <div className="text-sm text-slate-600">Receive occasional emails about new features and promotions</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-sm sm:text-base text-slate-900">Marketing & Promotions</div>
+                      <div className="text-xs sm:text-sm text-slate-600">Receive occasional emails about new features and promotions</div>
                     </div>
                   </label>
                 </div>
@@ -1787,16 +1792,16 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-slate-900 text-white py-3 px-6 rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                  className="w-full bg-slate-900 text-white py-2.5 sm:py-3 px-4 sm:px-6 rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-sm sm:text-base"
                 >
                   {loading ? (
                     <>
-                      <Loader className="w-5 h-5 mr-2 animate-spin" />
+                      <Loader className="w-4 h-4 sm:w-5 sm:h-5 mr-2 animate-spin" />
                       Saving...
                     </>
                   ) : (
                     <>
-                      <Save className="w-5 h-5 mr-2" />
+                      <Save className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
                       Save Preferences
                     </>
                   )}
