@@ -677,19 +677,64 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
         .from('business-assets')
         .getPublicUrl(fileName);
 
-      // Create insurance certificate record
-      const { error: insertError } = await supabase
-        .from('insurance_certificates')
-        .insert({
-          user_id: user.id,
-          certificate_file_url: publicUrl,
-          certificate_name: insuranceName.trim(),
-          start_date: insuranceStartDate,
-          expiry_date: insuranceExpiryDate,
-          status: 'pending',
-        });
+      // Verify we have a valid user ID
+      if (!user?.id) {
+        throw new Error('User not authenticated. Please sign in again.');
+      }
 
-      if (insertError) throw insertError;
+      // Get current session to verify auth.uid() matches user.id
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user?.id) {
+        throw new Error('No active session found. Please sign in again.');
+      }
+      
+      if (session.user.id !== user.id) {
+        console.warn('User ID mismatch:', { sessionUserId: session.user.id, userObjectId: user.id });
+      }
+
+      // Create insurance certificate record
+      // Ensure user_id matches auth.uid() for RLS policy
+      const insertData = {
+        user_id: session.user.id, // Use session.user.id to ensure it matches auth.uid()
+        certificate_file_url: publicUrl,
+        certificate_name: insuranceName.trim(),
+        start_date: insuranceStartDate,
+        expiry_date: insuranceExpiryDate,
+        status: 'pending',
+      };
+      
+      console.log('Inserting insurance certificate:', {
+        user_id: session.user.id,
+        auth_uid: session.user.id,
+        hasFile: !!publicUrl,
+        certificate_name: insuranceName.trim(),
+        start_date: insuranceStartDate,
+        expiry_date: insuranceExpiryDate,
+      });
+
+      const { data: insertData_result, error: insertError } = await supabase
+        .from('insurance_certificates')
+        .insert(insertData)
+        .select();
+
+      if (insertError) {
+        console.error('Insurance certificate insert error:', insertError);
+        console.error('Error details:', {
+          code: insertError.code,
+          message: insertError.message,
+          details: insertError.details,
+          hint: insertError.hint,
+        });
+        
+        // Provide more helpful error message
+        if (insertError.code === '42501' || insertError.message?.includes('row-level security')) {
+          throw new Error('Permission denied. Please ensure you are signed in and the database migration has been applied. If the issue persists, contact support.');
+        }
+        
+        throw insertError;
+      }
+      
+      console.log('Insurance certificate inserted successfully:', insertData_result);
 
       setInsuranceFile(null);
       setInsuranceName('');
@@ -893,30 +938,33 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                 </div>
                 )}
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Business Name
-                  </label>
-                  <input
-                    type="text"
-                    value={businessData.business_name}
-                    onChange={(e) => setBusinessData({ ...businessData, business_name: e.target.value })}
-                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
-                    placeholder="Acme Equipment Rentals"
-                  />
-                </div>
+                {/* Two Column Layout for Business Details */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                      Business Name
+                    </label>
+                    <input
+                      type="text"
+                      value={businessData.business_name}
+                      onChange={(e) => setBusinessData({ ...businessData, business_name: e.target.value })}
+                      className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
+                      placeholder="Acme Equipment Rentals"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Tax ID / EIN
-                  </label>
-                  <input
-                    type="text"
-                    value={businessData.tax_id}
-                    onChange={(e) => setBusinessData({ ...businessData, tax_id: e.target.value })}
-                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
-                    placeholder="12-3456789"
-                  />
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                      Tax ID / EIN
+                    </label>
+                    <input
+                      type="text"
+                      value={businessData.tax_id}
+                      onChange={(e) => setBusinessData({ ...businessData, tax_id: e.target.value })}
+                      className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
+                      placeholder="12-3456789"
+                    />
+                  </div>
                 </div>
 
                 {/* VAT Registration - Show for vendors and corporate accounts */}
@@ -936,33 +984,35 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                     </div>
 
                     {businessData.is_vat_registered && (
-                      <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-2">
-                          VAT Registration Number <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={businessData.vat_registration_number}
-                          onChange={(e) => setBusinessData({ ...businessData, vat_registration_number: e.target.value })}
-                          className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
-                          placeholder="e.g., GB123456789"
-                          required={businessData.is_vat_registered}
-                        />
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                        <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-2">
+                            VAT Registration Number <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={businessData.vat_registration_number}
+                            onChange={(e) => setBusinessData({ ...businessData, vat_registration_number: e.target.value })}
+                            className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
+                            placeholder="e.g., GB123456789"
+                            required={businessData.is_vat_registered}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-2">
+                            Company Number (if Ltd company)
+                          </label>
+                          <input
+                            type="text"
+                            value={businessData.company_number}
+                            onChange={(e) => setBusinessData({ ...businessData, company_number: e.target.value })}
+                            className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
+                            placeholder="Optional"
+                          />
+                        </div>
                       </div>
                     )}
-
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-2">
-                        Company Number (if Ltd company)
-                      </label>
-                      <input
-                        type="text"
-                        value={businessData.company_number}
-                        onChange={(e) => setBusinessData({ ...businessData, company_number: e.target.value })}
-                        className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
-                        placeholder="Optional"
-                      />
-                    </div>
                   </>
                 )}
 
