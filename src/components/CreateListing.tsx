@@ -77,6 +77,7 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
   const [aiEnriching, setAiEnriching] = useState(false);
   const [locationCoords, setLocationCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locationIsValid, setLocationIsValid] = useState(false);
+  const [useBusinessAddress, setUseBusinessAddress] = useState(false);
   const [lookingUpVehicle, setLookingUpVehicle] = useState(false);
   const [vehicleLookupError, setVehicleLookupError] = useState('');
   const [vehicleData, setVehicleData] = useState<any>(null);
@@ -2750,39 +2751,108 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
             <label className="block text-sm font-medium text-slate-700 mb-2">
               Location <span className="text-red-500">*</span>
             </label>
-            {profile && (profile.address_line1 || profile.address) && (
-              <button
-                type="button"
-                onClick={async () => {
-                  const businessAddress = profile.address || `${profile.address_line1 || ''} ${profile.address_line2 || ''}`.trim();
-                  if (businessAddress) {
-                    // Geocode the business address to get coordinates
-                    const coords = await geocodeAddress(businessAddress);
-                    if (coords) {
-                      handleLocationChange(businessAddress, coords.lat, coords.lng);
-                      setLocationIsValid(true);
+            {profile && (profile.address_line1 || profile.address || profile.business_address) && (
+              <label className="flex items-center gap-2 mb-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={useBusinessAddress}
+                  onChange={async (e) => {
+                    const checked = e.target.checked;
+                    setUseBusinessAddress(checked);
+                    
+                    if (checked) {
+                      // Use business address from profile
+                      const businessAddress = profile.business_address || profile.address || `${profile.address_line1 || ''} ${profile.address_line2 || ''}`.trim();
+                      if (businessAddress) {
+                        // Extract city/town from business address
+                        const addressParts = businessAddress.split(',').map(part => part.trim());
+                        let cityName = '';
+                        
+                        // Try to find city - usually second-to-last or last part
+                        if (addressParts.length >= 2) {
+                          const lastPart = addressParts[addressParts.length - 1].toUpperCase();
+                          const isCountryCode = lastPart.length <= 3 || 
+                            ['UK', 'USA', 'US', 'GB', 'GBR'].includes(lastPart);
+                          
+                          if (isCountryCode && addressParts.length >= 3) {
+                            cityName = addressParts[addressParts.length - 2];
+                          } else {
+                            cityName = addressParts.length >= 3 
+                              ? addressParts[addressParts.length - 2] 
+                              : addressParts[addressParts.length - 1];
+                          }
+                        } else {
+                          cityName = addressParts[0];
+                        }
+                        
+                        // Geocode the business address to get coordinates
+                        const coords = await geocodeAddress(businessAddress);
+                        if (coords) {
+                          setFormData((prev) => ({
+                            ...prev,
+                            location: cityName,
+                            fullAddress: businessAddress,
+                            pickupAddress: prev.pickupAvailable ? businessAddress : prev.pickupAddress
+                          }));
+                          setLocationCoords(coords);
+                          setLocationIsValid(true);
+                        } else {
+                          // Still set the address even if geocoding fails
+                          setFormData((prev) => ({
+                            ...prev,
+                            location: cityName,
+                            fullAddress: businessAddress,
+                            pickupAddress: prev.pickupAvailable ? businessAddress : prev.pickupAddress
+                          }));
+                          setLocationIsValid(false);
+                        }
+                        
+                        // If pickup is enabled, also populate pickup address
+                        if (formData.pickupAvailable) {
+                          setFormData((prev) => ({
+                            ...prev,
+                            pickupAddress: businessAddress
+                          }));
+                        }
+                      }
                     } else {
-                      alert('Could not find coordinates for business address. Please select from autocomplete.');
+                      // Clear location when unchecked
+                      setFormData((prev) => ({
+                        ...prev,
+                        location: '',
+                        fullAddress: ''
+                      }));
+                      setLocationCoords(null);
+                      setLocationIsValid(false);
                     }
-                  }
-                }}
-                className="mb-2 px-4 py-2 text-sm bg-blue-50 text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors flex items-center gap-2"
-              >
-                <MapPin className="w-4 h-4" />
-                Use Business Location
-              </button>
+                  }}
+                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                />
+                <span className="text-sm font-medium text-slate-700 flex items-center gap-2">
+                  <MapPin className="w-4 h-4" />
+                  Use Business Address
+                </span>
+              </label>
             )}
-            <LocationAutocomplete
-              value={formData.location}
-              onChange={(address, lat, lng, city) => {
-                handleLocationChange(address, lat, lng, city);
-                setLocationIsValid(!!lat && !!lng);
-              }}
-              isValid={locationIsValid}
-              required={true}
-              placeholder="e.g., London, Manchester, Birmingham"
-              className="w-full pl-10 px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-slate-900"
-            />
+            {!useBusinessAddress && (
+              <LocationAutocomplete
+                value={formData.location}
+                onChange={(address, lat, lng, city) => {
+                  handleLocationChange(address, lat, lng, city);
+                  setLocationIsValid(!!lat && !!lng);
+                }}
+                isValid={locationIsValid}
+                required={true}
+                placeholder="e.g., London, Manchester, Birmingham"
+                className="w-full pl-10 px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-slate-900"
+              />
+            )}
+            {useBusinessAddress && (
+              <div className="w-full px-4 py-3 border border-slate-300 rounded-lg bg-slate-50 text-slate-700">
+                <p className="text-sm font-medium">{formData.location || 'Business address'}</p>
+                <p className="text-xs text-slate-500 mt-1">Using your business address from account settings</p>
+              </div>
+            )}
             {!locationIsValid && formData.location && (
               <p className="text-xs text-red-500 mt-1">
                 Please select a location from the dropdown suggestions
@@ -2804,7 +2874,14 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                   type="checkbox"
                   id="pickupAvailableDesktop"
                   checked={formData.pickupAvailable}
-                  onChange={(e) => setFormData({ ...formData, pickupAvailable: e.target.checked })}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setFormData((prev) => ({
+                      ...prev,
+                      pickupAvailable: checked,
+                      pickupAddress: checked && useBusinessAddress && prev.fullAddress ? prev.fullAddress : (checked ? prev.pickupAddress : prev.pickupAddress)
+                    }));
+                  }}
                   className="mt-1 w-5 h-5 text-slate-900 border-slate-300 rounded focus:ring-2 focus:ring-slate-900"
                 />
                 <div className="flex-1">
@@ -2826,11 +2903,14 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
                     value={formData.pickupAddress}
                     onChange={(e) => setFormData({ ...formData, pickupAddress: e.target.value })}
                     rows={3}
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-slate-900"
-                    placeholder="Enter full pickup address (will only be shown to clients after booking confirmation)"
+                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-slate-900 disabled:bg-slate-100 disabled:cursor-not-allowed"
+                    placeholder={useBusinessAddress ? "Full business address (auto-populated)" : "Enter full pickup address (will only be shown to clients after booking confirmation)"}
+                    disabled={useBusinessAddress}
                   />
                   <p className="text-xs text-slate-500 mt-1">
-                    This address will only be visible to clients after they complete a booking
+                    {useBusinessAddress 
+                      ? "Using your business address from account settings" 
+                      : "This address will only be visible to clients after they complete a booking"}
                   </p>
                 </div>
               )}
