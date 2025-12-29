@@ -150,18 +150,7 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
 
   /** Role-based dashboard selection */
   const goToDashboardForRole = () => {
-    if (!profile) return navigate("/dashboard");
-
-    const routes: Record<string, string> = {
-      vendor: "/vendor/dashboard",
-      client: "/client/dashboard",
-      corporate: "/corporate/dashboard",
-      child: "/child/dashboard",
-      master: "/admin/crm",
-      admin: "/admin/crm"
-    };
-
-    navigate(routes[profile.account_type] || "/dashboard");
+    navigate(getDashboardPath(profile));
   };
 
   return (
@@ -489,7 +478,7 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
           onClose={() => setNotificationPanelOpen(false)}
           onNavigateToBooking={() => {
             setNotificationPanelOpen(false);
-            navigate("/dashboard");
+            navigate(getDashboardPath(profile));
           }}
         />
       )}
