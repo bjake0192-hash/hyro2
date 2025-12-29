@@ -2,6 +2,7 @@
 import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import { getDashboardPath } from "../utils/dashboardUtils";
 
 type Props = {
   children: React.ReactElement;
@@ -22,7 +23,7 @@ export default function ProtectedRoute({ children, allowedRoles }: Props) {
 
   if (allowedRoles && profile && !allowedRoles.includes(profile.account_type)) {
     // If user is authenticated but not allowed: redirect to their dashboard
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={getDashboardPath(profile)} replace />;
   }
 
   return children;
