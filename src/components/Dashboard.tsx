@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { useOutletContext, useNavigate } from 'react-router-dom';
 import { supabase, Booking } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { Calendar, TrendingUp, DollarSign, Package, MessageCircle, CheckCircle, XCircle, Eye, Plus, Wrench } from 'lucide-react';
@@ -12,6 +12,7 @@ import MyOrders from './MyOrders';
 import ManualBooking from './ManualBooking';
 import AfterActionReportModal from './AfterActionReportModal';
 import MyFiles from './MyFiles';
+import { getDashboardPath } from '../utils/dashboardUtils';
 
 type OutletContextType = {
   onNavigate: (page: string, data?: string) => void;
@@ -39,7 +40,15 @@ type BookingsByMonth = {
 
 export default function Dashboard() {
   const { user, profile } = useAuth();
+  const navigate = useNavigate();
   const { onNavigate } = useOutletContext<OutletContextType>();
+  
+  // Redirect corporate accounts to corporate dashboard
+  useEffect(() => {
+    if (profile && (profile.account_type === 'corporate' || profile.is_corporate_account)) {
+      navigate('/corporate/dashboard', { replace: true });
+    }
+  }, [profile, navigate]);
   const [stats, setStats] = useState<DashboardStats>({
     totalIncome: 0,
     activeBookings: 0,
