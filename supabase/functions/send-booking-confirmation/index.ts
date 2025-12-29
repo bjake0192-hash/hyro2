@@ -43,7 +43,8 @@ Deno.serve(async (req: Request) => {
         customer_email,
         customer_phone,
         payment_status,
-        listing:listings(*, pickup_available, pickup_address),
+        listing:listings(*, pickup_available, pickup_address, owner_id),
+        owner:profiles!bookings_owner_id_fkey(business_address, full_name),
         renter:profiles!bookings_renter_id_fkey(*),
         owner:profiles!bookings_owner_id_fkey(*)
       `)
@@ -173,10 +174,14 @@ Visit Hyro: ${baseUrl}`;
                 <h3 style="color: #1e293b; margin: 0 0 15px 0; font-size: 20px; font-weight: 600;">${booking.listing?.title || 'Equipment Rental'}</h3>
                 <p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Booking Period:</strong><br/>${startDate} to ${endDate}</p>
                 ${booking.listing?.location ? `<p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Location:</strong> ${booking.listing.location}</p>` : ''}
-                ${booking.listing?.pickup_available && booking.listing?.pickup_address ? 
-                  `<p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Pickup Address:</strong> ${booking.listing.pickup_address}</p>
-                   <p style="font-size: 14px; color: #059669; margin-top: 10px; font-weight: 600;">✓ Pickup Available: You can collect the equipment from the address above.</p>` : 
-                  `<p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Delivery Address:</strong> ${booking.delivery_address || 'To be confirmed'}</p>`
+                ${booking.will_collect ? 
+                  `<p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Collection Address:</strong> ${booking.listing?.pickup_address || booking.owner?.business_address || 'Please contact the vendor for collection details'}</p>
+                   <p style="font-size: 14px; color: #059669; margin-top: 10px; font-weight: 600;">✓ Collection: You will collect the equipment from the address above.</p>` :
+                  (booking.listing?.pickup_available && booking.listing?.pickup_address && !booking.delivery_address ? 
+                    `<p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Pickup Address:</strong> ${booking.listing.pickup_address}</p>
+                     <p style="font-size: 14px; color: #059669; margin-top: 10px; font-weight: 600;">✓ Pickup Available: You can collect the equipment from the address above.</p>` : 
+                    `<p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Delivery Address:</strong> ${booking.delivery_address || 'To be confirmed'}</p>`
+                  )
                 }
                 ${booking.delivery_notes ? `<p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Delivery Notes:</strong> ${booking.delivery_notes}</p>` : ""}
                 <hr style="margin: 20px 0; border: none; border-top: 1px solid #e2e8f0;"/>
@@ -397,8 +402,11 @@ ${booking.listing.title}
 Customer: ${isManualBooking ? (booking.customer_name || 'Customer') : booking.renter.full_name}
 Email: ${isManualBooking ? (booking.customer_email || 'N/A') : booking.renter.email}
 ${(isManualBooking ? booking.customer_phone : booking.renter.phone) ? `Phone: ${isManualBooking ? booking.customer_phone : booking.renter.phone}\n` : ""}Booking Period: ${startDate} to ${endDate}
-Delivery Address: ${booking.delivery_address}
-${booking.delivery_notes ? `Delivery Notes: ${booking.delivery_notes}\n` : ""}
+${booking.will_collect ? 
+  `Collection Address: ${booking.listing?.pickup_address || booking.owner?.business_address || 'Please contact the vendor for collection details'}\n✓ Collection: You will collect the equipment from the address above.\n` :
+  `Delivery Address: ${booking.delivery_address || 'To be confirmed'}\n`
+}
+${booking.delivery_notes && !booking.will_collect ? `Delivery Notes: ${booking.delivery_notes}\n` : ""}
 Subtotal: £${subtotal.toFixed(2)}
 ${taxAmount > 0 ? `Tax (20%): £${taxAmount.toFixed(2)}\n` : ''}Payment Received: £${finalTotal > 0 ? finalTotal.toFixed(2) : (booking.listing?.daily_rate ? (Number(booking.listing.daily_rate) * Math.ceil((new Date(booking.end_date).getTime() - new Date(booking.start_date).getTime()) / (1000 * 60 * 60 * 24))).toFixed(2) : '0.00')}
 
