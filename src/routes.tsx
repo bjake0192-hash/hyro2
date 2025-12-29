@@ -10,6 +10,7 @@ import DashboardLayout from "./layouts/DashboardLayout";
 // Protected
 import ProtectedRoute from "./components/ProtectedRoute";
 import { useAuth } from "./contexts/AuthContext";
+import { getDashboardPath } from "./utils/dashboardUtils";
 
 // Public Pages
 import HomeWrapper from "./components/HomeWrapper";
@@ -96,16 +97,10 @@ function RoleRedirect() {
   React.useEffect(() => {
     if (loading) return;
     if (!user) return navigate("/signin");
+    if (!profile) return navigate("/");
 
-    switch (profile?.account_type) {
-      case "client": return navigate("/client/dashboard");
-      case "vendor": return navigate("/vendor/dashboard");
-      case "corporate": return navigate("/corporate/dashboard");
-      case "master_admin": return navigate("/admin/crm");
-      case "child": return navigate("/child/dashboard");
-      default: return navigate("/");
-    }
-  }, [user, profile, loading]);
+    navigate(getDashboardPath(profile), { replace: true });
+  }, [user, profile, loading, navigate]);
 
   return null;
 }
