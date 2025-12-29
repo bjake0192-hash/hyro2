@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import { pushNotificationService, PushNotificationToken, PushNotification } from '../utils/pushNotifications';
-import { Capacitor } from '@capacitor/core';
+
+// Capacitor stub for web builds
+const Capacitor = {
+  isNativePlatform: () => false,
+  getPlatform: () => 'web'
+};
 
 export function usePushNotifications() {
   const [token, setToken] = useState<string | null>(null);
