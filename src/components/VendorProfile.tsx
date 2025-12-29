@@ -105,7 +105,7 @@ export default function VendorProfile() {
   const fetchVendorData = async () => {
     try {
       setLoading(true);
-      console.log('Fetching vendor data for ID:', vendorId);
+      console.log('Fetching vendor data for ID/slug:', vendorId);
 
       if (!vendorId) {
         console.error('No vendorId provided');
@@ -114,21 +114,22 @@ export default function VendorProfile() {
         return;
       }
 
-      // Validate vendorId is a valid UUID format
+      // Check if vendorId is a UUID or a slug
       const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      if (!uuidRegex.test(vendorId)) {
-        console.error('Invalid vendorId format:', vendorId);
-        setVendor(null);
-        setLoading(false);
-        return;
-      }
+      const isUuid = uuidRegex.test(vendorId);
 
-      // Fetch the profile - try with public access first, then authenticated
-      const { data: profileData, error: profileError } = await supabase
+      // Fetch the profile - support both UUID and slug lookups
+      const query = supabase
         .from('profiles')
-        .select('id, full_name, company_name, business_name, logo_url, location, city, country, created_at, average_vendor_rating, total_vendor_ratings, account_type, is_corporate_account, business_description')
-        .eq('id', vendorId)
-        .maybeSingle();
+        .select('id, full_name, company_name, business_name, logo_url, location, city, country, created_at, average_vendor_rating, total_vendor_ratings, account_type, is_corporate_account, business_description, slug, subdomain');
+      
+      if (isUuid) {
+        query.eq('id', vendorId);
+      } else {
+        query.eq('slug', vendorId);
+      }
+      
+      const { data: profileData, error: profileError } = await query.maybeSingle();
 
       if (profileError) {
         console.error('Error fetching vendor profile:', profileError);
