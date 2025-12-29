@@ -5,7 +5,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useLocale } from "../contexts/LocaleContext";
 import { useVat } from "../contexts/VatContext";
 import { calculatePriceForListing, getVatLabelForListing } from "../utils/vatUtils";
-import { Check, MapPin } from "lucide-react";
+import { Check, MapPin, CheckCircle } from "lucide-react";
 import LocationAutocomplete from "./LocationAutocomplete";
 import MapView from "./MapView";
 import BrandedLoader from "./BrandedLoader";
@@ -44,6 +44,7 @@ export default function Checkout() {
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [deliveryNotes, setDeliveryNotes] = useState("");
   const [deliveryCoords, setDeliveryCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [willCollect, setWillCollect] = useState(false);
 
   // Discount states
   const [discountCodeInput, setDiscountCodeInput] = useState(""); // user-entered code
@@ -70,10 +71,12 @@ export default function Checkout() {
           .from("listings")
           .select(`
             *,
+            pickup_address,
             owner:profiles!listings_owner_id_fkey(
               account_type,
               is_vat_registered,
-              is_corporate_account
+              is_corporate_account,
+              business_address
             )
           `)
           .eq("id", listingId)
@@ -325,7 +328,7 @@ export default function Checkout() {
 
     // --- Proceed to payment / booking ---
   const handleProceedToPayment = async () => {
-    if (!customerName || !customerPhone || !customerEmail || !deliveryAddress || !deliveryCoords) {
+    if (!customerName || !customerPhone || !customerEmail || (!willCollect && (!deliveryAddress || !deliveryCoords))) {
       alert("Please complete all required fields.");
       return;
     }
@@ -348,9 +351,10 @@ export default function Checkout() {
         customer_vat_number: customerVatNumber || null,
         customer_phone: customerPhone,
         customer_email: customerEmail,
-        delivery_address: deliveryAddress,
-        delivery_latitude: deliveryCoords.lat,
-        delivery_longitude: deliveryCoords.lng,
+        delivery_address: willCollect ? null : deliveryAddress,
+        delivery_latitude: willCollect ? null : deliveryCoords?.lat || null,
+        delivery_longitude: willCollect ? null : deliveryCoords?.lng || null,
+        will_collect: willCollect,
         delivery_notes: deliveryNotes,
         subtotal,
         discount_code_id: discountCodeId,
@@ -1004,17 +1008,34 @@ export default function Checkout() {
                 </div>
               </div>
 
-              {/* Delivery Details */}
-              {bookingData.delivery_address && (
+              {/* Delivery/Collection Details */}
+              {(bookingData.delivery_address || bookingData.will_collect) && (
                 <div className="border-b border-slate-200 pb-6 mb-6">
-                  <h4 className="text-sm font-semibold text-slate-700 mb-4 uppercase tracking-wide">Delivery Information</h4>
+                  <h4 className="text-sm font-semibold text-slate-700 mb-4 uppercase tracking-wide">
+                    {bookingData.will_collect ? 'Collection Information' : 'Delivery Information'}
+                  </h4>
                   <div className="text-sm">
-                    <p className="text-slate-500 mb-1">Delivery Address</p>
-                    <p className="font-medium text-slate-900 mb-3">{bookingData.delivery_address}</p>
-                    {bookingData.delivery_notes && (
+                    {bookingData.will_collect ? (
                       <>
-                        <p className="text-slate-500 mb-1">Delivery Notes</p>
-                        <p className="font-medium text-slate-900">{bookingData.delivery_notes}</p>
+                        <p className="text-slate-500 mb-1">Collection Address</p>
+                        <p className="font-medium text-slate-900 mb-3">
+                          {listing?.pickup_address || (listing as any)?.owner?.business_address || 'Please contact the vendor for collection details'}
+                        </p>
+                        <p className="text-xs text-green-600 mt-2 flex items-center gap-1">
+                          <CheckCircle className="w-3 h-3" />
+                          You will collect the equipment from this address
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-slate-500 mb-1">Delivery Address</p>
+                        <p className="font-medium text-slate-900 mb-3">{bookingData.delivery_address}</p>
+                        {bookingData.delivery_notes && (
+                          <>
+                            <p className="text-slate-500 mb-1">Delivery Notes</p>
+                            <p className="font-medium text-slate-900">{bookingData.delivery_notes}</p>
+                          </>
+                        )}
                       </>
                     )}
                   </div>
@@ -1156,31 +1177,55 @@ export default function Checkout() {
           <h2 className="text-xl font-bold mb-4 flex items-center">
             <MapPin className="w-5 h-5 mr-2" /> Delivery Details
           </h2>
-          <LocationAutocomplete
-            value={deliveryAddress}
-            onChange={(address, lat, lng) => {
-              setDeliveryAddress(address);
-              if (lat && lng) setDeliveryCoords({ lat, lng });
-            }}
-            placeholder="Start typing your delivery address..."
-          />
-          {deliveryCoords && (
-            <div className="mt-4 h-64 border rounded-lg overflow-hidden">
-              <MapView
-                listings={[]}
-                center={deliveryCoords}
-                zoom={15}
-                onMapClick={(lat, lng) => setDeliveryCoords({ lat, lng })}
-                deliveryMarker={deliveryCoords}
+          <label className="flex items-center gap-2 mb-4 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={willCollect}
+              onChange={(e) => {
+                setWillCollect(e.target.checked);
+                if (e.target.checked) {
+                  setDeliveryAddress("");
+                  setDeliveryCoords(null);
+                }
+              }}
+              className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+            />
+            <span className="text-sm font-medium text-slate-700">I Will Collect</span>
+          </label>
+          {!willCollect && (
+            <>
+              <LocationAutocomplete
+                value={deliveryAddress}
+                onChange={(address, lat, lng) => {
+                  setDeliveryAddress(address);
+                  if (lat && lng) setDeliveryCoords({ lat, lng });
+                }}
+                placeholder="Start typing your delivery address..."
               />
-            </div>
+              {deliveryCoords && (
+                <div className="mt-4 h-64 border rounded-lg overflow-hidden">
+                  <MapView
+                    listings={[]}
+                    center={deliveryCoords}
+                    zoom={15}
+                    onMapClick={(lat, lng) => setDeliveryCoords({ lat, lng })}
+                    deliveryMarker={deliveryCoords}
+                  />
+                </div>
+              )}
+              <textarea
+                value={deliveryNotes}
+                onChange={(e) => setDeliveryNotes(e.target.value)}
+                placeholder="Additional delivery instructions"
+                className="border rounded-lg p-3 mt-4 w-full"
+              />
+            </>
           )}
-          <textarea
-            value={deliveryNotes}
-            onChange={(e) => setDeliveryNotes(e.target.value)}
-            placeholder="Additional delivery instructions"
-            className="border rounded-lg p-3 mt-4 w-full"
-          />
+          {willCollect && (
+            <p className="text-sm text-slate-600 mt-2">
+              You will collect the equipment from the vendor's address. Collection details will be provided in your confirmation email.
+            </p>
+          )}
         </div>
 
         {/* Summary */}
