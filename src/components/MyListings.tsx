@@ -126,9 +126,10 @@ export default function MyListings() {
         .order('created_at', { ascending: false });
       if (error) throw error;
       setListings(data || []);
-      // Update count if vendor account
+      // Update count if vendor account - only count non-deleted listings
       if (isVendorAccount && data) {
-        setListingCount(data.length);
+        const nonDeletedCount = data.filter(l => !l.is_deleted).length;
+        setListingCount(nonDeletedCount);
       }
     } catch (error) {
       console.error('Error fetching listings:', error);
