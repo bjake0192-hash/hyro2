@@ -85,7 +85,13 @@ Deno.serve(async (req: Request) => {
       total_amount: booking.total_amount,
       subtotal: booking.subtotal,
       tax_amount: booking.tax_amount,
-      payment_status: booking.payment_status
+      payment_status: booking.payment_status,
+      isManualBooking: booking.payment_status === 'manual',
+      customer_email: booking.customer_email,
+      renter_email: booking.renter?.email,
+      renter_email_booking_confirmations: booking.renter?.email_booking_confirmations,
+      owner_email: booking.owner?.email,
+      owner_email_booking_confirmations: booking.owner?.email_booking_confirmations
     });
 
     // Check if this is a manual booking (payment_status = 'manual')
@@ -121,7 +127,9 @@ Deno.serve(async (req: Request) => {
     const emailsSent = [];
 
     // For manual bookings, send to customer_email instead of renter email
+    console.log(`[Email Logic] isManualBooking: ${isManualBooking}, customer_email: ${booking.customer_email}`);
     if (isManualBooking && booking.customer_email) {
+      console.log('[Email Logic] Sending manual booking email to customer');
       const customerName = booking.customer_name || 'Customer';
       // Ensure total_amount is properly formatted - handle null/undefined cases
       const totalAmount = booking.total_amount != null ? Number(booking.total_amount) : 0;
@@ -263,8 +271,12 @@ Visit Hyro: ${baseUrl}`;
         }),
       });
 
+      const customerResponseData = await customerResponse.json().catch(() => null);
+      console.log(`[Email Result] Customer email response: ${customerResponse.status}`, customerResponseData);
+      
       if (customerResponse.ok) {
         emailsSent.push("customer");
+        console.log('[Email Result] Customer email sent successfully');
       } else {
         const errorText = await customerResponse.text();
         console.error('Failed to send customer email:', customerResponse.status, errorText);
@@ -274,9 +286,12 @@ Visit Hyro: ${baseUrl}`;
       // Only skip if email_booking_confirmations is explicitly false
       const shouldSendEmail = booking.renter.email_booking_confirmations !== false;
       
+      console.log(`[Email Logic] Regular booking - renter email: ${booking.renter.email}, shouldSendEmail: ${shouldSendEmail}, email_booking_confirmations: ${booking.renter.email_booking_confirmations}`);
+      
       if (!shouldSendEmail) {
         console.log('Skipping renter email - email_booking_confirmations is false');
       } else {
+        console.log('[Email Logic] Sending regular booking email to renter');
       const totalAmount = booking.total_amount != null ? Number(booking.total_amount) : 0;
       const subtotal = booking.subtotal != null ? Number(booking.subtotal) : totalAmount;
       const taxAmount = booking.tax_amount != null ? Number(booking.tax_amount) : 0;
@@ -411,8 +426,12 @@ Visit Hyro: ${baseUrl}`;
         }),
       });
 
+      const renterResponseData = await renterResponse.json().catch(() => null);
+      console.log(`[Email Result] Renter email response: ${renterResponse.status}`, renterResponseData);
+      
       if (renterResponse.ok) {
         emailsSent.push("renter");
+        console.log('[Email Result] Renter email sent successfully');
       } else {
         const errorText = await renterResponse.text();
         console.error('Failed to send renter email:', renterResponse.status, errorText);
@@ -421,11 +440,11 @@ Visit Hyro: ${baseUrl}`;
     } else if (!isManualBooking) {
       console.log('Skipping renter email - no renter email or renter not found');
     }
-    } else if (!isManualBooking) {
-      console.log('Skipping renter email - no renter email or renter not found');
-    }
 
-    if (booking.owner.email_booking_confirmations) {
+    // Send owner email if email_booking_confirmations is not explicitly false
+    console.log(`[Email Logic] Owner email check - email: ${booking.owner?.email}, email_booking_confirmations: ${booking.owner?.email_booking_confirmations}`);
+    if (booking.owner?.email && booking.owner.email_booking_confirmations !== false) {
+      console.log('[Email Logic] Sending owner notification email');
       const totalAmount = booking.total_amount != null ? Number(booking.total_amount) : 0;
       const subtotal = booking.subtotal != null ? Number(booking.subtotal) : totalAmount;
       const taxAmount = booking.tax_amount != null ? Number(booking.tax_amount) : 0;
@@ -559,8 +578,12 @@ Visit Hyro: ${baseUrl}`;
         }),
       });
 
+      const ownerResponseData = await ownerResponse.json().catch(() => null);
+      console.log(`[Email Result] Owner email response: ${ownerResponse.status}`, ownerResponseData);
+      
       if (ownerResponse.ok) {
         emailsSent.push("owner");
+        console.log('[Email Result] Owner email sent successfully');
       } else {
         const errorText = await ownerResponse.text();
         console.error('Failed to send owner email:', ownerResponse.status, errorText);
@@ -569,11 +592,18 @@ Visit Hyro: ${baseUrl}`;
       console.log('Skipping owner email - email_booking_confirmations is false or owner email not found');
     }
 
+    console.log(`[Email Summary] Emails sent: ${emailsSent.join(', ') || 'none'}`);
+    
     return new Response(
       JSON.stringify({
         success: true,
         message: "Confirmation emails processed",
         emailsSent,
+        bookingId,
+        isManualBooking,
+        renterEmail: booking.renter?.email,
+        ownerEmail: booking.owner?.email,
+        customerEmail: booking.customer_email
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
