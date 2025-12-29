@@ -13,6 +13,7 @@ import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useLocale } from "../contexts/LocaleContext";
 import { supabase } from "../lib/supabase";
+import { getDashboardPath } from "../utils/dashboardUtils";
 
 import NotificationPanel from "./NotificationPanel";
 import MessagesPanel from "./MessagesPanel";
