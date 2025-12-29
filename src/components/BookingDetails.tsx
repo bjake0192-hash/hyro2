@@ -88,6 +88,11 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
   const [localBooking, setLocalBooking] = useState(booking);
   const hasCoordinates = localBooking?.delivery_latitude && localBooking?.delivery_longitude;
 
+  // Compute these values early to avoid initialization issues
+  const isVendor = user?.id === localBooking?.owner_id;
+  const isClient = user?.id === localBooking?.renter_id;
+  const isChildAccount = user?.id === localBooking?.assigned_to;
+
   // Update local booking when prop changes
   useEffect(() => {
     setLocalBooking(booking);
@@ -305,9 +310,6 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
     }
   };
 
-  const isVendor = user?.id === localBooking?.owner_id;
-  const isClient = user?.id === localBooking?.renter_id;
-  const isChildAccount = user?.id === localBooking?.assigned_to;
   const isCompleted = localBooking?.status === 'completed';
   const isActive = localBooking?.status === 'active' || (localBooking?.start_date && new Date(localBooking.start_date) <= new Date() && localBooking?.end_date && new Date(localBooking.end_date) >= new Date());
   const isCorporateAccount = (profile as any)?.is_corporate_account || profile?.account_type === 'corporate';
