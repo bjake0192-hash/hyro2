@@ -43,10 +43,12 @@ Deno.serve(async (req: Request) => {
         customer_email,
         customer_phone,
         payment_status,
-        listing:listings(*, pickup_available, pickup_address, owner_id),
-        owner:profiles!bookings_owner_id_fkey(business_address, full_name),
-        renter:profiles!bookings_renter_id_fkey(*),
-        owner:profiles!bookings_owner_id_fkey(*)
+        will_collect,
+        delivery_address,
+        delivery_notes,
+        listing:listings(*, pickup_available, pickup_address, owner_id, daily_rate),
+        owner:profiles!bookings_owner_id_fkey(business_address, full_name, email, email_booking_confirmations),
+        renter:profiles!bookings_renter_id_fkey(email, full_name, phone, email_booking_confirmations)
       `)
       .eq("id", bookingId)
       .single();
@@ -241,9 +243,18 @@ Visit Hyro: ${baseUrl}`;
 
       if (customerResponse.ok) {
         emailsSent.push("customer");
+      } else {
+        const errorText = await customerResponse.text();
+        console.error('Failed to send customer email:', customerResponse.status, errorText);
       }
-    } else if (!isManualBooking && booking.renter?.email_booking_confirmations) {
+    } else if (!isManualBooking && booking.renter?.email) {
       // For regular bookings, use renter email and preferences
+      // Only skip if email_booking_confirmations is explicitly false
+      const shouldSendEmail = booking.renter.email_booking_confirmations !== false;
+      
+      if (!shouldSendEmail) {
+        console.log('Skipping renter email - email_booking_confirmations is false');
+      } else {
       const totalAmount = booking.total_amount != null ? Number(booking.total_amount) : 0;
       const subtotal = booking.subtotal != null ? Number(booking.subtotal) : totalAmount;
       const taxAmount = booking.tax_amount != null ? Number(booking.tax_amount) : 0;
@@ -316,9 +327,13 @@ Visit Hyro: ${baseUrl}`;
               <div style="background-color: #f8fafc; padding: 25px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #2563eb;">
                 <h3 style="color: #1e293b; margin: 0 0 15px 0; font-size: 20px; font-weight: 600;">${booking.listing.title}</h3>
                 <p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Booking Period:</strong><br/>${startDate} to ${endDate}</p>
-                <p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Location:</strong> ${booking.listing.location}</p>
-                <p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Delivery Address:</strong> ${booking.delivery_address}</p>
-                ${booking.delivery_notes ? `<p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Delivery Notes:</strong> ${booking.delivery_notes}</p>` : ""}
+                ${booking.listing.location ? `<p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Location:</strong> ${booking.listing.location}</p>` : ''}
+                ${booking.will_collect ? 
+                  `<p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Collection Address:</strong> ${booking.listing?.pickup_address || booking.owner?.business_address || 'Please contact the vendor for collection details'}</p>
+                   <p style="font-size: 14px; color: #059669; margin-top: 10px; font-weight: 600;">✓ Collection: You will collect the equipment from the address above.</p>` :
+                  `<p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Delivery Address:</strong> ${booking.delivery_address || 'To be confirmed'}</p>`
+                }
+                ${booking.delivery_notes && !booking.will_collect ? `<p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Delivery Notes:</strong> ${booking.delivery_notes}</p>` : ""}
                 <hr style="margin: 20px 0; border: none; border-top: 1px solid #e2e8f0;"/>
                 <p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Subtotal:</strong> £${subtotal.toFixed(2)}</p>
                 ${taxAmount > 0 ? `<p style="color: #475569; margin: 10px 0; font-size: 15px; line-height: 1.6;"><strong style="color: #1e293b;">Tax (20%):</strong> £${taxAmount.toFixed(2)}</p>` : ''}
@@ -376,7 +391,16 @@ Visit Hyro: ${baseUrl}`;
 
       if (renterResponse.ok) {
         emailsSent.push("renter");
+      } else {
+        const errorText = await renterResponse.text();
+        console.error('Failed to send renter email:', renterResponse.status, errorText);
       }
+      }
+    } else if (!isManualBooking) {
+      console.log('Skipping renter email - no renter email or renter not found');
+    }
+    } else if (!isManualBooking) {
+      console.log('Skipping renter email - no renter email or renter not found');
     }
 
     if (booking.owner.email_booking_confirmations) {
@@ -515,7 +539,12 @@ Visit Hyro: ${baseUrl}`;
 
       if (ownerResponse.ok) {
         emailsSent.push("owner");
+      } else {
+        const errorText = await ownerResponse.text();
+        console.error('Failed to send owner email:', ownerResponse.status, errorText);
       }
+    } else {
+      console.log('Skipping owner email - email_booking_confirmations is false or owner email not found');
     }
 
     return new Response(
