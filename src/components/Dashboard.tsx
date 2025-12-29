@@ -83,65 +83,13 @@ export default function Dashboard() {
     return bookingsWithDetails;
   }, [bookingsWithDetails, bookingFilter]);
 
-  useEffect(() => {
-    if (user) {
-      fetchDashboardData();
-      if (isVendorAccount) {
-        fetchListingCount();
-      }
-    }
-  }, [user, isVendorAccount]);
-
-  useEffect(() => {
-    if (profile && profile.is_business && selectedTab === 'orders') {
-      setSelectedTab('listings');
-    }
-  }, [profile]);
-
-  // Reset filter when switching tabs
-  useEffect(() => {
-    if (selectedTab !== 'orders') {
-      setBookingFilter('all');
-    }
-  }, [selectedTab]);
-
-  // Fetch full booking details when details view opens to ensure customer fields are loaded
-  useEffect(() => {
-    if (detailsOpen && bookingForDetails?.id) {
-      const fetchFullBooking = async () => {
-        try {
-          const { data: fullBooking, error } = await supabase
-            .from('bookings')
-            .select(`
-              *,
-              listing:listings(title),
-              renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings),
-              owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
-              assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
-            `)
-            .eq('id', bookingForDetails.id)
-            .single();
-          
-          if (error) throw error;
-          
-          if (fullBooking) {
-            setBookingForDetails(fullBooking as any);
-          }
-        } catch (error) {
-          console.error('Error fetching full booking details:', error);
-        }
-      };
-      
-      fetchFullBooking();
-    }
-  }, [detailsOpen, bookingForDetails?.id]);
-
-  const fetchListingCount = async () => {
+  const fetchListingCount = useCallback(async () => {
+    if (!user?.id) return;
     try {
       const { count, error } = await supabase
         .from('listings')
         .select('*', { count: 'exact', head: true })
-        .eq('owner_id', user!.id)
+        .eq('owner_id', user.id)
         .eq('is_deleted', false);
       
       if (error) {
@@ -152,9 +100,11 @@ export default function Dashboard() {
     } catch (error) {
       console.error('Error fetching listing count:', error);
     }
-  };
+  }, [user?.id]);
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async () => {
+    if (!user?.id) return;
+    
     try {
       setLoading(true);
 
@@ -163,14 +113,14 @@ export default function Dashboard() {
 
       // Fetch bookings where user is owner
       const [listingsRes, bookingsRes, bookingsWithDetailsRes] = await Promise.all([
-        supabase.from('listings').select('*').eq('owner_id', user!.id).eq('is_deleted', false),
+        supabase.from('listings').select('*').eq('owner_id', user.id).eq('is_deleted', false),
         supabase
           .from('bookings')
           .select(`
             *,
             listing:listings(id, title)
           `)
-          .eq('owner_id', user!.id)
+          .eq('owner_id', user.id)
           .order('start_date', { ascending: true }),
         supabase
           .from('bookings')
@@ -181,7 +131,7 @@ export default function Dashboard() {
             owner:profiles!bookings_owner_id_fkey(full_name, email, phone, average_vendor_rating, total_vendor_ratings),
             assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
           `)
-          .eq('owner_id', user!.id)
+          .eq('owner_id', user.id)
           .order('created_at', { ascending: false }),
       ]);
 
@@ -197,7 +147,7 @@ export default function Dashboard() {
               *,
               listing:listings(id, title)
             `)
-            .eq('renter_id', user!.id)
+            .eq('renter_id', user.id)
             .order('start_date', { ascending: true }),
           supabase
             .from('bookings')
@@ -208,7 +158,7 @@ export default function Dashboard() {
               owner:profiles!bookings_owner_id_fkey(full_name, email, phone, average_vendor_rating, total_vendor_ratings),
               assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
             `)
-            .eq('renter_id', user!.id)
+            .eq('renter_id', user.id)
             .order('created_at', { ascending: false }),
         ]);
         vendorBookingsRes = vendorBookings;
@@ -269,7 +219,60 @@ export default function Dashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user?.id, profile?.is_business, profile?.account_type, isVendorAccount]);
+
+  useEffect(() => {
+    if (user) {
+      fetchDashboardData();
+      if (isVendorAccount) {
+        fetchListingCount();
+      }
+    }
+  }, [user, isVendorAccount, fetchDashboardData, fetchListingCount]);
+
+  useEffect(() => {
+    if (profile && profile.is_business && selectedTab === 'orders') {
+      setSelectedTab('listings');
+    }
+  }, [profile]);
+
+  // Reset filter when switching tabs
+  useEffect(() => {
+    if (selectedTab !== 'orders') {
+      setBookingFilter('all');
+    }
+  }, [selectedTab]);
+
+  // Fetch full booking details when details view opens to ensure customer fields are loaded
+  useEffect(() => {
+    if (detailsOpen && bookingForDetails?.id) {
+      const fetchFullBooking = async () => {
+        try {
+          const { data: fullBooking, error } = await supabase
+            .from('bookings')
+            .select(`
+              *,
+              listing:listings(title),
+              renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings),
+              owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
+              assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+            `)
+            .eq('id', bookingForDetails.id)
+            .single();
+          
+          if (error) throw error;
+          
+          if (fullBooking) {
+            setBookingForDetails(fullBooking as any);
+          }
+        } catch (error) {
+          console.error('Error fetching full booking details:', error);
+        }
+      };
+      
+      fetchFullBooking();
+    }
+  }, [detailsOpen, bookingForDetails?.id]);
 
   const handleOpenChat = (booking: BookingWithDetails) => {
     setSelectedBooking(booking);
@@ -315,6 +318,31 @@ export default function Dashboard() {
       setDetailsOpen(true);
     }
   }, []);
+
+  const handleRefreshBooking = useCallback(async (bookingId: string) => {
+    if (!bookingId) return;
+    
+    try {
+      await fetchDashboardData();
+      const { data: updatedBooking, error } = await supabase
+        .from('bookings')
+        .select(`
+          *,
+          listing:listings(title),
+          renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings),
+          owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
+          assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+        `)
+        .eq('id', bookingId)
+        .single();
+
+      if (!error && updatedBooking) {
+        setBookingForDetails(updatedBooking as any);
+      }
+    } catch (error) {
+      console.error('Error refreshing booking:', error);
+    }
+  }, [fetchDashboardData]);
 
 
   const handleUpdateBookingStatus = async (bookingId: string, newStatus: string) => {
@@ -685,28 +713,9 @@ export default function Dashboard() {
             setSelectedBooking(bookingForDetails);
             setChatOpen(true);
           }}
-          onRefresh={async () => {
-            if (!bookingForDetails?.id) return;
-            
-            try {
-              await fetchDashboardData();
-              const { data: updatedBooking, error } = await supabase
-                .from('bookings')
-                .select(`
-                  *,
-                  listing:listings(title),
-                  renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings),
-                  owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
-                  assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
-                `)
-                .eq('id', bookingForDetails.id)
-                .single();
-
-              if (!error && updatedBooking) {
-                setBookingForDetails(updatedBooking as any);
-              }
-            } catch (error) {
-              console.error('Error refreshing booking:', error);
+          onRefresh={() => {
+            if (bookingForDetails?.id) {
+              handleRefreshBooking(bookingForDetails.id);
             }
           }}
         />
