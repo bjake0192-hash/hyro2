@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { supabase, Booking } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -61,12 +61,16 @@ export default function Dashboard() {
   const [bookingForReport, setBookingForReport] = useState<BookingWithDetails | null>(null);
   const [listingCount, setListingCount] = useState<number | null>(null);
   const [bookingFilter, setBookingFilter] = useState<'all' | 'active' | 'completed'>('all');
+  const bookingForDetailsRef = useRef<BookingWithDetails | null>(null);
+  const fetchDashboardDataRef = useRef<(() => Promise<void>) | null>(null);
 
   // Check if user is a vendor account (not corporate/pro/master)
-  const isVendorAccount = profile && 
-    profile.account_type === 'vendor' && 
-    !profile.is_corporate_account && 
-    !profile.is_master_admin;
+  const isVendorAccount = useMemo(() => {
+    return profile && 
+      profile.account_type === 'vendor' && 
+      !profile.is_corporate_account && 
+      !profile.is_master_admin;
+  }, [profile]);
   
   const hasReachedLimit = isVendorAccount && listingCount !== null && listingCount >= 10;
 
@@ -208,7 +212,10 @@ export default function Dashboard() {
         allBookings: allBookings,
       });
       // Update listing count for vendor accounts - already filtered by is_deleted = false
-      if (isVendorAccount) {
+      const currentIsVendorAccount = profile?.account_type === 'vendor' && 
+        !profile?.is_corporate_account && 
+        !profile?.is_master_admin;
+      if (currentIsVendorAccount) {
         // listings already filtered by is_deleted = false in query above
         setListingCount(listings.length);
       }
@@ -219,7 +226,7 @@ export default function Dashboard() {
     } finally {
       setLoading(false);
     }
-  }, [user?.id, profile?.is_business, profile?.account_type, isVendorAccount]);
+  }, [user?.id, profile]);
 
   useEffect(() => {
     if (user) {
@@ -263,7 +270,9 @@ export default function Dashboard() {
           if (error) throw error;
           
           if (fullBooking) {
-            setBookingForDetails(fullBooking as any);
+            const booking = fullBooking as any;
+            setBookingForDetails(booking);
+            bookingForDetailsRef.current = booking;
           }
         } catch (error) {
           console.error('Error fetching full booking details:', error);
@@ -302,7 +311,9 @@ export default function Dashboard() {
       if (error) throw error;
       
       if (fullBooking) {
-        setBookingForDetails(fullBooking as any);
+        const booking = fullBooking as any;
+        setBookingForDetails(booking);
+        bookingForDetailsRef.current = booking;
         setDetailsOpen(true);
       }
     } catch (error) {
@@ -314,16 +325,21 @@ export default function Dashboard() {
         renter: booking.renter || { full_name: 'Unknown' },
         owner: booking.owner || { full_name: 'Unknown' },
       };
-      setBookingForDetails(fallbackBooking as any);
+      const fallbackBookingData = fallbackBooking as any;
+      setBookingForDetails(fallbackBookingData);
+      bookingForDetailsRef.current = fallbackBookingData;
       setDetailsOpen(true);
     }
   }, []);
 
-  const handleRefreshBooking = useCallback(async (bookingId: string) => {
-    if (!bookingId) return;
+  const handleRefreshBooking = useCallback(async () => {
+    // Use ref to get current booking ID to avoid closure issues
+    const currentBookingId = bookingForDetailsRef.current?.id;
+    if (!currentBookingId) return;
     
     try {
-      await fetchDashboardData();
+      // Fetch updated booking directly without calling fetchDashboardData first
+      // This avoids the initialization issue
       const { data: updatedBooking, error } = await supabase
         .from('bookings')
         .select(`
@@ -333,16 +349,24 @@ export default function Dashboard() {
           owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
           assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
         `)
-        .eq('id', bookingId)
+        .eq('id', currentBookingId)
         .single();
 
       if (!error && updatedBooking) {
-        setBookingForDetails(updatedBooking as any);
+        const booking = updatedBooking as any;
+        setBookingForDetails(booking);
+        bookingForDetailsRef.current = booking;
+      }
+      
+      // Refresh dashboard data after updating the booking
+      // Use ref to avoid initialization issues
+      if (fetchDashboardDataRef.current) {
+        fetchDashboardDataRef.current().catch(err => console.error('Error refreshing dashboard:', err));
       }
     } catch (error) {
       console.error('Error refreshing booking:', error);
     }
-  }, [fetchDashboardData]);
+  }, []);
 
 
   const handleUpdateBookingStatus = async (bookingId: string, newStatus: string) => {
@@ -708,16 +732,13 @@ export default function Dashboard() {
           onClose={() => {
             setDetailsOpen(false);
             setBookingForDetails(null);
+            bookingForDetailsRef.current = null;
           }}
           onOpenChat={() => {
             setSelectedBooking(bookingForDetails);
             setChatOpen(true);
           }}
-          onRefresh={() => {
-            if (bookingForDetails?.id) {
-              handleRefreshBooking(bookingForDetails.id);
-            }
-          }}
+          onRefresh={handleRefreshBooking}
         />
       )}
 
