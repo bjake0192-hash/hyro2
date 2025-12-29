@@ -183,10 +183,20 @@ export default function Checkout() {
     }
   }, [step, listingId]);
 
-  // Scroll to top when step changes to payment
+  // Scroll to top when step changes to payment or success
   useEffect(() => {
-    if (step === "payment") {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (step === "payment" || step === "success") {
+      // Immediate scroll
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      
+      // Also use requestAnimationFrame as backup
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+      });
     }
   }, [step]);
 
