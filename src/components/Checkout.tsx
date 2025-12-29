@@ -390,8 +390,10 @@ export default function Checkout() {
           setConfirmedBookingId(bookingResult.id);
           setPendingBookingData({ ...bookingData, id: bookingResult.id });
           
-          // Send booking confirmation email
+          // Send booking confirmation email with a small delay to ensure booking is committed
           try {
+            // Wait a bit to ensure the booking is fully committed to the database
+            await new Promise(resolve => setTimeout(resolve, 500));
             await supabase.functions.invoke('send-booking-confirmation', {
               body: { bookingId: bookingResult.id }
             });
@@ -1370,8 +1372,10 @@ function PaymentForm({ bookingData, amount, onSuccess, currencySymbol }: any) {
         }
         // Store booking ID and updated booking data for success page
         if (bookingResult) {
-          // Send booking confirmation email
+          // Send booking confirmation email with a small delay to ensure booking is committed
           try {
+            // Wait a bit to ensure the booking is fully committed to the database
+            await new Promise(resolve => setTimeout(resolve, 500));
             await supabase.functions.invoke('send-booking-confirmation', {
               body: { bookingId: bookingResult.id }
             });
