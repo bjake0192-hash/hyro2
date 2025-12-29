@@ -1,25 +1,18 @@
-import { BrowserRouter } from 'react-router-dom';
+import { RouterProvider } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { LocaleProvider } from './contexts/LocaleContext';
 import { VatProvider } from './contexts/VatContext';
-import AppLayout from './layouts/AppLayout';
-import Routes from './routes';
+import { router } from './routes';
 
 function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <LocaleProvider>
-          <VatProvider>
-            <AppLayout>
-              <Routes />
-              {/* Push Notification Handler - handles registration and token management */}
-              <PushNotificationHandler />
-            </AppLayout>
-          </VatProvider>
-        </LocaleProvider>
-      </AuthProvider>
-    </BrowserRouter>
+    <AuthProvider>
+      <LocaleProvider>
+        <VatProvider>
+          <RouterProvider router={router} />
+        </VatProvider>
+      </LocaleProvider>
+    </AuthProvider>
   );
 }
 
