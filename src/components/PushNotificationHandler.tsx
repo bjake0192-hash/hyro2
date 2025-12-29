@@ -1,8 +1,12 @@
 import { useEffect } from 'react';
-import { Capacitor } from '@capacitor/core';
 import { usePushNotifications } from '../hooks/usePushNotifications';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
+
+// Capacitor stub for web builds
+const Capacitor = {
+  getPlatform: () => 'web'
+};
 
 /**
  * Component to handle push notification registration and token management
