@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { supabase, Listing } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
 import { useLocale } from "../contexts/LocaleContext";
@@ -16,6 +16,7 @@ const TAX_RATE = 0.2;
 
 export default function Checkout() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const listingId = searchParams.get("listingId") || "";
   const startDate = searchParams.get("start") || "";
   const endDate = searchParams.get("end") || "";
@@ -927,49 +928,65 @@ export default function Checkout() {
     const days = bookingData ? Math.ceil((new Date(endDate).getTime() - new Date(startDate).getTime()) / (1000 * 60 * 60 * 24)) : 0;
     
     return (
-      <div className="min-h-screen bg-slate-50 py-8">
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-sky-50 py-8">
         <div className="max-w-4xl mx-auto px-4">
           {/* Success Header */}
-          <div className="bg-white rounded-xl shadow-xl p-8 text-center mb-6">
-            <div className="flex justify-center mb-4">
-              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
-                <Check className="w-10 h-10 text-green-600" />
+          <div className="bg-white rounded-2xl shadow-2xl p-8 sm:p-10 text-center mb-8 border border-green-100">
+            <div className="flex justify-center mb-6">
+              <div className="w-20 h-20 bg-gradient-to-br from-green-400 to-green-600 rounded-full flex items-center justify-center shadow-lg">
+                <Check className="w-12 h-12 text-white" />
               </div>
             </div>
-            <h2 className="text-3xl font-bold mb-2 text-slate-900">Booking Confirmed!</h2>
-            <p className="text-slate-600 mb-2">
+            <h2 className="text-3xl sm:text-4xl font-bold mb-3 text-slate-900">Booking Confirmed!</h2>
+            <p className="text-slate-600 mb-4 text-base sm:text-lg">
               Your booking has been confirmed. A confirmation email will be sent shortly.
             </p>
             {confirmedBookingId && (
-              <p className="text-sm text-slate-500 mt-2">
-                Booking Reference: <span className="font-mono font-semibold">{confirmedBookingId.substring(0, 8)}</span>
-              </p>
+              <div className="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 rounded-lg">
+                <span className="text-sm text-slate-600">Booking Reference:</span>
+                <span className="font-mono font-semibold text-slate-900">{confirmedBookingId.substring(0, 8)}</span>
+              </div>
             )}
+            <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+              <button
+                onClick={() => navigate('/dashboard')}
+                className="px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+              >
+                <CheckCircle className="w-5 h-5" />
+                Go to Dashboard
+              </button>
+              <button
+                onClick={() => navigate('/')}
+                className="px-6 py-3 bg-white text-slate-700 border-2 border-slate-300 rounded-lg font-semibold hover:bg-slate-50 transition-all shadow-sm hover:shadow-md"
+              >
+                Browse More Listings
+              </button>
+            </div>
           </div>
 
           {/* Order Summary */}
           {bookingData && listing && (
-            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
-              <h3 className="text-xl font-bold mb-6 text-slate-900">Order Summary</h3>
+            <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 sm:p-8 mb-6">
+              <h3 className="text-2xl font-bold mb-6 text-slate-900 border-b border-slate-200 pb-4">Order Summary</h3>
               
               {/* Equipment Details */}
               <div className="border-b border-slate-200 pb-6 mb-6">
                 <h4 className="text-sm font-semibold text-slate-700 mb-4 uppercase tracking-wide">Equipment</h4>
-                <div className="flex items-start space-x-4">
+                <div className="flex flex-col sm:flex-row items-start gap-4">
                   <img
                     src={listing.images?.[0] || "/placeholder.jpg"}
                     alt={listing.title}
-                    className="w-24 h-24 object-cover rounded-lg border border-slate-200"
+                    className="w-full sm:w-32 h-32 object-cover rounded-xl border-2 border-slate-200 shadow-sm"
                   />
                   <div className="flex-1">
-                    <h5 className="font-semibold text-lg text-slate-900 mb-1">{listing.title}</h5>
-                    <p className="text-sm text-slate-600 mb-2 flex items-center">
-                      <MapPin className="w-4 h-4 mr-1" />
+                    <h5 className="font-semibold text-xl text-slate-900 mb-2">{listing.title}</h5>
+                    <p className="text-sm text-slate-600 mb-3 flex items-center">
+                      <MapPin className="w-4 h-4 mr-1.5 text-blue-600" />
                       {listing.location}
                     </p>
-                    <div className="text-sm text-slate-600">
-                      <p><strong>Rental Period:</strong> {new Date(startDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })} - {new Date(endDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-                      <p className="mt-1"><strong>Duration:</strong> {days} {days === 1 ? 'day' : 'days'}</p>
+                    <div className="bg-slate-50 rounded-lg p-3 text-sm text-slate-700">
+                      <p className="mb-1"><strong className="text-slate-900">Rental Period:</strong> {new Date(startDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })} - {new Date(endDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                      <p><strong className="text-slate-900">Duration:</strong> {days} {days === 1 ? 'day' : 'days'}</p>
                     </div>
                   </div>
                 </div>
@@ -978,7 +995,7 @@ export default function Checkout() {
               {/* Customer Details */}
               <div className="border-b border-slate-200 pb-6 mb-6">
                 <h4 className="text-sm font-semibold text-slate-700 mb-4 uppercase tracking-wide">Customer Information</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm bg-slate-50 rounded-lg p-4">
                   <div>
                     <p className="text-slate-500 mb-1">Name</p>
                     <p className="font-medium text-slate-900">{bookingData.customer_name || customerName || 'N/A'}</p>
@@ -1014,26 +1031,26 @@ export default function Checkout() {
                   <h4 className="text-sm font-semibold text-slate-700 mb-4 uppercase tracking-wide">
                     {bookingData.will_collect ? 'Collection Information' : 'Delivery Information'}
                   </h4>
-                  <div className="text-sm">
+                  <div className="text-sm bg-slate-50 rounded-lg p-4">
                     {bookingData.will_collect ? (
                       <>
-                        <p className="text-slate-500 mb-1">Collection Address</p>
-                        <p className="font-medium text-slate-900 mb-3">
+                        <p className="text-slate-500 mb-2 font-medium">Collection Address</p>
+                        <p className="font-semibold text-slate-900 mb-3 text-base">
                           {listing?.pickup_address || (listing as any)?.owner?.business_address || 'Please contact the vendor for collection details'}
                         </p>
-                        <p className="text-xs text-green-600 mt-2 flex items-center gap-1">
-                          <CheckCircle className="w-3 h-3" />
-                          You will collect the equipment from this address
-                        </p>
+                        <div className="flex items-center gap-2 px-3 py-2 bg-green-50 border border-green-200 rounded-lg mt-3">
+                          <CheckCircle className="w-4 h-4 text-green-600 flex-shrink-0" />
+                          <p className="text-sm text-green-700 font-medium">You will collect the equipment from this address</p>
+                        </div>
                       </>
                     ) : (
                       <>
-                        <p className="text-slate-500 mb-1">Delivery Address</p>
-                        <p className="font-medium text-slate-900 mb-3">{bookingData.delivery_address}</p>
+                        <p className="text-slate-500 mb-2 font-medium">Delivery Address</p>
+                        <p className="font-semibold text-slate-900 mb-3 text-base">{bookingData.delivery_address}</p>
                         {bookingData.delivery_notes && (
                           <>
-                            <p className="text-slate-500 mb-1">Delivery Notes</p>
-                            <p className="font-medium text-slate-900">{bookingData.delivery_notes}</p>
+                            <p className="text-slate-500 mb-2 font-medium mt-4">Delivery Notes</p>
+                            <p className="text-slate-900 bg-white rounded p-2 border border-slate-200">{bookingData.delivery_notes}</p>
                           </>
                         )}
                       </>
@@ -1045,26 +1062,28 @@ export default function Checkout() {
               {/* Pricing Breakdown */}
               <div>
                 <h4 className="text-sm font-semibold text-slate-700 mb-4 uppercase tracking-wide">Pricing Breakdown</h4>
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-slate-600">Subtotal</span>
-                    <span className="font-medium text-slate-900">{currencySymbol}{(bookingData.subtotal || 0).toFixed(2)}</span>
-                  </div>
-                  {bookingData.discount_amount > 0 && (
-                    <div className="flex justify-between text-green-600">
-                      <span>Discount</span>
-                      <span className="font-medium">-{currencySymbol}{bookingData.discount_amount.toFixed(2)}</span>
+                <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-xl p-5 border border-slate-200">
+                  <div className="space-y-3 text-sm">
+                    <div className="flex justify-between items-center py-2 border-b border-slate-200">
+                      <span className="text-slate-600">Subtotal</span>
+                      <span className="font-semibold text-slate-900">{currencySymbol}{(bookingData.subtotal || 0).toFixed(2)}</span>
                     </div>
-                  )}
-                  {bookingData.tax_amount > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-slate-600">VAT (20%)</span>
-                      <span className="font-medium text-slate-900">{currencySymbol}{bookingData.tax_amount.toFixed(2)}</span>
+                    {bookingData.discount_amount > 0 && (
+                      <div className="flex justify-between items-center py-2 border-b border-slate-200">
+                        <span className="text-green-700">Discount</span>
+                        <span className="font-semibold text-green-600">-{currencySymbol}{bookingData.discount_amount.toFixed(2)}</span>
+                      </div>
+                    )}
+                    {bookingData.tax_amount > 0 && (
+                      <div className="flex justify-between items-center py-2 border-b border-slate-200">
+                        <span className="text-slate-600">VAT (20%)</span>
+                        <span className="font-semibold text-slate-900">{currencySymbol}{bookingData.tax_amount.toFixed(2)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between items-center pt-3 mt-3 border-t-2 border-slate-300">
+                      <span className="text-lg font-bold text-slate-900">Total ({getVatLabelForListing((listing as any)?.owner, vatPreference)})</span>
+                      <span className="text-xl font-bold text-slate-900">{currencySymbol}{(bookingData.total_amount || 0).toFixed(2)}</span>
                     </div>
-                  )}
-                  <div className="border-t border-slate-200 pt-2 mt-2 flex justify-between text-lg font-bold">
-                    <span className="text-slate-900">Total ({getVatLabelForListing((listing as any)?.owner, vatPreference)})</span>
-                    <span className="text-slate-900">{currencySymbol}{(bookingData.total_amount || 0).toFixed(2)}</span>
                   </div>
                 </div>
               </div>
@@ -1072,12 +1091,24 @@ export default function Checkout() {
           )}
 
           {/* Next Steps */}
-          <div className="bg-blue-50 border border-blue-200 rounded-xl p-6">
-            <h4 className="font-semibold text-blue-900 mb-2">What's Next?</h4>
-            <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
-              <li>You will receive a confirmation email shortly with all booking details</li>
-              <li>The equipment owner will be notified and will confirm delivery arrangements</li>
-              <li>You can view and manage your booking from your dashboard</li>
+          <div className="bg-gradient-to-br from-blue-50 to-cyan-50 border-2 border-blue-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+            <h4 className="font-bold text-blue-900 mb-4 text-lg flex items-center gap-2">
+              <CheckCircle className="w-5 h-5" />
+              What's Next?
+            </h4>
+            <ul className="text-sm text-blue-800 space-y-2.5 list-none">
+              <li className="flex items-start gap-2">
+                <CheckCircle className="w-4 h-4 mt-0.5 text-blue-600 flex-shrink-0" />
+                <span>You will receive a confirmation email shortly with all booking details</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="w-4 h-4 mt-0.5 text-blue-600 flex-shrink-0" />
+                <span>The equipment owner will be notified and will confirm delivery arrangements</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="w-4 h-4 mt-0.5 text-blue-600 flex-shrink-0" />
+                <span>You can view and manage your booking from your dashboard</span>
+              </li>
             </ul>
           </div>
         </div>
