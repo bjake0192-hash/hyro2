@@ -153,7 +153,7 @@ export default function BookingCalendar({ bookings, currentUserId, onViewDetails
         </div>
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded bg-green-500 border border-green-600"></div>
-          <span className="text-slate-600">Your Booking</span>
+          <span className="text-slate-600">Hired In</span>
         </div>
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded bg-amber-500 border border-amber-600"></div>
