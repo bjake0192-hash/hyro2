@@ -665,7 +665,8 @@ export default function CorporateDashboard(): JSX.Element {
 
       <Lightbox open={lightbox === "monthly"} onClose={closeLightbox} title="Monthly Bookings">
         <MonthlyBookings 
-          bookings={monthlyBookings}
+          bookings={bookings}
+          currentUserId={user?.id}
           onViewBooking={(booking) => {
             setBookingDetailsBooking(booking);
             setShowBookingDetails(true);
