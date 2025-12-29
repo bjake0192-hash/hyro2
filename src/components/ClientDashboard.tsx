@@ -156,26 +156,26 @@ export default function ClientDashboard() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-sky-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8 flex items-center justify-between">
+        <div className="mb-6 sm:mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900">
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
               Welcome to your dashboard {profile?.full_name?.split(' ')[0] || 'there'}
             </h1>
-            <p className="text-slate-600 mt-1">Manage your bookings and orders</p>
+            <p className="text-slate-600 mt-1 text-sm sm:text-base">Manage your bookings and orders</p>
           </div>
           <button
             onClick={() => navigate('/search')}
-            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-500 text-white rounded-lg hover:from-blue-700 hover:to-cyan-600 transition-all shadow-lg"
+            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-500 text-white rounded-lg hover:from-blue-700 hover:to-cyan-600 transition-all shadow-lg text-sm sm:text-base w-full sm:w-auto justify-center"
           >
-            <Search className="w-5 h-5" />
+            <Search className="w-4 h-4 sm:w-5 sm:h-5" />
             Browse Equipment
           </button>
         </div>
 
-        <div className="mb-8 flex space-x-4 border-b border-slate-200">
+        <div className="mb-6 sm:mb-8 flex flex-wrap gap-2 sm:gap-4 border-b border-slate-200 overflow-x-auto">
           <button
             onClick={() => setSelectedTab('orders')}
-            className={`px-6 py-3 font-semibold transition-colors border-b-2 ${
+            className={`px-4 sm:px-6 py-2 sm:py-3 text-sm sm:text-base font-semibold transition-colors border-b-2 whitespace-nowrap ${
               selectedTab === 'orders'
                 ? 'border-slate-900 text-slate-900'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
@@ -185,7 +185,7 @@ export default function ClientDashboard() {
           </button>
           <button
             onClick={() => setSelectedTab('files')}
-            className={`px-6 py-3 font-semibold transition-colors border-b-2 ${
+            className={`px-4 sm:px-6 py-2 sm:py-3 text-sm sm:text-base font-semibold transition-colors border-b-2 whitespace-nowrap ${
               selectedTab === 'files'
                 ? 'border-slate-900 text-slate-900'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
@@ -292,49 +292,49 @@ export default function ClientDashboard() {
                 </div>
               </div>
 
-            <div className="flex flex-col lg:flex-row gap-6 mb-8">
-              <div className="flex flex-col gap-4 lg:w-64">
-                <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+            <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 mb-6 sm:mb-8">
+              <div className="grid grid-cols-2 lg:grid-cols-1 gap-3 sm:gap-4 lg:w-64">
+                <div className="bg-white rounded-xl p-3 sm:p-4 shadow-sm border border-slate-200">
                   <div className="flex items-center justify-between mb-2">
-                    <div className="p-2 bg-blue-100 rounded-lg">
-                      <TrendingDown className="w-5 h-5 text-blue-600" />
+                    <div className="p-1.5 sm:p-2 bg-blue-100 rounded-lg">
+                      <TrendingDown className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
                     </div>
                   </div>
-                  <div className="text-2xl font-bold text-slate-900 mb-1">
+                  <div className="text-xl sm:text-2xl font-bold text-slate-900 mb-1">
                     £{stats.totalSpending.toFixed(2)}
                   </div>
                   <div className="text-xs text-slate-600">Total Spent</div>
                 </div>
 
-                <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                <div className="bg-white rounded-xl p-3 sm:p-4 shadow-sm border border-slate-200">
                   <div className="flex items-center justify-between mb-2">
-                    <div className="p-2 bg-purple-100 rounded-lg">
-                      <TrendingDown className="w-5 h-5 text-purple-600" />
+                    <div className="p-1.5 sm:p-2 bg-purple-100 rounded-lg">
+                      <TrendingDown className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
                     </div>
                   </div>
-                  <div className="text-2xl font-bold text-slate-900 mb-1">
+                  <div className="text-xl sm:text-2xl font-bold text-slate-900 mb-1">
                     £{stats.monthlySpending.toFixed(2)}
                   </div>
                   <div className="text-xs text-slate-600">This Month</div>
                 </div>
 
-                <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                <div className="bg-white rounded-xl p-3 sm:p-4 shadow-sm border border-slate-200">
                   <div className="flex items-center justify-between mb-2">
-                    <div className="p-2 bg-orange-100 rounded-lg">
-                      <Calendar className="w-5 h-5 text-orange-600" />
+                    <div className="p-1.5 sm:p-2 bg-orange-100 rounded-lg">
+                      <Calendar className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600" />
                     </div>
                   </div>
-                  <div className="text-2xl font-bold text-slate-900 mb-1">{stats.activeBookings}</div>
+                  <div className="text-xl sm:text-2xl font-bold text-slate-900 mb-1">{stats.activeBookings}</div>
                   <div className="text-xs text-slate-600">Active Bookings</div>
                 </div>
 
-                <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                <div className="bg-white rounded-xl p-3 sm:p-4 shadow-sm border border-slate-200">
                   <div className="flex items-center justify-between mb-2">
-                    <div className="p-2 bg-green-100 rounded-lg">
-                      <Package className="w-5 h-5 text-green-600" />
+                    <div className="p-1.5 sm:p-2 bg-green-100 rounded-lg">
+                      <Package className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
                     </div>
                   </div>
-                  <div className="text-2xl font-bold text-slate-900 mb-1">{stats.completedBookings}</div>
+                  <div className="text-xl sm:text-2xl font-bold text-slate-900 mb-1">{stats.completedBookings}</div>
                   <div className="text-xs text-slate-600">Completed</div>
                 </div>
               </div>
