@@ -1,7 +1,7 @@
 // Filename: src/components/lightboxes/MonthlyBookings.tsx
 
-import React, { useState } from "react";
-import { Calendar, DollarSign, Package } from "lucide-react";
+import React, { useState, useMemo } from "react";
+import { Calendar, DollarSign, Package, ChevronLeft, ChevronRight } from "lucide-react";
 import BookingDetails from "../BookingDetails";
 import Lightbox from "../Lightbox";
 import { supabase } from "../../lib/supabase";
@@ -10,10 +10,15 @@ type Booking = {
   id?: string | number;
   start_date?: string;
   end_date?: string;
+  date?: string;
   total_amount?: number;
   status?: string;
   customer_name?: string;
   renter_id?: string;
+  owner_id?: string;
+  payment_status?: string;
+  is_service?: boolean;
+  type?: string;
   listing?: {
     title?: string;
   };
@@ -27,18 +32,39 @@ type Booking = {
 type MonthlyBookingsProps = {
   bookings?: Booking[];
   onViewBooking?: (booking: Booking) => void; // Callback to open booking in parent's lightbox
+  currentUserId?: string;
 };
 
-export default function MonthlyBookings({ bookings = [], onViewBooking }: MonthlyBookingsProps) {
+export default function MonthlyBookings({ bookings = [], onViewBooking, currentUserId }: MonthlyBookingsProps) {
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [filter, setFilter] = useState<'all' | 'active' | 'completed'>('all');
+  const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
+
+  // Filter bookings by selected month
+  const monthlyBookings = useMemo(() => {
+    const month = selectedMonth.getMonth();
+    const year = selectedMonth.getFullYear();
+    
+    return bookings.filter((b) => {
+      // Only show bookings where the listing belongs to the current user (owner_id matches)
+      if (currentUserId && b?.owner_id !== currentUserId) return false;
+      
+      // Exclude maintenance/service bookings
+      if (b?.payment_status === 'service' || b?.is_service || b?.type === 'service') return false;
+      
+      // Filter by selected month
+      const d = b?.start_date ? new Date(b.start_date) : b?.date ? new Date(b.date) : null;
+      if (!d) return false;
+      return d.getMonth() === month && d.getFullYear() === year;
+    });
+  }, [bookings, selectedMonth, currentUserId]);
 
   // Calculate stats
-  const activeBookings = bookings.filter(
-    (b) => b.status !== "completed" && b.status !== "cancelled"
+  const activeBookings = monthlyBookings.filter(
+    (b: Booking) => b.status !== "completed" && b.status !== "cancelled"
   );
-  const completedBookings = bookings.filter((b) => b.status === "completed");
+  const completedBookings = monthlyBookings.filter((b: Booking) => b.status === "completed");
 
   // Filter bookings based on active filter
   const filteredBookings = (() => {
@@ -47,8 +73,30 @@ export default function MonthlyBookings({ bookings = [], onViewBooking }: Monthl
     } else if (filter === 'completed') {
       return completedBookings;
     }
-    return bookings;
+    return monthlyBookings;
   })();
+
+  // Month navigation functions
+  const goToPreviousMonth = () => {
+    setSelectedMonth((prev: Date) => {
+      const newDate = new Date(prev);
+      newDate.setMonth(prev.getMonth() - 1);
+      return newDate;
+    });
+  };
+
+  const goToNextMonth = () => {
+    setSelectedMonth((prev: Date) => {
+      const newDate = new Date(prev);
+      newDate.setMonth(prev.getMonth() + 1);
+      return newDate;
+    });
+  };
+
+  // Format month name
+  const getMonthName = () => {
+    return selectedMonth.toLocaleDateString("en-US", { month: "long" });
+  };
 
   // Handle filter toggle
   const handleFilterClick = (filterType: 'active' | 'completed') => {
@@ -139,6 +187,29 @@ export default function MonthlyBookings({ bookings = [], onViewBooking }: Monthl
   return (
     <>
       <div className="space-y-4">
+        {/* Month Navigation */}
+        <div className="flex items-center justify-center gap-4 mb-4">
+          <button
+            onClick={goToPreviousMonth}
+            className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+            aria-label="Previous month"
+          >
+            <ChevronLeft className="w-5 h-5 text-slate-600" />
+          </button>
+          <div className="px-4 py-2 bg-slate-100 rounded-lg">
+            <span className="text-lg font-semibold text-slate-900">
+              &lt; {getMonthName()} &gt;
+            </span>
+          </div>
+          <button
+            onClick={goToNextMonth}
+            className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+            aria-label="Next month"
+          >
+            <ChevronRight className="w-5 h-5 text-slate-600" />
+          </button>
+        </div>
+
         {/* Summary Stats - Clickable filters on mobile */}
         <div className="grid grid-cols-2 gap-4">
           <button
@@ -199,7 +270,7 @@ export default function MonthlyBookings({ bookings = [], onViewBooking }: Monthl
             <Package className="w-12 h-12 mx-auto mb-2 text-gray-400" />
             <p>
               {filter === 'all'
-                ? 'No bookings found for this month.'
+                ? `No bookings found for ${getMonthName()}.`
                 : filter === 'active'
                 ? 'No active bookings found.'
                 : 'No completed bookings found.'}
