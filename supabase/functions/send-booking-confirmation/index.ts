@@ -32,29 +32,51 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const { data: booking, error: bookingError } = await supabase
-      .from("bookings")
-      .select(`
-        *,
-        total_amount,
-        subtotal,
-        tax_amount,
-        customer_name,
-        customer_email,
-        customer_phone,
-        payment_status,
-        will_collect,
-        delivery_address,
-        delivery_notes,
-        listing:listings(*, pickup_available, pickup_address, owner_id, daily_rate),
-        owner:profiles!bookings_owner_id_fkey(business_address, full_name, email, email_booking_confirmations),
-        renter:profiles!bookings_renter_id_fkey(email, full_name, phone, email_booking_confirmations)
-      `)
-      .eq("id", bookingId)
-      .single();
+    // Retry logic: Sometimes the booking might not be immediately available after creation
+    let booking = null;
+    let bookingError = null;
+    const maxRetries = 3;
+    const retryDelay = 1000; // 1 second
+
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      const { data, error } = await supabase
+        .from("bookings")
+        .select(`
+          *,
+          total_amount,
+          subtotal,
+          tax_amount,
+          customer_name,
+          customer_email,
+          customer_phone,
+          payment_status,
+          will_collect,
+          delivery_address,
+          delivery_notes,
+          listing:listings(*, pickup_available, pickup_address, owner_id, daily_rate),
+          owner:profiles!bookings_owner_id_fkey(business_address, full_name, email, email_booking_confirmations),
+          renter:profiles!bookings_renter_id_fkey(email, full_name, phone, email_booking_confirmations)
+        `)
+        .eq("id", bookingId)
+        .single();
+
+      if (!error && data) {
+        booking = data;
+        bookingError = null;
+        break;
+      } else {
+        bookingError = error;
+        if (attempt < maxRetries - 1) {
+          console.log(`Booking not found on attempt ${attempt + 1}, retrying in ${retryDelay}ms...`);
+          await new Promise(resolve => setTimeout(resolve, retryDelay));
+        }
+      }
+    }
 
     if (bookingError || !booking) {
-      throw new Error("Booking not found");
+      console.error('Booking fetch error:', bookingError);
+      console.error('Booking ID:', bookingId);
+      throw new Error(`Booking not found: ${bookingError?.message || 'No booking data returned'}`);
     }
 
     // Log booking data for debugging
