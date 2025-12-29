@@ -4,6 +4,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { supabase } from "../../lib/supabase";
 import { CheckCircle, Home, LayoutDashboard } from "lucide-react";
 import AccountSetupWizard from "../AccountSetupWizard";
+import { getDashboardPath } from "../../utils/dashboardUtils";
 
 export default function EmailConfirmedPage() {
   const navigate = useNavigate();
@@ -183,26 +184,8 @@ export default function EmailConfirmedPage() {
     return () => clearTimeout(timeoutId);
   }, [processing, user, profile]);
 
-  const getDashboardPath = () => {
-    if (!profile) return "/dashboard";
-    
-    if (profile.is_master_admin) {
-      return "/admin/crm";
-    }
-    
-    switch (profile.account_type) {
-      case "client":
-        return "/client/dashboard";
-      case "vendor":
-        return "/vendor/dashboard";
-      case "corporate":
-        return "/corporate/dashboard";
-      case "child":
-        return "/child/dashboard";
-      default:
-        return "/dashboard";
-    }
-  };
+  // Use shared utility function
+  const getDashboardPathForUser = () => getDashboardPath(profile);
 
   if (processing) {
     return (
@@ -222,11 +205,11 @@ export default function EmailConfirmedPage() {
         onComplete={() => {
           setShowWizard(false);
           if (refreshProfile) refreshProfile();
-          navigate(getDashboardPath());
+          navigate(getDashboardPathForUser());
         }}
         onSkip={() => {
           setShowWizard(false);
-          navigate(getDashboardPath());
+          navigate(getDashboardPathForUser());
         }}
       />
     );
@@ -253,7 +236,7 @@ export default function EmailConfirmedPage() {
 
         <div className="space-y-3">
           <button
-            onClick={() => navigate(getDashboardPath())}
+            onClick={() => navigate(getDashboardPathForUser())}
             className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-cyan-600 text-white rounded-lg font-semibold hover:from-blue-700 hover:to-cyan-700 transition-all shadow-md hover:shadow-lg"
           >
             <LayoutDashboard className="w-5 h-5" />
