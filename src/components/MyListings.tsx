@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { Plus, CreditCard as Edit, Trash2, Eye, ChevronDown, ChevronUp, RotateCcw, ArrowLeft } from 'lucide-react';
 import { supabase, Listing } from '../lib/supabase';
 import BrandedLoader from './BrandedLoader';
 import { useAuth } from '../contexts/AuthContext';
+import { getDashboardPath } from '../utils/dashboardUtils';
 
 export default function MyListings() {
   const [listings, setListings] = useState<Listing[]>([]);
