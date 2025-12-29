@@ -228,6 +228,11 @@ export default function Dashboard() {
     }
   }, [user?.id, profile]);
 
+  // Store fetchDashboardData in a ref so it can be called safely from other callbacks
+  useEffect(() => {
+    fetchDashboardDataRef.current = fetchDashboardData;
+  }, [fetchDashboardData]);
+
   useEffect(() => {
     if (user) {
       fetchDashboardData();
@@ -332,14 +337,14 @@ export default function Dashboard() {
     }
   }, []);
 
-  const handleRefreshBooking = useCallback(async () => {
+  // Create handleRefreshBooking without useCallback to avoid initialization issues
+  const handleRefreshBooking = async () => {
     // Use ref to get current booking ID to avoid closure issues
     const currentBookingId = bookingForDetailsRef.current?.id;
     if (!currentBookingId) return;
     
     try {
-      // Fetch updated booking directly without calling fetchDashboardData first
-      // This avoids the initialization issue
+      // Fetch updated booking directly
       const { data: updatedBooking, error } = await supabase
         .from('bookings')
         .select(`
@@ -359,14 +364,17 @@ export default function Dashboard() {
       }
       
       // Refresh dashboard data after updating the booking
-      // Use ref to avoid initialization issues
-      if (fetchDashboardDataRef.current) {
-        fetchDashboardDataRef.current().catch(err => console.error('Error refreshing dashboard:', err));
-      }
+      // Use a timeout to ensure fetchDashboardData is available
+      setTimeout(() => {
+        const fetchFn = fetchDashboardDataRef.current;
+        if (fetchFn) {
+          fetchFn().catch((err: any) => console.error('Error refreshing dashboard:', err));
+        }
+      }, 100);
     } catch (error) {
       console.error('Error refreshing booking:', error);
     }
-  }, []);
+  };
 
 
   const handleUpdateBookingStatus = async (bookingId: string, newStatus: string) => {
