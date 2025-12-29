@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { supabase, Booking } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -60,6 +60,7 @@ export default function Dashboard() {
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [bookingForReport, setBookingForReport] = useState<BookingWithDetails | null>(null);
   const [listingCount, setListingCount] = useState<number | null>(null);
+  const [bookingFilter, setBookingFilter] = useState<'all' | 'active' | 'completed'>('all');
 
   // Check if user is a vendor account (not corporate/pro/master)
   const isVendorAccount = profile && 
@@ -68,6 +69,18 @@ export default function Dashboard() {
     !profile.is_master_admin;
   
   const hasReachedLimit = isVendorAccount && listingCount !== null && listingCount >= 10;
+
+  // Filter bookings based on selected filter
+  const filteredBookings = useMemo(() => {
+    if (bookingFilter === 'all') return bookingsWithDetails;
+    if (bookingFilter === 'active') {
+      return bookingsWithDetails.filter(b => b.status !== 'completed' && b.status !== 'cancelled');
+    }
+    if (bookingFilter === 'completed') {
+      return bookingsWithDetails.filter(b => b.status === 'completed');
+    }
+    return bookingsWithDetails;
+  }, [bookingsWithDetails, bookingFilter]);
 
   useEffect(() => {
     if (user) {
@@ -83,6 +96,13 @@ export default function Dashboard() {
       setSelectedTab('listings');
     }
   }, [profile]);
+
+  // Reset filter when switching tabs
+  useEffect(() => {
+    if (selectedTab !== 'orders') {
+      setBookingFilter('all');
+    }
+  }, [selectedTab]);
 
   // Fetch full booking details when details view opens to ensure customer fields are loaded
   useEffect(() => {
@@ -352,12 +372,12 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-sky-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex-1">
-            <h1 className="text-3xl font-bold text-slate-900">Dashboard</h1>
-            <p className="text-slate-600 mt-1">Overview of your business performance</p>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-sky-50 w-full overflow-x-hidden">
+      <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6 md:py-8">
+        <div className="mb-6 sm:mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="flex-1 min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Dashboard</h1>
+            <p className="text-slate-600 mt-1 text-sm sm:text-base">Overview of your business performance</p>
           </div>
           {profile?.logo_url && (
             <div className="text-center">
@@ -378,7 +398,7 @@ export default function Dashboard() {
           {/* UPGRADE BOX - RIGHT */}
           <div className="flex-shrink-0 w-full md:w-[360px]">
             <div
-              className="relative rounded-2xl p-4 w-full h-[120px]
+              className="relative rounded-xl sm:rounded-2xl p-3 sm:p-4 w-full h-auto min-h-[100px] sm:h-[120px]
                 bg-gradient-to-br from-indigo-600 to-sky-600 text-white shadow-xl 
                 overflow-hidden animate-[pulseBorder_3s_ease-in-out_infinite]"
             >
@@ -387,15 +407,15 @@ export default function Dashboard() {
               </div>
               <div className="relative z-10">
                 <div className="text-[10px] uppercase tracking-wide text-sky-200">Upgrade</div>
-                <h3 className="text-base font-bold mt-0.5">Corporate or Pro</h3>
-                <p className="mt-0.5 text-[10px] text-sky-100 max-w-[260px] leading-tight">
+                <h3 className="text-sm sm:text-base font-bold mt-0.5">Corporate or Pro</h3>
+                <p className="mt-0.5 text-[10px] text-sky-100 max-w-full sm:max-w-[260px] leading-tight">
                   More listings, team management & advanced analytics.
                 </p>
               </div>
               <div className="relative z-10 flex justify-end mt-2">
                 <button
                   onClick={() => onNavigate('upgrade')}
-                  className="bg-white text-indigo-700 text-xs px-3 py-1 h-auto hover:bg-sky-50 rounded-lg font-semibold transition-colors"
+                  className="bg-white text-indigo-700 text-xs px-3 py-1.5 sm:py-1 h-auto hover:bg-sky-50 rounded-lg font-semibold transition-colors"
                 >
                   Learn More
                 </button>
@@ -520,7 +540,17 @@ export default function Dashboard() {
                   <div className="text-xs text-slate-600">Monthly Income</div>
                 </div>
 
-                <div className="bg-white rounded-xl p-3 sm:p-4 shadow-sm border border-slate-200">
+                <button
+                  onClick={() => {
+                    setSelectedTab('orders');
+                    setBookingFilter('active');
+                  }}
+                  className={`bg-white rounded-xl p-3 sm:p-4 shadow-sm border-2 transition-all text-left cursor-pointer hover:shadow-md ${
+                    bookingFilter === 'active' && selectedTab === 'orders'
+                      ? 'border-orange-500 ring-2 ring-orange-200'
+                      : 'border-slate-200 hover:border-orange-300'
+                  }`}
+                >
                   <div className="flex items-center justify-between mb-2">
                     <div className="p-1.5 sm:p-2 bg-orange-100 rounded-lg">
                       <Calendar className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600" />
@@ -528,7 +558,33 @@ export default function Dashboard() {
                   </div>
                   <div className="text-xl sm:text-2xl font-bold text-slate-900 mb-1">{stats.activeBookings}</div>
                   <div className="text-xs text-slate-600">Active Bookings</div>
-                </div>
+                  {bookingFilter === 'active' && selectedTab === 'orders' && (
+                    <div className="text-xs text-orange-600 mt-1 font-medium">Filtered</div>
+                  )}
+                </button>
+
+                <button
+                  onClick={() => {
+                    setSelectedTab('orders');
+                    setBookingFilter('completed');
+                  }}
+                  className={`bg-white rounded-xl p-3 sm:p-4 shadow-sm border-2 transition-all text-left cursor-pointer hover:shadow-md ${
+                    bookingFilter === 'completed' && selectedTab === 'orders'
+                      ? 'border-green-500 ring-2 ring-green-200'
+                      : 'border-slate-200 hover:border-green-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="p-1.5 sm:p-2 bg-green-100 rounded-lg">
+                      <Package className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
+                    </div>
+                  </div>
+                  <div className="text-xl sm:text-2xl font-bold text-slate-900 mb-1">{stats.completedBookings}</div>
+                  <div className="text-xs text-slate-600">Completed</div>
+                  {bookingFilter === 'completed' && selectedTab === 'orders' && (
+                    <div className="text-xs text-green-600 mt-1 font-medium">Filtered</div>
+                  )}
+                </button>
 
                 <button
                   onClick={() => onNavigate('listings')}
@@ -569,7 +625,27 @@ export default function Dashboard() {
         )}
 
         {selectedTab === 'orders' && (
-          <MyOrders onNavigate={onNavigate} />
+          <>
+            {bookingFilter !== 'all' && (
+              <div className="mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded-lg p-3 sm:p-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm sm:text-base text-blue-900 font-medium">
+                    Showing {bookingFilter === 'active' ? 'Active' : 'Completed'} Bookings ({filteredBookings.length})
+                  </span>
+                </div>
+                <button
+                  onClick={() => setBookingFilter('all')}
+                  className="text-sm text-blue-600 hover:text-blue-700 font-medium underline whitespace-nowrap"
+                >
+                  Show All
+                </button>
+              </div>
+            )}
+            <MyOrders 
+              onNavigate={onNavigate}
+              bookings={filteredBookings.length > 0 ? filteredBookings : undefined}
+            />
+          </>
         )}
       </div>
 
