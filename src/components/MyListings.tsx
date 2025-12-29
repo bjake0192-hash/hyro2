@@ -55,16 +55,10 @@ export default function MyListings() {
   
   const hasReachedLimit = isVendorAccount && listingCount !== null && listingCount >= 10;
 
-  const getDashboardPath = () => {
-    if (!profile) return '/dashboard';
-    switch (profile.account_type) {
-      case 'vendor': return '/vendor/dashboard';
-      case 'client': return '/client/dashboard';
-      case 'corporate': return '/corporate/dashboard';
-      case 'child': return '/child/dashboard';
-      default: return '/dashboard';
-    }
-  };
+  // Use shared utility function
+  const getDashboardPathForUser = useCallback(() => {
+    return getDashboardPath(profile);
+  }, [profile]);
 
   useEffect(() => {
     if (user) {
@@ -195,7 +189,7 @@ export default function MyListings() {
         {/* Back Button */}
         <div className="mb-6">
           <button
-            onClick={() => navigate(getDashboardPath())}
+            onClick={() => navigate(getDashboardPathForUser())}
             className="flex items-center space-x-2 text-slate-600 hover:text-slate-900 transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
