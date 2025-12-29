@@ -236,8 +236,9 @@ export default function Dashboard() {
         upcomingBookings,
         allBookings: allBookings,
       });
-      // Update listing count for vendor accounts
+      // Update listing count for vendor accounts - already filtered by is_deleted = false
       if (isVendorAccount) {
+        // listings already filtered by is_deleted = false in query above
         setListingCount(listings.length);
       }
 
@@ -403,11 +404,11 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="mb-8 flex space-x-4 border-b border-slate-200">
+        <div className="mb-8 flex flex-wrap gap-2 sm:gap-4 border-b border-slate-200 overflow-x-auto">
           {profile?.is_business && (
             <button
               onClick={() => setSelectedTab('listings')}
-              className={`px-6 py-3 font-semibold transition-colors border-b-2 ${
+              className={`px-4 sm:px-6 py-2 sm:py-3 text-sm sm:text-base font-semibold transition-colors border-b-2 whitespace-nowrap ${
                 selectedTab === 'listings'
                   ? 'border-slate-900 text-slate-900'
                   : 'border-transparent text-slate-600 hover:text-slate-900'
@@ -418,7 +419,7 @@ export default function Dashboard() {
           )}
           <button
             onClick={() => setSelectedTab('orders')}
-            className={`px-6 py-3 font-semibold transition-colors border-b-2 ${
+            className={`px-4 sm:px-6 py-2 sm:py-3 text-sm sm:text-base font-semibold transition-colors border-b-2 whitespace-nowrap ${
               selectedTab === 'orders'
                 ? 'border-slate-900 text-slate-900'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
@@ -428,7 +429,7 @@ export default function Dashboard() {
           </button>
           <button
             onClick={() => setSelectedTab('files')}
-            className={`px-6 py-3 font-semibold transition-colors border-b-2 ${
+            className={`px-4 sm:px-6 py-2 sm:py-3 text-sm sm:text-base font-semibold transition-colors border-b-2 whitespace-nowrap ${
               selectedTab === 'files'
                 ? 'border-slate-900 text-slate-900'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
@@ -493,65 +494,71 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="flex flex-col lg:flex-row gap-6 mb-8">
-              <div className="flex flex-col gap-4 lg:w-64">
-                <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+            <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 mb-8">
+              <div className="grid grid-cols-2 lg:grid-cols-1 gap-3 sm:gap-4 lg:w-64">
+                <div className="bg-white rounded-xl p-3 sm:p-4 shadow-sm border border-slate-200">
                   <div className="flex items-center justify-between mb-2">
-                    <div className="p-2 bg-green-100 rounded-lg">
-                      <DollarSign className="w-5 h-5 text-green-600" />
+                    <div className="p-1.5 sm:p-2 bg-green-100 rounded-lg">
+                      <DollarSign className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
                     </div>
                   </div>
-                  <div className="text-2xl font-bold text-slate-900 mb-1">
+                  <div className="text-xl sm:text-2xl font-bold text-slate-900 mb-1">
                     £{stats.totalIncome.toFixed(2)}
                   </div>
                   <div className="text-xs text-slate-600">Total Income</div>
                 </div>
 
-                <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                <div className="bg-white rounded-xl p-3 sm:p-4 shadow-sm border border-slate-200">
                   <div className="flex items-center justify-between mb-2">
-                    <div className="p-2 bg-blue-100 rounded-lg">
-                      <TrendingUp className="w-5 h-5 text-blue-600" />
+                    <div className="p-1.5 sm:p-2 bg-blue-100 rounded-lg">
+                      <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
                     </div>
                   </div>
-                  <div className="text-2xl font-bold text-slate-900 mb-1">
+                  <div className="text-xl sm:text-2xl font-bold text-slate-900 mb-1">
                     £{stats.monthlyIncome.toFixed(2)}
                   </div>
                   <div className="text-xs text-slate-600">Monthly Income</div>
                 </div>
 
-                <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                <div className="bg-white rounded-xl p-3 sm:p-4 shadow-sm border border-slate-200">
                   <div className="flex items-center justify-between mb-2">
-                    <div className="p-2 bg-orange-100 rounded-lg">
-                      <Calendar className="w-5 h-5 text-orange-600" />
+                    <div className="p-1.5 sm:p-2 bg-orange-100 rounded-lg">
+                      <Calendar className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600" />
                     </div>
                   </div>
-                  <div className="text-2xl font-bold text-slate-900 mb-1">{stats.activeBookings}</div>
+                  <div className="text-xl sm:text-2xl font-bold text-slate-900 mb-1">{stats.activeBookings}</div>
                   <div className="text-xs text-slate-600">Active Bookings</div>
                 </div>
 
                 <button
                   onClick={() => onNavigate('listings')}
-                  className="bg-white rounded-xl p-4 shadow-sm border border-slate-200 hover:shadow-md hover:border-slate-300 transition-all text-left cursor-pointer"
+                  className="bg-white rounded-xl p-3 sm:p-4 shadow-sm border border-slate-200 hover:shadow-md hover:border-slate-300 transition-all text-left cursor-pointer"
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <div className="p-2 bg-slate-100 rounded-lg">
-                      <Package className="w-5 h-5 text-slate-600" />
+                    <div className="p-1.5 sm:p-2 bg-slate-100 rounded-lg">
+                      <Package className="w-4 h-4 sm:w-5 sm:h-5 text-slate-600" />
                     </div>
                   </div>
-                  <div className="text-2xl font-bold text-slate-900 mb-1">{stats.totalListings}</div>
+                  <div className="text-xl sm:text-2xl font-bold text-slate-900 mb-1">{stats.totalListings}</div>
                   <div className="text-xs text-slate-600">My Listings</div>
                 </button>
               </div>
 
-              <div className="flex-1">
-                <BookingCalendar
-                  bookings={stats.allBookings}
-                  currentUserId={user!.id}
-                  onViewDetails={(booking) => {
-                    setBookingForDetails(booking as any);
-                    setDetailsOpen(true);
-                  }}
-                />
+              <div className="flex-1 min-w-0">
+                <div className="hidden lg:block">
+                  <BookingCalendar
+                    bookings={stats.allBookings}
+                    currentUserId={user!.id}
+                    onViewDetails={(booking) => {
+                      setBookingForDetails(booking as any);
+                      setDetailsOpen(true);
+                    }}
+                  />
+                </div>
+                <div className="lg:hidden text-center py-8 bg-white rounded-xl border border-slate-200">
+                  <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                  <p className="text-slate-600 text-sm">Calendar view available on larger screens</p>
+                </div>
               </div>
             </div>
           </>
