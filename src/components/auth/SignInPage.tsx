@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import BrandedLoader from "../BrandedLoader";
+import { getDashboardPath } from "../../utils/dashboardUtils";
 
 export default function SignInPage() {
   const navigate = useNavigate();
@@ -28,28 +29,8 @@ export default function SignInPage() {
       return;
     }
 
-    // Otherwise, redirect to appropriate dashboard based on role
-    if (profile.is_master_admin) {
-      navigate("/admin/crm");
-      return;
-    }
-
-    switch (profile.account_type) {
-      case "client":
-        navigate("/client/dashboard");
-        break;
-      case "vendor":
-        navigate("/vendor/dashboard");
-        break;
-      case "corporate":
-        navigate("/corporate/dashboard");
-        break;
-      case "child":
-        navigate("/child/dashboard");
-        break;
-      default:
-        navigate("/dashboard");
-    }
+    // Redirect to appropriate dashboard based on role
+    navigate(getDashboardPath(profile), { replace: true });
   }
 
   // Watch for profile updates and redirect automatically
