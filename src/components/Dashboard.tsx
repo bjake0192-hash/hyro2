@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { supabase, Booking } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -72,12 +72,13 @@ export default function Dashboard() {
 
   // Filter bookings based on selected filter
   const filteredBookings = useMemo(() => {
+    if (!bookingsWithDetails || bookingsWithDetails.length === 0) return [];
     if (bookingFilter === 'all') return bookingsWithDetails;
     if (bookingFilter === 'active') {
-      return bookingsWithDetails.filter(b => b.status !== 'completed' && b.status !== 'cancelled');
+      return bookingsWithDetails.filter(b => b && b.status !== 'completed' && b.status !== 'cancelled');
     }
     if (bookingFilter === 'completed') {
-      return bookingsWithDetails.filter(b => b.status === 'completed');
+      return bookingsWithDetails.filter(b => b && b.status === 'completed');
     }
     return bookingsWithDetails;
   }, [bookingsWithDetails, bookingFilter]);
@@ -275,8 +276,13 @@ export default function Dashboard() {
     setChatOpen(true);
   };
 
-  const handleViewDetails = async (booking: BookingWithDetails) => {
+  const handleViewDetails = useCallback(async (booking: BookingWithDetails | any) => {
     // Fetch full booking details including customer fields for manual bookings
+    if (!booking?.id) {
+      console.error('Invalid booking provided to handleViewDetails');
+      return;
+    }
+    
     try {
       const { data: fullBooking, error } = await supabase
         .from('bookings')
@@ -292,15 +298,24 @@ export default function Dashboard() {
       
       if (error) throw error;
       
-      setBookingForDetails(fullBooking as any);
-      setDetailsOpen(true);
+      if (fullBooking) {
+        setBookingForDetails(fullBooking as any);
+        setDetailsOpen(true);
+      }
     } catch (error) {
       console.error('Error fetching booking details:', error);
-      // Fallback to original booking if fetch fails
-      setBookingForDetails(booking);
+      // Fallback to original booking if fetch fails - ensure it has required fields
+      const fallbackBooking = {
+        ...booking,
+        listing: booking.listing || { title: 'Unknown' },
+        renter: booking.renter || { full_name: 'Unknown' },
+        owner: booking.owner || { full_name: 'Unknown' },
+      };
+      setBookingForDetails(fallbackBooking as any);
       setDetailsOpen(true);
     }
-  };
+  }, []);
+
 
   const handleUpdateBookingStatus = async (bookingId: string, newStatus: string) => {
     if (newStatus === 'completed') {
@@ -605,10 +620,7 @@ export default function Dashboard() {
                   <BookingCalendar
                     bookings={stats.allBookings}
                     currentUserId={user!.id}
-                    onViewDetails={(booking) => {
-                      setBookingForDetails(booking as any);
-                      setDetailsOpen(true);
-                    }}
+                    onViewDetails={handleViewDetails}
                   />
                 </div>
                 <div className="lg:hidden text-center py-8 bg-white rounded-xl border border-slate-200">
@@ -626,7 +638,7 @@ export default function Dashboard() {
 
         {selectedTab === 'orders' && (
           <>
-            {bookingFilter !== 'all' && (
+            {bookingFilter !== 'all' && filteredBookings && (
               <div className="mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded-lg p-3 sm:p-4">
                 <div className="flex items-center gap-2">
                   <span className="text-sm sm:text-base text-blue-900 font-medium">
@@ -643,7 +655,7 @@ export default function Dashboard() {
             )}
             <MyOrders 
               onNavigate={onNavigate}
-              bookings={filteredBookings.length > 0 ? filteredBookings : undefined}
+              bookings={bookingFilter !== 'all' && filteredBookings ? filteredBookings : undefined}
             />
           </>
         )}
@@ -674,21 +686,27 @@ export default function Dashboard() {
             setChatOpen(true);
           }}
           onRefresh={async () => {
-            await fetchDashboardData();
-            const { data: updatedBooking } = await supabase
-              .from('bookings')
-              .select(`
-                *,
-                listing:listings(title),
-                renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings),
-                owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
-                assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
-              `)
-              .eq('id', bookingForDetails.id)
-              .single();
+            if (!bookingForDetails?.id) return;
+            
+            try {
+              await fetchDashboardData();
+              const { data: updatedBooking, error } = await supabase
+                .from('bookings')
+                .select(`
+                  *,
+                  listing:listings(title),
+                  renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings),
+                  owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
+                  assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+                `)
+                .eq('id', bookingForDetails.id)
+                .single();
 
-            if (updatedBooking) {
-              setBookingForDetails(updatedBooking as any);
+              if (!error && updatedBooking) {
+                setBookingForDetails(updatedBooking as any);
+              }
+            } catch (error) {
+              console.error('Error refreshing booking:', error);
             }
           }}
         />
