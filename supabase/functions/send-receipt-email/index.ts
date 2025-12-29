@@ -65,6 +65,22 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    // Helper function to mask Supabase URLs
+    const maskSupabaseUrl = (url: string): string => {
+      if (!url) return url;
+      // Replace Supabase storage URLs
+      const storagePattern = /https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/([^/]+)\/(.+)/;
+      if (storagePattern.test(url)) {
+        return url.replace(storagePattern, 'https://usehyro.com/api/storage/$1/$2');
+      }
+      // Replace Supabase function URLs
+      const functionPattern = /https:\/\/[^/]+\.supabase\.co\/functions\/v1\/(.+)/;
+      if (functionPattern.test(url)) {
+        return url.replace(functionPattern, 'https://usehyro.com/api/functions/$1');
+      }
+      return url;
+    };
+
     const vendorName = booking.vendor.company_name || booking.vendor.full_name;
     const recipientName = isManualBooking ? customerName : (booking.renter?.full_name || "Customer");
     const recipientEmail = isManualBooking ? customerEmail : booking.renter?.email;
@@ -115,7 +131,7 @@ Deno.serve(async (req: Request) => {
           </p>
           
           <div style="text-align: center; margin: 30px 0;">
-            <a href="${pdfUrl}" 
+            <a href="${maskSupabaseUrl(pdfUrl)}" 
                style="display: inline-block; padding: 12px 30px; background: #2563eb; color: white; text-decoration: none; border-radius: 6px; font-weight: 600; margin: 10px;">
               Download Receipt PDF
             </a>
