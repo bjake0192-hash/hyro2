@@ -132,7 +132,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
             tax_amount,
             discount_amount,
             listing:listings(title, daily_rate, pickup_available, pickup_address, category),
-            renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings),
+            renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings, account_type, is_business, id),
             owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
             assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
           `)
@@ -977,13 +977,15 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                 </h4>
               </div>
               {/* Insurance Indicator - Only show for vendors viewing client info */}
-              {isVendor && !isClient && isInsured && insuranceCertificate && (
+              {isVendor && !isClient && isInsured && (
                 <button
                   onClick={() => {
-                    window.open(insuranceCertificate.certificate_file_url, '_blank');
+                    if (insuranceCertificate?.certificate_file_url) {
+                      window.open(insuranceCertificate.certificate_file_url, '_blank');
+                    }
                   }}
                   className="flex items-center gap-1.5 px-3 py-1.5 bg-green-50 border border-green-200 rounded-lg hover:bg-green-100 transition-colors group"
-                  title="View Insurance Certificate"
+                  title={insuranceCertificate ? "View Insurance Certificate" : "Client has valid insurance"}
                 >
                   <CheckCircle className="w-4 h-4 text-green-600" />
                   <span className="text-xs font-medium text-green-700">Insured</span>
@@ -994,22 +996,38 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
               <div>
                 <p className="text-xs text-slate-600">Name</p>
                 <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium text-slate-900">
-                    {(() => {
-                      // For manual bookings viewed by vendor, ALWAYS show customer_name, never renter
-                      if (isManualBooking && isVendor) {
-                        const customerName = localBooking.customer_name;
-                        console.log('Manual booking name check:', { customerName, isManualBooking, isVendor });
-                        return customerName || 'Customer name not provided';
-                      }
-                      // For clients, show vendor info
-                      if (isClient) {
-                        return localBooking.owner?.company_name || localBooking.owner?.full_name || 'N/A';
-                      }
-                      // For regular bookings, show customer_name or renter name
-                      return localBooking.customer_name || localBooking.renter?.full_name || 'N/A';
-                    })()}
-                  </p>
+                  {(() => {
+                    // For manual bookings viewed by vendor, ALWAYS show customer_name, never renter
+                    if (isManualBooking && isVendor) {
+                      const customerName = localBooking.customer_name;
+                      console.log('Manual booking name check:', { customerName, isManualBooking, isVendor });
+                      return <p className="text-sm font-medium text-slate-900">{customerName || 'Customer name not provided'}</p>;
+                    }
+                    // For clients, show vendor info
+                    if (isClient) {
+                      return <p className="text-sm font-medium text-slate-900">{localBooking.owner?.company_name || localBooking.owner?.full_name || 'N/A'}</p>;
+                    }
+                    // For regular bookings, show customer_name or renter name
+                    const renterName = localBooking.customer_name || localBooking.renter?.full_name || 'N/A';
+                    const renterId = localBooking.renter_id;
+                    const isRenterVendor = localBooking.renter?.account_type === 'vendor' || localBooking.renter?.is_business;
+                    
+                    // If renter is a vendor, make it a link
+                    if (isRenterVendor && renterId && !isManualBooking) {
+                      return (
+                        <a
+                          href={`/vendor/${renterId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm font-medium text-blue-600 hover:text-blue-700 hover:underline"
+                        >
+                          {renterName}
+                        </a>
+                      );
+                    }
+                    
+                    return <p className="text-sm font-medium text-slate-900">{renterName}</p>;
+                  })()}
                   {/* Show client rating next to name for vendors only */}
                   {isVendor && !isClient && localBooking.renter?.average_client_rating != null && localBooking.renter.average_client_rating > 0 && localBooking.renter?.total_client_ratings != null && localBooking.renter.total_client_ratings > 0 && (
                     <StarRating
@@ -1138,18 +1156,16 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
               )}
             </div>
 
-            {(localBooking.delivery_address || (localBooking.listing?.pickup_available && localBooking.listing?.pickup_address)) ? (
+            {(localBooking.delivery_address || (localBooking.listing?.pickup_available && localBooking.listing?.pickup_address && !localBooking.delivery_address)) ? (
               <>
                 <div className="mb-4">
                   <p className="text-xs text-slate-600 mb-1">
-                    {localBooking.listing?.pickup_available && localBooking.listing?.pickup_address ? 'Pickup Address' : 'Delivery Address'}
+                    {localBooking.delivery_address ? 'Delivery Address' : 'Pickup Address'}
                   </p>
                   <p className="text-sm font-medium text-slate-900">
-                    {localBooking.listing?.pickup_available && localBooking.listing?.pickup_address 
-                      ? localBooking.listing.pickup_address 
-                      : localBooking.delivery_address}
+                    {localBooking.delivery_address || localBooking.listing?.pickup_address}
                   </p>
-                  {localBooking.listing?.pickup_available && localBooking.listing?.pickup_address && (
+                  {!localBooking.delivery_address && localBooking.listing?.pickup_available && localBooking.listing?.pickup_address && (
                     <p className="text-xs text-green-600 mt-1 flex items-center gap-1">
                       <CheckCircle className="w-3 h-3" />
                       Pickup Available - You can collect the equipment from this address
