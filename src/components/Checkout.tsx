@@ -11,6 +11,7 @@ import MapView from "./MapView";
 import BrandedLoader from "./BrandedLoader";
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { stripePromise } from "../lib/stripe";
+import { getDashboardPath } from "../utils/dashboardUtils";
 
 const TAX_RATE = 0.2;
 
@@ -23,6 +24,8 @@ export default function Checkout() {
   const plan = searchParams.get("plan") || ""; // "corporate" or "pro"
 
   const { user, profile } = useAuth();
+  
+  const getDashboardPathForUser = () => getDashboardPath(profile);
   const { currencySymbol } = useLocale();
   const { vatPreference } = useVat();
 
@@ -961,7 +964,7 @@ export default function Checkout() {
             )}
             <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
               <button
-                onClick={() => navigate('/dashboard')}
+                onClick={() => navigate(getDashboardPathForUser())}
                 className="px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2"
               >
                 <CheckCircle className="w-5 h-5" />
