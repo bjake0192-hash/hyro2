@@ -8,6 +8,7 @@ import BookingDetails from './BookingDetails';
 
 type MyOrdersProps = {
   onNavigate: (page: string) => void;
+  bookings?: BookingWithDetails[];
 };
 
 type BookingWithDetails = Booking & {
@@ -19,7 +20,7 @@ type BookingsByMonth = {
   [key: string]: BookingWithDetails[];
 };
 
-export default function MyOrders({ onNavigate }: MyOrdersProps) {
+export default function MyOrders({ onNavigate, bookings: propBookings }: MyOrdersProps) {
   const { user } = useAuth();
   const [bookings, setBookings] = useState<BookingWithDetails[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,10 +32,15 @@ export default function MyOrders({ onNavigate }: MyOrdersProps) {
   const [selectedMonth, setSelectedMonth] = useState<string>('');
 
   useEffect(() => {
-    if (user) {
+    if (propBookings) {
+      // Use provided bookings (for vendor dashboard)
+      setBookings(propBookings);
+      setLoading(false);
+    } else if (user) {
+      // Fetch bookings (for client dashboard)
       fetchMyOrders();
     }
-  }, [user]);
+  }, [user, propBookings]);
 
   const fetchMyOrders = async () => {
     try {
