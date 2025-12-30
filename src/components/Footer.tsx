@@ -96,24 +96,31 @@ export default function Footer() {
           {/* Social Links - Full width on mobile, last column on desktop */}
           <div className="col-span-3 md:col-span-1">
             <h4 className="text-sm font-semibold mb-4 text-slate-300">Follow Us</h4>
-            <div className="flex space-x-4">
-              <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-cyan-400 transition-colors" aria-label="Facebook">
-                <Facebook className="w-5 h-5" />
-              </a>
-              <a href="https://x.com/usehyro" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-cyan-400 transition-colors" aria-label="X (Twitter)">
-                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                </svg>
-              </a>
-              <a href="https://instagram.com/usehyro" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-cyan-400 transition-colors" aria-label="Instagram">
-                <Instagram className="w-5 h-5" />
-              </a>
-              <a href="https://linkedin.com/company/usehyro" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-cyan-400 transition-colors" aria-label="LinkedIn">
-                <Linkedin className="w-5 h-5" />
-              </a>
-              <a href="mailto:info@usehyro.com" className="text-slate-400 hover:text-cyan-400 transition-colors" aria-label="Email">
-                <Mail className="w-5 h-5" />
-              </a>
+            <div className="flex flex-row md:flex-col items-center md:items-start gap-4">
+              <div className="flex space-x-4">
+                <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-cyan-400 transition-colors" aria-label="Facebook">
+                  <Facebook className="w-5 h-5" />
+                </a>
+                <a href="https://x.com/usehyro" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-cyan-400 transition-colors" aria-label="X (Twitter)">
+                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                  </svg>
+                </a>
+                <a href="https://instagram.com/usehyro" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-cyan-400 transition-colors" aria-label="Instagram">
+                  <Instagram className="w-5 h-5" />
+                </a>
+                <a href="https://linkedin.com/company/usehyro" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-cyan-400 transition-colors" aria-label="LinkedIn">
+                  <Linkedin className="w-5 h-5" />
+                </a>
+                <a href="mailto:info@usehyro.com" className="text-slate-400 hover:text-cyan-400 transition-colors" aria-label="Email">
+                  <Mail className="w-5 h-5" />
+                </a>
+              </div>
+              <img 
+                src="/logos/white_nobb.png" 
+                alt="Hyro Logo" 
+                className="h-8 w-auto md:mt-2"
+              />
             </div>
           </div>
         </div>
@@ -124,16 +131,9 @@ export default function Footer() {
             <p className="text-slate-400 text-sm">
               &copy; {currentYear} useHyro. All rights reserved.
             </p>
-            <div className="flex items-center gap-4">
-              <p className="text-slate-500 text-xs">
-                Made with care by useHyro
-              </p>
-              <img 
-                src="/logos/white_nobb.png" 
-                alt="Hyro Logo" 
-                className="h-8 w-auto"
-              />
-            </div>
+            <p className="text-slate-500 text-xs">
+              Made with care by useHyro
+            </p>
           </div>
         </div>
       </div>
