@@ -124,9 +124,16 @@ export default function Footer() {
             <p className="text-slate-400 text-sm">
               &copy; {currentYear} useHyro. All rights reserved.
             </p>
-            <p className="text-slate-500 text-xs">
-              Made with care by useHyro
-            </p>
+            <div className="flex items-center gap-4">
+              <p className="text-slate-500 text-xs">
+                Made with care by useHyro
+              </p>
+              <img 
+                src="/logos/white_nobb.png" 
+                alt="Hyro Logo" 
+                className="h-8 w-auto"
+              />
+            </div>
           </div>
         </div>
       </div>
