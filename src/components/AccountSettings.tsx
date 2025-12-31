@@ -2086,7 +2086,6 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                 </button>
               </form>
             )}
-            </div>
           </div>
         </div>
       </div>
