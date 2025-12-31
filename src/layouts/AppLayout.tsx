@@ -6,6 +6,7 @@ import Footer from "../components/Footer";
 import AIChatbot from "../components/AIChatbot";
 import ChatBox from "../components/ChatBox";
 import ScrollToTop from "../components/ScrollToTop";
+import MobileBottomNav from "../components/MobileBottomNav";
 
 export default function AppLayout() {
   const [chatOpen, setChatOpen] = useState(false);
@@ -58,6 +59,7 @@ export default function AppLayout() {
       )}
 
       <AIChatbot />
+      <MobileBottomNav />
     </div>
   );
 }
