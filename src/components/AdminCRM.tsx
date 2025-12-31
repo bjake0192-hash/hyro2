@@ -4537,7 +4537,5 @@ function VacancyForm({ vacancy, onSave, onCancel }: VacancyFormProps) {
         </form>
       </div>
     </div>
-      </div>
-    </div>
   );
 }
