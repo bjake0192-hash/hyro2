@@ -9,7 +9,7 @@ import BookingDetails from './BookingDetails';
 import BookingCalendar from './BookingCalendar';
 import MyOrders from './MyOrders';
 import MyFiles from './MyFiles';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 type ClientDashboardStats = {
   totalSpending: number;
@@ -31,6 +31,7 @@ type BookingsByMonth = {
 
 export default function ClientDashboard() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user, profile } = useAuth();
   const [stats, setStats] = useState<ClientDashboardStats>({
     totalSpending: 0,
@@ -41,7 +42,23 @@ export default function ClientDashboard() {
     allBookings: [],
   });
   const [loading, setLoading] = useState(true);
-  const [selectedTab, setSelectedTab] = useState<'orders' | 'files'>('orders');
+  
+  // Get tab from URL or default to 'orders'
+  const tabFromUrl = searchParams.get('tab') as 'orders' | 'files' | null;
+  const [selectedTab, setSelectedTab] = useState<'orders' | 'files'>(tabFromUrl || 'orders');
+  
+  // Update tab when URL changes
+  useEffect(() => {
+    if (tabFromUrl && (tabFromUrl === 'orders' || tabFromUrl === 'files')) {
+      setSelectedTab(tabFromUrl);
+    }
+  }, [tabFromUrl]);
+  
+  // Update URL when tab changes
+  const handleTabChange = (tab: 'orders' | 'files') => {
+    setSelectedTab(tab);
+    setSearchParams({ tab });
+  };
   const [bookingsWithDetails, setBookingsWithDetails] = useState<BookingWithDetails[]>([]);
   const [chatOpen, setChatOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState<BookingWithDetails | null>(null);
@@ -174,7 +191,7 @@ export default function ClientDashboard() {
 
         <div className="mb-6 sm:mb-8 flex flex-wrap gap-2 sm:gap-4 border-b border-slate-200 overflow-x-auto">
           <button
-            onClick={() => setSelectedTab('orders')}
+            onClick={() => handleTabChange('orders')}
             className={`px-4 sm:px-6 py-2 sm:py-3 text-sm sm:text-base font-semibold transition-colors border-b-2 whitespace-nowrap ${
               selectedTab === 'orders'
                 ? 'border-slate-900 text-slate-900'
@@ -184,7 +201,7 @@ export default function ClientDashboard() {
             My Bookings
           </button>
           <button
-            onClick={() => setSelectedTab('files')}
+            onClick={() => handleTabChange('files')}
             className={`px-4 sm:px-6 py-2 sm:py-3 text-sm sm:text-base font-semibold transition-colors border-b-2 whitespace-nowrap ${
               selectedTab === 'files'
                 ? 'border-slate-900 text-slate-900'
