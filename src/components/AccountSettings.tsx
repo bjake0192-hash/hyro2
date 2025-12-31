@@ -854,15 +854,15 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
         <div className="mb-4 sm:mb-8">
           <button
             onClick={() => onNavigate('home')}
-            className="text-slate-600 hover:text-slate-900 flex items-center text-sm mb-3 sm:mb-4"
+            className="hidden md:flex text-slate-600 hover:text-slate-900 items-center text-sm mb-3 sm:mb-4"
           >
             <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
             Back
           </button>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Account Settings</h1>
-          <p className="text-sm sm:text-base text-slate-600 mt-1 sm:mt-2">Manage your account details and preferences</p>
+          <h1 className="hidden md:block text-2xl sm:text-3xl font-bold text-slate-900">Account Settings</h1>
+          <p className="hidden md:block text-sm sm:text-base text-slate-600 mt-1 sm:mt-2">Manage your account details and preferences</p>
         </div>
 
         {success && (
@@ -927,9 +927,18 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                 </div>
               </div>
             ) : (
-              // Individual Tab Content View
+              // Individual Tab Content View with Back Button
               <div className="animate-slide-in-right">
-                <div className="p-4 border-b border-slate-200 bg-slate-50">
+                <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center gap-3">
+                  <button
+                    onClick={() => {
+                      setSearchParams({});
+                      setShowMobileList(true);
+                    }}
+                    className="p-2 hover:bg-slate-200 rounded-lg transition-colors"
+                  >
+                    <ChevronRight className="w-5 h-5 text-slate-700 rotate-180" />
+                  </button>
                   <h2 className="text-lg font-bold text-slate-900">
                     {tabs.find(t => t.id === activeTab)?.label || 'Settings'}
                   </h2>
