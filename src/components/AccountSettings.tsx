@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
-import { Loader, Save, Building, User, CreditCard, MapPin, Upload, X, Mail, Award, Clock, Calendar, Shield, FileText, CheckCircle } from 'lucide-react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Loader, Save, Building, User, CreditCard, MapPin, Upload, X, Mail, Award, Clock, Calendar, Shield, FileText, CheckCircle, LogOut } from 'lucide-react';
 import VendorStripeOnboarding from './VendorStripeOnboarding';
 import LocationAutocomplete from './LocationAutocomplete';
 
@@ -10,8 +11,10 @@ type AccountSettingsProps = {
 };
 
 export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
-  const { profile, user } = useAuth();
-  const [activeTab, setActiveTab] = useState('personal');
+  const { profile, user, signOut } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const activeTab = searchParams.get('tab') || 'personal';
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
@@ -874,29 +877,80 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
         )}
 
         <div className="bg-white rounded-xl sm:rounded-2xl shadow-lg overflow-hidden">
-          {/* Tabs - Scrollable on mobile */}
-          <div className="overflow-x-auto">
-            <div className="flex border-b border-slate-200 min-w-max sm:min-w-0">
-              {tabs.map((tab) => {
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`flex-shrink-0 px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap ${
-                      activeTab === tab.id
-                        ? 'text-slate-900 border-b-2 border-slate-900 bg-slate-50'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4 flex-shrink-0" />
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
+          {/* Mobile: Vertical Tabs Sidebar */}
+          <div className="md:hidden">
+            <div className="flex flex-col border-b border-slate-200 bg-slate-50">
+              <div className="flex flex-col overflow-y-auto">
+                {tabs.map((tab) => {
+                  const Icon = tab.icon;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => setSearchParams({ tab: tab.id })}
+                      className={`w-full flex-shrink-0 px-4 py-3 text-sm font-medium transition-colors flex items-center gap-3 whitespace-nowrap ${
+                        activeTab === tab.id
+                          ? 'text-slate-900 bg-white border-l-4 border-slate-900'
+                          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5 flex-shrink-0" />
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+                {/* Sign Out Button */}
+                <button
+                  onClick={async () => {
+                    try {
+                      await signOut();
+                      const keys = Object.keys(localStorage);
+                      keys.forEach(key => {
+                        if (key.startsWith('checkout_draft_') || key.startsWith('createListing_draft')) {
+                          localStorage.removeItem(key);
+                        }
+                      });
+                      await new Promise(resolve => setTimeout(resolve, 150));
+                      window.location.href = "/";
+                    } catch (err) {
+                      console.error("Error signing out:", err);
+                      window.location.href = "/";
+                    }
+                  }}
+                  className="w-full flex-shrink-0 px-4 py-3 text-sm font-medium transition-colors flex items-center gap-3 whitespace-nowrap text-red-600 hover:text-red-700 hover:bg-red-50 border-t border-slate-200"
+                >
+                  <LogOut className="w-5 h-5 flex-shrink-0" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
             </div>
           </div>
 
+          {/* Desktop: Horizontal Tabs */}
+          <div className="hidden md:block">
+            <div className="overflow-x-auto">
+              <div className="flex border-b border-slate-200 min-w-max sm:min-w-0">
+                {tabs.map((tab) => {
+                  const Icon = tab.icon;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => setSearchParams({ tab: tab.id })}
+                      className={`flex-shrink-0 px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap ${
+                        activeTab === tab.id
+                          ? 'text-slate-900 border-b-2 border-slate-900 bg-slate-50'
+                          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 flex-shrink-0" />
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Content Area */}
           <div className="p-4 sm:p-6 lg:p-8">
             {activeTab === 'personal' && (
               <form onSubmit={handleSavePersonal} className="space-y-4 sm:space-y-6">
@@ -2032,6 +2086,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                 </button>
               </form>
             )}
+            </div>
           </div>
         </div>
       </div>
