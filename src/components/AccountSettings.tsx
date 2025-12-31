@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Loader, Save, Building, User, CreditCard, MapPin, Upload, X, Mail, Award, Clock, Calendar, Shield, FileText, CheckCircle, LogOut } from 'lucide-react';
+import { Loader, Save, Building, User, CreditCard, MapPin, Upload, X, Mail, Award, Clock, Calendar, Shield, FileText, CheckCircle, LogOut, ChevronRight } from 'lucide-react';
 import VendorStripeOnboarding from './VendorStripeOnboarding';
 import LocationAutocomplete from './LocationAutocomplete';
 
@@ -14,7 +14,8 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
   const { profile, user, signOut } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const activeTab = searchParams.get('tab') || 'personal';
+  const tabParam = searchParams.get('tab');
+  const activeTab = tabParam || 'personal';
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
@@ -877,52 +878,70 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
         )}
 
         <div className="bg-white rounded-xl sm:rounded-2xl shadow-lg overflow-hidden">
-          {/* Mobile: Vertical Tabs Sidebar */}
+          {/* Mobile: Swipe Navigation */}
           <div className="md:hidden">
-            <div className="flex flex-col border-b border-slate-200 bg-slate-50">
-              <div className="flex flex-col overflow-y-auto">
-                {tabs.map((tab) => {
-                  const Icon = tab.icon;
-                  return (
-                    <button
-                      key={tab.id}
-                      onClick={() => setSearchParams({ tab: tab.id })}
-                      className={`w-full flex-shrink-0 px-4 py-3 text-sm font-medium transition-colors flex items-center gap-3 whitespace-nowrap ${
-                        activeTab === tab.id
-                          ? 'text-slate-900 bg-white border-l-4 border-slate-900'
-                          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                      }`}
-                    >
-                      <Icon className="w-5 h-5 flex-shrink-0" />
-                      <span>{tab.label}</span>
-                    </button>
-                  );
-                })}
-                {/* Sign Out Button */}
-                <button
-                  onClick={async () => {
-                    try {
-                      await signOut();
-                      const keys = Object.keys(localStorage);
-                      keys.forEach(key => {
-                        if (key.startsWith('checkout_draft_') || key.startsWith('createListing_draft')) {
-                          localStorage.removeItem(key);
-                        }
-                      });
-                      await new Promise(resolve => setTimeout(resolve, 150));
-                      window.location.href = "/";
-                    } catch (err) {
-                      console.error("Error signing out:", err);
-                      window.location.href = "/";
-                    }
-                  }}
-                  className="w-full flex-shrink-0 px-4 py-3 text-sm font-medium transition-colors flex items-center gap-3 whitespace-nowrap text-red-600 hover:text-red-700 hover:bg-red-50 border-t border-slate-200"
-                >
-                  <LogOut className="w-5 h-5 flex-shrink-0" />
-                  <span>Sign Out</span>
-                </button>
+            {!tabParam ? (
+              // Tab List View - Show when no tab is selected
+              <div className="flex flex-col">
+                <div className="p-4 border-b border-slate-200 bg-slate-50">
+                  <h2 className="text-lg font-bold text-slate-900">Account Settings</h2>
+                </div>
+                <div className="flex flex-col">
+                  {tabs.map((tab) => {
+                    const Icon = tab.icon;
+                    return (
+                      <button
+                        key={tab.id}
+                        onClick={() => setSearchParams({ tab: tab.id })}
+                        className="w-full flex-shrink-0 px-4 py-4 text-sm font-medium transition-colors flex items-center gap-3 whitespace-nowrap text-slate-700 hover:text-slate-900 hover:bg-slate-50 border-b border-slate-100"
+                      >
+                        <Icon className="w-5 h-5 flex-shrink-0" />
+                        <span>{tab.label}</span>
+                        <ChevronRight className="w-4 h-4 ml-auto text-slate-400" />
+                      </button>
+                    );
+                  })}
+                  {/* Sign Out Button */}
+                  <button
+                    onClick={async () => {
+                      try {
+                        await signOut();
+                        const keys = Object.keys(localStorage);
+                        keys.forEach(key => {
+                          if (key.startsWith('checkout_draft_') || key.startsWith('createListing_draft')) {
+                            localStorage.removeItem(key);
+                          }
+                        });
+                        await new Promise(resolve => setTimeout(resolve, 150));
+                        window.location.href = "/";
+                      } catch (err) {
+                        console.error("Error signing out:", err);
+                        window.location.href = "/";
+                      }
+                    }}
+                    className="w-full flex-shrink-0 px-4 py-4 text-sm font-medium transition-colors flex items-center gap-3 whitespace-nowrap text-red-600 hover:text-red-700 hover:bg-red-50 border-t border-slate-200 mt-auto"
+                  >
+                    <LogOut className="w-5 h-5 flex-shrink-0" />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            ) : (
+              // Individual Tab Content View with Back Button
+              <div className="animate-slide-in-right">
+                <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center gap-3">
+                  <button
+                    onClick={() => setSearchParams({})}
+                    className="p-2 hover:bg-slate-200 rounded-lg transition-colors"
+                  >
+                    <ChevronRight className="w-5 h-5 text-slate-700 rotate-180" />
+                  </button>
+                  <h2 className="text-lg font-bold text-slate-900">
+                    {tabs.find(t => t.id === activeTab)?.label || 'Settings'}
+                  </h2>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Desktop: Horizontal Tabs */}
@@ -951,7 +970,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
           </div>
 
           {/* Content Area */}
-          <div className="p-4 sm:p-6 lg:p-8">
+          <div className={`p-4 sm:p-6 lg:p-8 ${!tabParam ? 'md:block hidden' : ''}`}>
             {activeTab === 'personal' && (
               <form onSubmit={handleSavePersonal} className="space-y-4 sm:space-y-6">
                 <div>
