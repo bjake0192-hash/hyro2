@@ -924,7 +924,6 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
               </div>
             </div>
           </div>
-          </div>
 
           {/* Desktop: Horizontal Tabs */}
           <div className="hidden md:block">
