@@ -94,8 +94,8 @@ export default function MobileBottomNav() {
   return (
     <>
       {/* Mobile Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t-2 border-teal-100 shadow-lg z-50">
-        <div className="flex items-center justify-around h-16 px-2">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-blue-600 border-t-2 border-blue-700 shadow-lg z-50">
+        <div className="flex items-center justify-around h-24 px-2">
           {navItems.map((item, index) => {
             const Icon = item.icon;
             const active = isActive(item.path);
@@ -107,8 +107,8 @@ export default function MobileBottomNav() {
                   onClick={item.action}
                   className={`flex flex-col items-center justify-center flex-1 h-full transition-colors ${
                     active
-                      ? "text-teal-600"
-                      : "text-slate-500 hover:text-teal-600"
+                      ? "text-white"
+                      : "text-blue-100 hover:text-white"
                   }`}
                 >
                   <Icon className={`w-6 h-6 mb-1 ${active ? "stroke-[2.5]" : ""}`} />
@@ -126,8 +126,8 @@ export default function MobileBottomNav() {
                 className={({ isActive: navIsActive }) =>
                   `flex flex-col items-center justify-center flex-1 h-full transition-colors ${
                     navIsActive || active
-                      ? "text-teal-600"
-                      : "text-slate-500 hover:text-teal-600"
+                      ? "text-white"
+                      : "text-blue-100 hover:text-white"
                   }`
                 }
               >
@@ -142,7 +142,7 @@ export default function MobileBottomNav() {
       </nav>
 
       {/* Spacer to prevent content from being hidden behind bottom nav */}
-      <div className="md:hidden h-16" />
+      <div className="md:hidden h-24" />
 
       {/* AI Chatbot - controlled by support button */}
       <AIChatbot 
