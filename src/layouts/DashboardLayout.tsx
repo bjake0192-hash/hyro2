@@ -5,6 +5,7 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import ChatBox from "../components/ChatBox";
 import AIChatbot from "../components/AIChatbot";
+import MobileBottomNav from "../components/MobileBottomNav";
 
 export default function DashboardLayout() {
   const navigate = useNavigate();
@@ -66,6 +67,7 @@ export default function DashboardLayout() {
       )}
 
       <AIChatbot />
+      <MobileBottomNav />
     </div>
   );
 }
