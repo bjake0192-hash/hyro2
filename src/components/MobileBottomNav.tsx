@@ -81,6 +81,8 @@ export default function MobileBottomNav() {
   };
 
   const navItems = getNavItems();
+  const centerIndex = Math.floor(navItems.length / 2);
+  const hasCenterItem = navItems.length % 2 === 1;
 
   const isActive = (path: string) => {
     if (path === "#") return false;
@@ -94,25 +96,42 @@ export default function MobileBottomNav() {
   return (
     <>
       {/* Mobile Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-blue-600 border-t-2 border-blue-700 shadow-lg z-50">
-        <div className="flex items-center justify-around h-24 px-2">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-slate-900 shadow-2xl z-50">
+        {/* Shimmer line if no center item */}
+        {!hasCenterItem && (
+          <div 
+            className="absolute top-0 left-0 right-0 h-0.5"
+            style={{
+              background: 'linear-gradient(90deg, transparent, rgba(192, 192, 192, 0.6), transparent)',
+              animation: 'shimmer 3s ease-in-out infinite'
+            }}
+          />
+        )}
+        
+        {/* Hump above center item */}
+        {hasCenterItem && (
+          <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-16 h-8 bg-slate-900 rounded-t-full border-t-2 border-slate-800 shadow-lg" />
+        )}
+        
+        <div className="flex items-center justify-around h-24 px-2 pt-2">
           {navItems.map((item, index) => {
             const Icon = item.icon;
             const active = isActive(item.path);
+            const isCenter = hasCenterItem && index === centerIndex;
             
             if (item.isAction && item.action) {
               return (
                 <button
                   key={index}
                   onClick={item.action}
-                  className={`flex flex-col items-center justify-center flex-1 h-full transition-colors ${
+                  className={`flex flex-col items-center justify-center flex-1 h-full transition-all ${
                     active
                       ? "text-white"
-                      : "text-blue-100 hover:text-white"
-                  }`}
+                      : "text-slate-400 hover:text-white"
+                  } ${isCenter ? "scale-110 -mt-2" : ""}`}
                 >
-                  <Icon className={`w-6 h-6 mb-1 ${active ? "stroke-[2.5]" : ""}`} />
-                  <span className={`text-xs font-medium ${active ? "font-semibold" : ""}`}>
+                  <Icon className={`${isCenter ? "w-7 h-7" : "w-6 h-6"} mb-1 ${active ? "stroke-[2.5]" : ""}`} />
+                  <span className={`text-xs font-medium ${active ? "font-semibold" : ""} ${isCenter ? "text-xs" : ""}`}>
                     {item.label}
                   </span>
                 </button>
@@ -124,15 +143,15 @@ export default function MobileBottomNav() {
                 key={index}
                 to={item.path}
                 className={({ isActive: navIsActive }) =>
-                  `flex flex-col items-center justify-center flex-1 h-full transition-colors ${
+                  `flex flex-col items-center justify-center flex-1 h-full transition-all ${
                     navIsActive || active
                       ? "text-white"
-                      : "text-blue-100 hover:text-white"
-                  }`
+                      : "text-slate-400 hover:text-white"
+                  } ${isCenter ? "scale-110 -mt-2" : ""}`
                 }
               >
-                <Icon className={`w-6 h-6 mb-1 ${active ? "stroke-[2.5]" : ""}`} />
-                <span className={`text-xs font-medium ${active ? "font-semibold" : ""}`}>
+                <Icon className={`${isCenter ? "w-7 h-7" : "w-6 h-6"} mb-1 ${active ? "stroke-[2.5]" : ""}`} />
+                <span className={`text-xs font-medium ${active ? "font-semibold" : ""} ${isCenter ? "text-xs" : ""}`}>
                   {item.label}
                 </span>
               </NavLink>
