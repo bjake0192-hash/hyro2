@@ -32,6 +32,15 @@
   animation: slideInLeft 0.3s ease-out;
 }
 
+@keyframes shimmer {
+  0%, 100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
 /* Custom slider styling */
 input[type="range"].slider::-webkit-slider-thumb {
   -webkit-appearance: none;
