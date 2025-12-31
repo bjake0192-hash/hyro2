@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Users, DollarSign, ShoppingCart, UserPlus, Search, Edit, Trash2, Save, X, TrendingUp, Calendar, Tag, Activity, Shield, Flag, MessageSquare, BarChart3, Settings, Building2, Wrench, Briefcase, FileText, Mail, Phone, Award, CheckCircle, XCircle, Eye, Package, Share2, LayoutTemplate, Star, HelpCircle } from 'lucide-react';
+import { Users, DollarSign, ShoppingCart, UserPlus, Search, Edit, Trash2, Save, X, TrendingUp, Calendar, Tag, Activity, Shield, Flag, MessageSquare, BarChart3, Settings, Building2, Wrench, Briefcase, FileText, Mail, Phone, Award, CheckCircle, XCircle, Eye, Package, Share2, LayoutTemplate, Star, HelpCircle, ChevronRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import DiscountCodeManager from './DiscountCodeManager';
@@ -97,7 +97,9 @@ type Vacancy = {
 
 export default function AdminCRM({ onNavigate }: AdminCRMProps) {
   const { user, profile } = useAuth();
-  const [activeTab, setActiveTab] = useState<'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings' | 'social-media' | 'investor-news' | 'testimonials' | 'faqs'>('monitoring');
+  const [activeTab, setActiveTab] = useState<'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings' | 'social-media' | 'investor-news' | 'testimonials' | 'faqs' | 'email-broadcast' | 'list'>(
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'monitoring'
+  );
   const [users, setUsers] = useState<User[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [financialStats, setFinancialStats] = useState<FinancialStats | null>(null);
@@ -1613,8 +1615,101 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         </div>
 
-        {/* Tab Navigation - Scrollable on mobile */}
-        <div className="mb-4 sm:mb-6 overflow-x-auto scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
+        {/* Mobile: Swipe Navigation */}
+        <div className="md:hidden mb-4">
+          {activeTab === 'list' ? (
+            // Tab List View
+            <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+              <div className="p-4 border-b border-slate-200 bg-slate-50">
+                <h2 className="text-lg font-bold text-slate-900">Admin Settings</h2>
+              </div>
+              <div className="flex flex-col">
+                {[
+                  { id: 'monitoring', label: 'Monitoring', icon: Activity },
+                  { id: 'users', label: 'Users', icon: Users },
+                  { id: 'bookings', label: 'Bookings', icon: ShoppingCart },
+                  { id: 'finances', label: 'Finances', icon: DollarSign },
+                  { id: 'activity', label: 'Activity', icon: Activity },
+                  { id: 'moderation', label: 'Moderation', icon: Flag },
+                  { id: 'security', label: 'Security', icon: Shield },
+                  { id: 'communication', label: 'Communication', icon: MessageSquare },
+                  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+                  { id: 'configuration', label: 'Config', icon: Settings },
+                  { id: 'corporate', label: 'Corporate', icon: Building2 },
+                  { id: 'discounts', label: 'Discounts', icon: Tag },
+                  { id: 'maintenance', label: 'Maintenance', icon: Wrench },
+                  { id: 'vacancies', label: 'Vacancies', icon: Briefcase },
+                  { id: 'accreditations', label: 'Accreditations', icon: Award },
+                  { id: 'pending-approvals', label: 'Pending Approvals', icon: FileText },
+                  { id: 'commission', label: 'Commission', icon: DollarSign },
+                  { id: 'certifications', label: 'Certifications', icon: FileText },
+                  { id: 'listings', label: 'Listings', icon: Package },
+                  { id: 'social-media', label: 'Social Media', icon: Share2 },
+                  { id: 'investor-news', label: 'Investor News', icon: TrendingUp },
+                  { id: 'testimonials', label: 'Testimonials', icon: Star },
+                  { id: 'faqs', label: 'FAQs', icon: HelpCircle },
+                  { id: 'email-broadcast', label: 'Email Broadcast', icon: Mail },
+                ].map((tab) => {
+                  const Icon = tab.icon;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id as any)}
+                      className="w-full flex-shrink-0 px-4 py-4 text-sm font-medium transition-colors flex items-center gap-3 whitespace-nowrap text-slate-700 hover:text-slate-900 hover:bg-slate-50 border-b border-slate-100"
+                    >
+                      <Icon className="w-5 h-5 flex-shrink-0" />
+                      <span>{tab.label}</span>
+                      <ChevronRight className="w-4 h-4 ml-auto text-slate-400" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            // Individual Tab Content View with Back Button
+            <div className="bg-white rounded-xl shadow-lg overflow-hidden animate-slide-in-right">
+              <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center gap-3">
+                <button
+                  onClick={() => setActiveTab('list')}
+                  className="p-2 hover:bg-slate-200 rounded-lg transition-colors"
+                >
+                  <ChevronRight className="w-5 h-5 text-slate-700 rotate-180" />
+                </button>
+                <h2 className="text-lg font-bold text-slate-900">
+                  {[
+                    { id: 'monitoring', label: 'Monitoring' },
+                    { id: 'users', label: 'Users' },
+                    { id: 'bookings', label: 'Bookings' },
+                    { id: 'finances', label: 'Finances' },
+                    { id: 'activity', label: 'Activity' },
+                    { id: 'moderation', label: 'Moderation' },
+                    { id: 'security', label: 'Security' },
+                    { id: 'communication', label: 'Communication' },
+                    { id: 'analytics', label: 'Analytics' },
+                    { id: 'configuration', label: 'Config' },
+                    { id: 'corporate', label: 'Corporate' },
+                    { id: 'discounts', label: 'Discounts' },
+                    { id: 'maintenance', label: 'Maintenance' },
+                    { id: 'vacancies', label: 'Vacancies' },
+                    { id: 'accreditations', label: 'Accreditations' },
+                    { id: 'pending-approvals', label: 'Pending Approvals' },
+                    { id: 'commission', label: 'Commission' },
+                    { id: 'certifications', label: 'Certifications' },
+                    { id: 'listings', label: 'Listings' },
+                    { id: 'social-media', label: 'Social Media' },
+                    { id: 'investor-news', label: 'Investor News' },
+                    { id: 'testimonials', label: 'Testimonials' },
+                    { id: 'faqs', label: 'FAQs' },
+                    { id: 'email-broadcast', label: 'Email Broadcast' },
+                  ].find(t => t.id === activeTab)?.label || 'Admin Settings'}
+                </h2>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop: Tab Navigation - Scrollable on mobile */}
+        <div className="hidden md:block mb-4 sm:mb-6 overflow-x-auto scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
           <div className="flex gap-2 pb-2 min-w-max sm:flex-wrap sm:min-w-0">
             <TabButton icon={<Activity className="w-4 h-4" />} label="Monitoring" tab="monitoring" activeTab={activeTab} onClick={setActiveTab} />
             <TabButton icon={<Users className="w-4 h-4" />} label="Users" tab="users" activeTab={activeTab} onClick={setActiveTab} />
@@ -1643,11 +1738,13 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         </div>
 
-        {activeTab === 'monitoring' && (
-          <SystemMonitoring />
-        )}
+        {/* Content Area - Hide when showing list on mobile */}
+        <div className={activeTab === 'list' ? 'md:block hidden' : ''}>
+          {activeTab === 'monitoring' && (
+            <SystemMonitoring />
+          )}
 
-        {activeTab === 'users' && (
+          {activeTab === 'users' && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 mb-4">
@@ -3367,6 +3464,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
             )}
           </div>
         )}
+        </div>
 
         {/* Create User Modal */}
         {showCreateUser && (
@@ -4437,6 +4535,8 @@ function VacancyForm({ vacancy, onSave, onCancel }: VacancyFormProps) {
             </button>
           </div>
         </form>
+      </div>
+    </div>
       </div>
     </div>
   );
