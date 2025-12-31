@@ -139,8 +139,8 @@ export default function NotificationPanel({ onClose, onNavigateToBooking }: Noti
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex justify-end">
-      <div className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col animate-slide-in-right">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex md:justify-end justify-start">
+      <div className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col md:animate-slide-in-right animate-slide-in-left">
         {/* Mobile-optimized header */}
         <div className="bg-gradient-to-r from-slate-900 to-slate-800 text-white px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-3 flex-1 min-w-0">
