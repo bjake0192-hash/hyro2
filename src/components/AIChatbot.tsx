@@ -11,10 +11,36 @@ type Message = {
   timestamp: Date;
 };
 
-export default function AIChatbot() {
+type AIChatbotProps = {
+  isOpen?: boolean;
+  onOpen?: () => void;
+  onClose?: () => void;
+  hideFloatingButton?: boolean;
+};
+
+export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOpen, onClose: externalOnClose, hideFloatingButton = false }: AIChatbotProps = {}) {
   const { user, profile } = useAuth();
   const { language } = useLocale();
-  const [isOpen, setIsOpen] = useState(false);
+  const [internalIsOpen, setInternalIsOpen] = useState(false);
+  
+  // Use external state if provided, otherwise use internal state
+  const isOpen = externalIsOpen !== undefined ? externalIsOpen : internalIsOpen;
+  
+  const handleOpen = () => {
+    if (externalOnOpen) {
+      externalOnOpen();
+    } else {
+      setInternalIsOpen(true);
+    }
+  };
+  
+  const handleClose = () => {
+    if (externalOnClose) {
+      externalOnClose();
+    } else {
+      setInternalIsOpen(false);
+    }
+  };
   const [conversationId] = useState(() => `conv_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
@@ -206,10 +232,10 @@ export default function AIChatbot() {
 
   return (
     <>
-      {!isOpen && (
+      {!isOpen && !hideFloatingButton && (
         <button
-          onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 bg-slate-900 text-white p-4 rounded-full shadow-lg hover:bg-slate-800 transition-all hover:scale-110 z-50"
+          onClick={handleOpen}
+          className="hidden md:flex fixed bottom-6 right-6 bg-slate-900 text-white p-4 rounded-full shadow-lg hover:bg-slate-800 transition-all hover:scale-110 z-50"
           aria-label="Open chat"
         >
           <HeadphonesIcon className="w-6 h-6" />
@@ -217,8 +243,8 @@ export default function AIChatbot() {
       )}
 
       {isOpen && (
-        <div className="fixed bottom-6 right-6 w-96 h-[600px] bg-white rounded-2xl shadow-2xl flex flex-col z-50 border border-slate-200">
-          <div className="bg-slate-900 text-white p-4 rounded-t-2xl flex items-center justify-between">
+        <div className="fixed inset-0 md:bottom-6 md:right-6 md:inset-auto md:w-96 md:h-[600px] bg-white md:rounded-2xl shadow-2xl flex flex-col z-50 border border-slate-200">
+          <div className="bg-slate-900 text-white p-4 md:rounded-t-2xl flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <div className="w-10 h-10 bg-slate-700 rounded-full flex items-center justify-center relative">
                 <Bot className="w-6 h-6" />
@@ -231,7 +257,7 @@ export default function AIChatbot() {
               </div>
             </div>
             <button
-              onClick={() => setIsOpen(false)}
+              onClick={handleClose}
               className="p-1 hover:bg-slate-800 rounded-lg transition-colors"
               aria-label="Close chat"
             >
