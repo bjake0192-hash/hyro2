@@ -927,15 +927,9 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                 </div>
               </div>
             ) : (
-              // Individual Tab Content View with Back Button
+              // Individual Tab Content View
               <div className="animate-slide-in-right">
-                <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center gap-3">
-                  <button
-                    onClick={() => setSearchParams({})}
-                    className="p-2 hover:bg-slate-200 rounded-lg transition-colors"
-                  >
-                    <ChevronRight className="w-5 h-5 text-slate-700 rotate-180" />
-                  </button>
+                <div className="p-4 border-b border-slate-200 bg-slate-50">
                   <h2 className="text-lg font-bold text-slate-900">
                     {tabs.find(t => t.id === activeTab)?.label || 'Settings'}
                   </h2>
