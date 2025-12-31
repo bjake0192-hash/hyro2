@@ -1,7 +1,5 @@
 // src/components/Navbar.tsx
 import {
-  Menu,
-  X,
   User,
   LogOut,
   Bell,
@@ -33,7 +31,6 @@ type NavbarProps = {
 };
 
 export default function Navbar({ onOpenChat }: NavbarProps) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationPanelOpen, setNotificationPanelOpen] = useState(false);
   const [messagesPanelOpen, setMessagesPanelOpen] = useState(false);
 
@@ -163,10 +160,9 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
 
             {/* LEFT SECTION */}
             <div className="flex items-center space-x-4 flex-1">
-              {/* Mobile Notifications & Messages (Left) */}
+              {/* Mobile Notifications (Top Left) */}
               {user && (
-                <div className="md:hidden flex items-center gap-2">
-                  {/* Notifications */}
+                <div className="md:hidden">
                   <button
                     onClick={() => setNotificationPanelOpen(true)}
                     className="relative p-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
@@ -175,19 +171,6 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
                     {unreadNotifications > 0 && (
                       <span className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center bg-red-600 text-white text-xs font-bold rounded-full">
                         {unreadNotifications > 9 ? "9+" : unreadNotifications}
-                      </span>
-                    )}
-                  </button>
-
-                  {/* Messages */}
-                  <button
-                    onClick={() => setMessagesPanelOpen(true)}
-                    className="relative p-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
-                  >
-                    <MessageCircle className="w-5 h-5" />
-                    {unreadMessages > 0 && (
-                      <span className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center bg-blue-600 text-white text-xs font-bold rounded-full">
-                        {unreadMessages > 9 ? "9+" : unreadMessages}
                       </span>
                     )}
                   </button>
@@ -350,15 +333,22 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
               )}
             </div>
 
-            {/* MOBILE MENU BUTTON */}
-            <div className="md:hidden flex items-center justify-end flex-1">
-              <button
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="text-slate-700"
-              >
-                {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-              </button>
-            </div>
+            {/* MOBILE CHAT BUTTON (Top Right) */}
+            {user && (
+              <div className="md:hidden flex items-center justify-end flex-1">
+                <button
+                  onClick={() => setMessagesPanelOpen(true)}
+                  className="relative p-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                >
+                  <MessageCircle className="w-5 h-5" />
+                  {unreadMessages > 0 && (
+                    <span className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center bg-blue-600 text-white text-xs font-bold rounded-full">
+                      {unreadMessages > 9 ? "9+" : unreadMessages}
+                    </span>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </nav>
@@ -375,103 +365,6 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
         </div>
       </div>
 
-      {/* MOBILE MENU */}
-      {mobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-white sticky top-16 z-40 shadow-lg">
-          <div className="px-4 py-4 space-y-3 max-h-[calc(100vh-4rem)] overflow-y-auto">
-            {loading ? (
-              <span className="text-sm text-slate-500">Loading...</span>
-            ) : user ? (
-              <>
-                {profile?.account_type === "master" && (
-                  <Link
-                    to="/admin/crm"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 text-sm font-medium text-purple-700 hover:bg-purple-50 rounded-lg"
-                  >
-                    Master CRM
-                  </Link>
-                )}
-
-                {profile?.account_type === "corporate" && (
-                  <Link
-                    to="/corporate/dashboard"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 rounded-lg"
-                  >
-                    Corporate Dashboard
-                  </Link>
-                )}
-
-                {profile?.account_type === "child" && (
-                  <Link
-                    to="/child/jobs"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 text-sm font-medium text-green-700 hover:bg-green-50 rounded-lg"
-                  >
-                    My Jobs
-                  </Link>
-                )}
-
-                {(profile?.account_type === "vendor" ||
-                  profile?.account_type === "client") && (
-                  <Link
-                    to={
-                      profile.account_type === "vendor"
-                        ? "/vendor/dashboard"
-                        : "/client/dashboard"
-                    }
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg"
-                  >
-                    Dashboard
-                  </Link>
-                )}
-
-                <div className="pt-3 border-t border-slate-200">
-                  <Link
-                    to="/account-settings"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg"
-                  >
-                    {profile?.account_type === "vendor" 
-                      ? (profile?.business_name || profile?.company_name || profile?.full_name || "...")
-                      : (profile?.full_name || "...")}
-                  </Link>
-
-                  <button
-                    onClick={() => {
-                      handleSignOut();
-                      setMobileMenuOpen(false);
-                    }}
-                    className="block w-full text-left px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg"
-                  >
-                    {t("nav.signout", "Sign Out")}
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <Link
-                  to="/signin"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg"
-                >
-                  {t("nav.signin", "Sign In")}
-                </Link>
-
-                <Link
-                  to="/signup"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block px-3 py-2 text-sm font-semibold text-white bg-gradient-to-r from-orange-500 to-amber-500 rounded-lg hover:from-orange-600 hover:to-amber-600"
-                >
-                  {t("nav.signup", "Sign Up")}
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* PANELS */}
       {notificationPanelOpen && (
