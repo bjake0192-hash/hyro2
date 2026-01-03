@@ -2,8 +2,10 @@ import { useState, useEffect } from "react";
 import { supabase } from "../../lib/supabase";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import { usePageTitle } from "../../hooks/usePageTitle";
 
 export default function VerifyEmailPage() {
+  usePageTitle('Verify Email');
   const navigate = useNavigate();
   const { user, profile } = useAuth();
   const [loading, setLoading] = useState(false);
