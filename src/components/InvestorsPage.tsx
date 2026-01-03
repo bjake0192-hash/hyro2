@@ -301,6 +301,6 @@ export default function InvestorsPage() {
         </div>
       </section>
     </div>
-  );
+  ); 
 }
 
