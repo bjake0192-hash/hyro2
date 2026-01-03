@@ -3,7 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase, Listing } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useVat } from '../contexts/VatContext';
-import {  calculatePriceForListing, getVatLabelForListing } from '../utils/vatUtils';
+import { calculatePriceForListing, getVatLabelForListing } from '../utils/vatUtils';
+import { getVendorProfileUrl } from '../utils/vendorUrl';
 import { MapPin, Tag, Star, Building2, Calendar, ArrowRight, CheckCircle, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import DateRangeCalendar from './DateRangeCalendar';
 import BrandedLoader from './BrandedLoader';
@@ -376,7 +377,7 @@ export default function ListingDetail() {
                 </div>
               </div>
               <button
-                onClick={() => navigate(listing.owner?.slug ? `/vendor/${listing.owner.slug}` : `/vendor/${listing.owner_id}`)}
+                onClick={() => navigate(listing.owner ? getVendorProfileUrl(listing.owner) : `/vendor/${listing.owner_id}`)}
                 className="w-full px-3 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-semibold hover:from-teal-700 hover:to-cyan-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center justify-center gap-2 text-sm"
               >
                 View Profile
@@ -526,7 +527,7 @@ export default function ListingDetail() {
                 </div>
               </div>
               <button
-                onClick={() => navigate(listing.owner?.slug ? `/vendor/${listing.owner.slug}` : `/vendor/${listing.owner_id}`)}
+                onClick={() => navigate(listing.owner ? getVendorProfileUrl(listing.owner) : `/vendor/${listing.owner_id}`)}
                 className="w-full px-3 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-semibold hover:from-teal-700 hover:to-cyan-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center justify-center gap-2 text-sm"
               >
                 View Profile
