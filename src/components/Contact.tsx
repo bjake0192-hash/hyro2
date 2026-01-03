@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { Mail, Phone, MapPin, Clock, Send, MessageSquare, CheckCircle } from "lucide-react";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 const ContactPage: React.FC = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+  
+  usePageTitle('Contact Us');
 
   const [formData, setFormData] = useState({
     name: "",
