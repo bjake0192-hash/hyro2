@@ -5,8 +5,10 @@ import { supabase } from "../../lib/supabase";
 import { CheckCircle, Home, LayoutDashboard } from "lucide-react";
 import AccountSetupWizard from "../AccountSetupWizard";
 import { getDashboardPath } from "../../utils/dashboardUtils";
+import { usePageTitle } from "../../hooks/usePageTitle";
 
 export default function EmailConfirmedPage() {
+  usePageTitle('Email Confirmed');
   const navigate = useNavigate();
   const { user, profile, refreshProfile } = useAuth();
   const [sendingWelcomeEmail, setSendingWelcomeEmail] = useState(false);
