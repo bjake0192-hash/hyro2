@@ -200,7 +200,31 @@ async function generateCareersSitemap() {
       return;
     }
 
-    console.log(`✅ Found ${vacancies?.length || 0} active vacancies`);
+    if (!vacancies || vacancies.length === 0) {
+      console.log('⚠️  No active vacancies found');
+      // Still include the main careers page
+      const urls = [
+        `  <url>
+    <loc>${baseUrl}/careers</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>`
+      ];
+      const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
+        http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
+${urls.join('\n')}
+</urlset>`;
+      const filePath = join(__dirname, 'public', 'sitemap-careers.xml');
+      writeFileSync(filePath, sitemap);
+      console.log(`✅ Generated sitemap-careers.xml with main careers page only`);
+      return;
+    }
+
+    console.log(`✅ Found ${vacancies.length} active vacancies`);
 
     // Start with main careers page
     const urls = [
@@ -212,9 +236,21 @@ async function generateCareersSitemap() {
   </url>`
     ];
 
-    // Note: Individual vacancy pages would go here if you have them
-    // For now, all vacancies are shown on /careers page
-    // If you add individual pages like /careers/{vacancyId}, add them here
+    // Add individual vacancy pages
+    vacancies.forEach((vacancy) => {
+      const lastmod = vacancy.updated_at 
+        ? new Date(vacancy.updated_at).toISOString().split('T')[0]
+        : vacancy.created_at
+        ? new Date(vacancy.created_at).toISOString().split('T')[0]
+        : today;
+      
+      urls.push(`  <url>
+    <loc>${baseUrl}/careers/${vacancy.id}</loc>
+    <lastmod>${lastmod}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>`);
+    });
 
     const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
