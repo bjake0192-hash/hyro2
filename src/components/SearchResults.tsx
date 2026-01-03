@@ -127,7 +127,8 @@ export default function SearchResults() {
             total_vendor_ratings,
             account_type,
             is_vat_registered,
-            is_corporate_account
+            is_corporate_account,
+            is_test_account
           )
         `)
         .eq('status', 'active')
@@ -654,4 +655,4 @@ export default function SearchResults() {
       </div>
     </div>
   );
-} 
+}
