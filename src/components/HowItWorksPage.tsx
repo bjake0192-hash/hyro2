@@ -1,6 +1,7 @@
 import { Search, Calendar, Truck, CheckCircle, Upload, MessageSquare, DollarSign, Star, ArrowRight, User, Store } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function HowItWorksPage() {
   const navigate = useNavigate();
@@ -8,6 +9,8 @@ export default function HowItWorksPage() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+  
+  usePageTitle('How It Works');
 
   return (
     <div className="min-h-screen bg-white">
