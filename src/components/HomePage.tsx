@@ -10,6 +10,7 @@ import { supabase } from "../lib/supabase";
 import { useLocale } from "../contexts/LocaleContext";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate, useLocation } from "react-router-dom";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 /**
  * Haversine formula to compute distance in miles between two lat/lng points
@@ -29,6 +30,7 @@ function haversineMiles(lat1: number, lon1: number, lat2: number, lon2: number) 
 export default function HomePage() {
   const { t } = useLocale();
   const { user } = useAuth();
+  usePageTitle('Rent Anything, Safe, Speedy, Sorted');
   const navigate = useNavigate();
   const locationHook = useLocation();
   const isHome = locationHook.pathname === "/";
