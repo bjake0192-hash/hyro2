@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase, Listing } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useVat } from '../contexts/VatContext';
-import { calculatePriceForListing, getVatLabelForListing } from '../utils/vatUtils';
+import {  calculatePriceForListing, getVatLabelForListing } from '../utils/vatUtils';
 import { MapPin, Tag, Star, Building2, Calendar, ArrowRight, CheckCircle, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import DateRangeCalendar from './DateRangeCalendar';
 import BrandedLoader from './BrandedLoader';
