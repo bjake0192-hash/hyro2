@@ -1,6 +1,26 @@
 {
   "rewrites": [
     {
+      "source": "/favicon.ico",
+      "destination": "/favicon.ico"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/sitemap.xml"
+    },
+    {
+      "source": "/sitemap-:name.xml",
+      "destination": "/sitemap-:name.xml"
+    },
+    {
+      "source": "/favicon/:path*",
+      "destination": "/favicon/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
