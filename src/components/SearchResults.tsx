@@ -7,6 +7,7 @@ import MapView from './MapView';
 import { Grid2x2 as Grid, Map as MapIcon, SlidersHorizontal, X } from 'lucide-react';
 import { useLocale } from '../contexts/LocaleContext';
 import BrandedLoader from './BrandedLoader';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 // Calculate distance between two coordinates in miles (Haversine formula)
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -41,6 +42,11 @@ export default function SearchResults() {
   const [searchCenter, setSearchCenter] = useState<{ lat: number; lng: number } | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const { country } = useLocale();
+  
+  // Set page title based on search query
+  const searchQuery = searchParams.get('q') || searchParams.get('location');
+  const pageTitle = searchQuery ? `Search: ${searchQuery}` : 'Search Equipment';
+  usePageTitle(pageTitle, [searchQuery]);
   const [filters, setFilters] = useState({
     category: '',
     minPrice: '',
