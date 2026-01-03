@@ -7,19 +7,30 @@ interface InvestorNews {
   id: string;
   title: string;
   content: string;
+  html_content?: string;
   image_url?: string;
   published_at: string;
   created_at: string;
 }
+
+// Stress tests are stored as a JSON object in platform_settings
 
 export default function InvestorsPage() {
   usePageTitle('Investors');
   const [news, setNews] = useState<InvestorNews[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedArticle, setSelectedArticle] = useState<InvestorNews | null>(null);
+  const [stressTests, setStressTests] = useState<Record<string, string>>({
+    overview: '',
+    browse: '',
+    availability: '',
+    booking: '',
+  });
+  const [selectedStressTest, setSelectedStressTest] = useState<string | null>(null);
 
   useEffect(() => {
     fetchNews();
+    fetchStressTests();
   }, []);
 
   const fetchNews = async () => {
@@ -40,12 +51,37 @@ export default function InvestorsPage() {
     }
   };
 
+  const fetchStressTests = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('platform_settings')
+        .select('setting_value')
+        .eq('setting_key', 'stress_tests')
+        .single();
+
+      if (error && error.code !== 'PGRST116') {
+        console.error('Error fetching stress tests:', error);
+        return;
+      }
+      
+      if (data && data.setting_value) {
+        setStressTests(data.setting_value as Record<string, string>);
+      }
+    } catch (err) {
+      console.error('Error fetching stress tests:', err);
+    }
+  };
+
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-GB', {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
     });
+  };
+
+  const getTestDisplayName = (testName: string) => {
+    return testName.charAt(0).toUpperCase() + testName.slice(1);
   };
 
   return (
@@ -179,6 +215,88 @@ export default function InvestorsPage() {
         </div>
       </section>
 
+      {/* Hyro Stress Test Section */}
+      <section className="py-12 sm:py-16 md:py-20 bg-slate-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-8 sm:mb-12 md:mb-16">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 mb-3 sm:mb-4 px-2">Hyro Stress Test</h2>
+            <p className="text-base sm:text-lg md:text-xl text-slate-600 max-w-3xl mx-auto px-4">
+              Comprehensive performance testing results across key platform features
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            {['overview', 'browse', 'availability', 'booking'].map((testName) => {
+              const hasContent = stressTests[testName] && stressTests[testName].trim().length > 0;
+              return (
+                <div
+                  key={testName}
+                  onClick={() => hasContent && setSelectedStressTest(testName)}
+                  className={`bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all border-2 ${
+                    hasContent ? 'border-blue-500 hover:border-blue-600 cursor-pointer' : 'border-slate-200 opacity-50 cursor-not-allowed'
+                  }`}
+                >
+                  <div className="text-center">
+                    <div className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${
+                      hasContent ? 'bg-blue-100' : 'bg-slate-100'
+                    }`}>
+                      <BarChart3 className={`w-8 h-8 ${hasContent ? 'text-blue-600' : 'text-slate-400'}`} />
+                    </div>
+                    <h3 className="text-lg sm:text-xl font-bold text-slate-900 mb-2">
+                      {getTestDisplayName(testName)}
+                    </h3>
+                    {hasContent ? (
+                      <p className="text-sm text-slate-600">Click to view results</p>
+                    ) : (
+                      <p className="text-sm text-slate-400">Coming soon</p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Stress Test Modal */}
+      {selectedStressTest && stressTests[selectedStressTest] && (
+        <div
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 sm:p-6 md:p-8"
+          onClick={() => setSelectedStressTest(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="sticky top-0 bg-white border-b border-slate-200 px-4 sm:px-6 py-4 flex items-start justify-between z-10">
+              <div className="flex-1 pr-4">
+                <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900">
+                  {getTestDisplayName(selectedStressTest)} Stress Test Results
+                </h2>
+              </div>
+              <button
+                onClick={() => setSelectedStressTest(null)}
+                className="flex-shrink-0 p-2 hover:bg-slate-100 rounded-lg transition-colors"
+                aria-label="Close stress test"
+              >
+                <X className="w-5 h-5 sm:w-6 sm:h-6 text-slate-600" />
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="p-4 sm:p-6 md:p-8">
+              <div className="prose prose-slate max-w-none">
+                <div 
+                  className="text-sm sm:text-base md:text-lg text-slate-700 leading-relaxed"
+                  dangerouslySetInnerHTML={{ __html: stressTests[selectedStressTest] }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Latest News Section */}
       <section className="py-12 sm:py-16 md:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -271,9 +389,16 @@ export default function InvestorsPage() {
                 </div>
               )}
               <div className="prose prose-slate max-w-none">
-                <p className="text-sm sm:text-base md:text-lg text-slate-700 whitespace-pre-wrap leading-relaxed">
-                  {selectedArticle.content}
-                </p>
+                {selectedArticle.html_content ? (
+                  <div 
+                    className="text-sm sm:text-base md:text-lg text-slate-700 leading-relaxed"
+                    dangerouslySetInnerHTML={{ __html: selectedArticle.html_content }}
+                  />
+                ) : (
+                  <p className="text-sm sm:text-base md:text-lg text-slate-700 whitespace-pre-wrap leading-relaxed">
+                    {selectedArticle.content}
+                  </p>
+                )}
               </div>
             </div>
           </div>
