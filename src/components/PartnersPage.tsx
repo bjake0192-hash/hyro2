@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Handshake, ArrowRight, Mail, Building2, Users, TrendingUp, Shield, Zap } from 'lucide-react';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function PartnersPage() {
+  usePageTitle('Partners');
   const [formData, setFormData] = useState({
     companyName: '',
     contactName: '',
