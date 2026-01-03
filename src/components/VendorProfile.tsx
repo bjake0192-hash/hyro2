@@ -210,7 +210,8 @@ export default function VendorProfile() {
             owner:profiles!listings_owner_id_fkey(
               account_type,
               is_vat_registered,
-              is_corporate_account
+              is_corporate_account,
+              is_test_account
             )
           `)
           .eq('owner_id', actualVendorId)
