@@ -2846,9 +2846,37 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {activeTab === 'investor-news' && (
           <div>
+            {/* Sub-tabs */}
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
-                <h2 className="text-lg sm:text-xl font-bold text-slate-900">Investor News Management</h2>
+              <div className="flex gap-2 border-b border-slate-200 mb-4">
+                <button
+                  onClick={() => setInvestorNewsSubTab('news')}
+                  className={`px-4 py-2 font-medium transition-colors ${
+                    investorNewsSubTab === 'news'
+                      ? 'text-blue-600 border-b-2 border-blue-600'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Investor News
+                </button>
+                <button
+                  onClick={() => setInvestorNewsSubTab('stress-tests')}
+                  className={`px-4 py-2 font-medium transition-colors ${
+                    investorNewsSubTab === 'stress-tests'
+                      ? 'text-blue-600 border-b-2 border-blue-600'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Stress Tests
+                </button>
+              </div>
+            </div>
+
+            {investorNewsSubTab === 'news' && (
+              <div>
+                <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
+                    <h2 className="text-lg sm:text-xl font-bold text-slate-900">Investor News Management</h2>
                 <button
                   onClick={() => {
                     setShowCreateNews(true);
