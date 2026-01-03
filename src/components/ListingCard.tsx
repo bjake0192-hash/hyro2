@@ -13,6 +13,7 @@ type ListingCardProps = {
       account_type?: 'vendor' | 'corporate' | 'client' | 'child' | 'master';
       is_vat_registered?: boolean;
       is_corporate_account?: boolean;
+      is_test_account?: boolean;
     };
   };
   onClick: () => void;
@@ -53,6 +54,11 @@ export default function ListingCard({ listing, onClick }: ListingCardProps) {
           alt={listing.title}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
         />
+        {listing.owner?.is_test_account && (
+          <div className="absolute top-0 right-0 bg-red-600 text-white px-3 py-1 text-xs font-bold shadow-lg transform rotate-12 origin-top-right">
+            TEST LISTING
+          </div>
+        )}
         <div className="absolute top-3 right-3 bg-white px-3 py-1 rounded-full shadow-md">
           <span className="text-sm font-bold text-slate-900">
             {currencySymbol}{formatPrice(displayPrice)}
