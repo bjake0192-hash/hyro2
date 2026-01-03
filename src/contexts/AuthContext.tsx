@@ -166,6 +166,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // -----------------------------
+  // User Presence Heartbeat
+  // -----------------------------
+  useEffect(() => {
+    if (!user?.id) return;
+
+    // Update presence immediately on mount
+    const updatePresence = async () => {
+      try {
+        await supabase
+          .from('user_presence')
+          .upsert(
+            { user_id: user.id, last_seen_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+            { onConflict: 'user_id' }
+          );
+      } catch (error) {
+        // Silently fail - presence is not critical
+        console.debug('Failed to update user presence:', error);
+      }
+    };
+
+    updatePresence();
+
+    // Update presence every 30 seconds
+    const interval = setInterval(updatePresence, 30000);
+
+    return () => clearInterval(interval);
+  }, [user?.id]);
+
+  // -----------------------------
   // Sync Stripe customer
   // -----------------------------
   useEffect(() => {
