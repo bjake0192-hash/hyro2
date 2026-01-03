@@ -228,6 +228,23 @@ export default function InvestorsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             {['overview', 'browse', 'availability', 'booking'].map((testName) => {
               const hasContent = stressTests[testName] && stressTests[testName].trim().length > 0;
+              
+              // Get metrics for each test
+              const getMetrics = (name: string) => {
+                switch(name) {
+                  case 'browse':
+                    return { value: '40', unit: 'R/ps', error: '0%' };
+                  case 'availability':
+                    return { value: '10', unit: 'R/ps', error: '0%' };
+                  case 'booking':
+                    return { value: '2', unit: 'B/ps', error: '0%' };
+                  default:
+                    return null;
+                }
+              };
+              
+              const metrics = getMetrics(testName);
+              
               return (
                 <div
                   key={testName}
@@ -237,11 +254,27 @@ export default function InvestorsPage() {
                   }`}
                 >
                   <div className="text-center">
-                    <div className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${
-                      hasContent ? 'bg-blue-100' : 'bg-slate-100'
-                    }`}>
-                      <BarChart3 className={`w-8 h-8 ${hasContent ? 'text-blue-600' : 'text-slate-400'}`} />
-                    </div>
+                    {metrics ? (
+                      <div className={`w-16 h-16 mx-auto mb-4 rounded-full flex flex-col items-center justify-center ${
+                        hasContent ? 'bg-gradient-to-br from-blue-100 to-indigo-100' : 'bg-slate-100'
+                      }`}>
+                        <div className={`text-xl sm:text-2xl font-bold ${hasContent ? 'text-blue-700' : 'text-slate-400'}`}>
+                          {metrics.value}
+                        </div>
+                        <div className={`text-[10px] font-semibold uppercase tracking-wide ${hasContent ? 'text-blue-600' : 'text-slate-400'}`}>
+                          {metrics.unit}
+                        </div>
+                        <div className={`text-[9px] font-medium mt-0.5 ${hasContent ? 'text-green-600' : 'text-slate-400'}`}>
+                          {metrics.error} Error
+                        </div>
+                      </div>
+                    ) : (
+                      <div className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${
+                        hasContent ? 'bg-blue-100' : 'bg-slate-100'
+                      }`}>
+                        <BarChart3 className={`w-8 h-8 ${hasContent ? 'text-blue-600' : 'text-slate-400'}`} />
+                      </div>
+                    )}
                     <h3 className="text-lg sm:text-xl font-bold text-slate-900 mb-2">
                       {getTestDisplayName(testName)}
                     </h3>
