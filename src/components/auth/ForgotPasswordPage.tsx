@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import BrandedLoader from "../BrandedLoader";
+import { usePageTitle } from "../../hooks/usePageTitle";
 
 export default function ForgotPasswordPage() {
+  usePageTitle('Forgot Password');
   const { resetPassword } = useAuth();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
