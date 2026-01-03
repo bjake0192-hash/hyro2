@@ -119,22 +119,58 @@ export default function VendorProfile() {
         return;
       }
 
-      // Check if vendorId is a UUID or a slug
+      // Helper function to slugify a string (matches vendorUrl.ts)
+      const slugify = (text: string): string => {
+        return text
+          .toLowerCase()
+          .trim()
+          .replace(/[^\w\s-]/g, '')
+          .replace(/[\s_-]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+      };
+
+      // Helper function to get vendor name
+      const getVendorName = (profile: any): string | null => {
+        return profile.business_name || profile.company_name || profile.full_name || null;
+      };
+
+      // Check if vendorId is a UUID
       const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       const isUuid = uuidRegex.test(vendorId);
 
-      // Fetch the profile - support both UUID and slug lookups
-      const query = supabase
-        .from('profiles')
-        .select('id, full_name, company_name, business_name, logo_url, location, city, country, created_at, average_vendor_rating, total_vendor_ratings, account_type, is_corporate_account, business_description, slug, subdomain');
-      
+      let profileData: any = null;
+      let profileError: any = null;
+
       if (isUuid) {
-        query.eq('id', vendorId);
+        // Direct UUID lookup
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('id, full_name, company_name, business_name, logo_url, location, city, country, created_at, average_vendor_rating, total_vendor_ratings, account_type, is_corporate_account, business_description, subdomain')
+          .eq('id', vendorId)
+          .maybeSingle();
+        profileData = data;
+        profileError = error;
       } else {
-        query.eq('slug', vendorId);
+        // Look up by slugified name - fetch vendors and match by slugified name
+        // Fetch all vendors (we'll filter client-side by slugified name)
+        const { data: allProfiles, error } = await supabase
+          .from('profiles')
+          .select('id, full_name, company_name, business_name, logo_url, location, city, country, created_at, average_vendor_rating, total_vendor_ratings, account_type, is_corporate_account, business_description, subdomain')
+          .in('account_type', ['vendor', 'corporate'])
+          .or('is_corporate_account.eq.true');
+        
+        if (error) {
+          profileError = error;
+        } else if (allProfiles) {
+          // Find the profile that matches the slugified name
+          profileData = allProfiles.find((profile: any) => {
+            const vendorName = getVendorName(profile);
+            if (!vendorName) return false;
+            const slugifiedName = slugify(vendorName);
+            return slugifiedName === vendorId;
+          }) || null;
+        }
       }
-      
-      const { data: profileData, error: profileError } = await query.maybeSingle();
 
       if (profileError) {
         console.error('Error fetching vendor profile:', profileError);
@@ -606,4 +642,3 @@ export default function VendorProfile() {
     </div>
   );
 }
- 
