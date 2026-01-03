@@ -303,23 +303,27 @@ export default function InvestorsPage() {
       {/* Stress Test Modal */}
       {selectedStressTest && stressTests[selectedStressTest] && (
         <div
-          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 sm:p-6 md:p-8"
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 sm:p-6 md:p-8"
           onClick={() => setSelectedStressTest(null)}
         >
           <div
-            className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto"
+            className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col border-2 border-slate-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="sticky top-0 bg-white border-b border-slate-200 px-4 sm:px-6 py-4 flex items-start justify-between z-10">
+            <div className="sticky top-0 bg-gradient-to-r from-blue-50 to-indigo-50 border-b-2 border-slate-200 px-4 sm:px-6 py-5 flex items-start justify-between z-10">
               <div className="flex-1 pr-4">
-                <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900">
-                  {getTestDisplayName(selectedStressTest)} Stress Test Results
-                </h2>
+                <div className="flex items-center gap-3 mb-1">
+                  <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                  <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900">
+                    {getTestDisplayName(selectedStressTest)} Stress Test Results
+                  </h2>
+                </div>
+                <p className="text-sm text-slate-600 mt-2">Performance metrics and test outcomes</p>
               </div>
               <button
                 onClick={() => setSelectedStressTest(null)}
-                className="flex-shrink-0 p-2 hover:bg-slate-100 rounded-lg transition-colors"
+                className="flex-shrink-0 p-2 hover:bg-white/80 rounded-lg transition-all duration-200 hover:scale-110"
                 aria-label="Close stress test"
               >
                 <X className="w-5 h-5 sm:w-6 sm:h-6 text-slate-600" />
@@ -327,12 +331,16 @@ export default function InvestorsPage() {
             </div>
 
             {/* Modal Content */}
-            <div className="p-4 sm:p-6 md:p-8">
-              <div className="prose prose-slate max-w-none">
-                <div 
-                  className="text-sm sm:text-base md:text-lg text-slate-700 leading-relaxed"
-                  dangerouslySetInnerHTML={{ __html: stressTests[selectedStressTest] }}
-                />
+            <div className="flex-1 overflow-y-auto bg-gradient-to-b from-white to-slate-50">
+              <div className="p-4 sm:p-6 md:p-8">
+                <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-8">
+                  <div className="prose prose-slate prose-lg max-w-none">
+                    <div 
+                      className="text-sm sm:text-base md:text-lg text-slate-700 leading-relaxed"
+                      dangerouslySetInnerHTML={{ __html: stressTests[selectedStressTest] }}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -394,25 +402,28 @@ export default function InvestorsPage() {
       {/* Article Modal */}
       {selectedArticle && (
         <div
-          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 sm:p-6 md:p-8"
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 sm:p-6 md:p-8"
           onClick={() => setSelectedArticle(null)}
         >
           <div
-            className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto"
+            className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col border-2 border-slate-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="sticky top-0 bg-white border-b border-slate-200 px-4 sm:px-6 py-4 flex items-start justify-between z-10">
+            <div className="sticky top-0 bg-gradient-to-r from-blue-50 to-indigo-50 border-b-2 border-slate-200 px-4 sm:px-6 py-5 flex items-start justify-between z-10">
               <div className="flex-1 pr-4">
-                <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-500 mb-2">
-                  <Calendar className="w-3 h-3 sm:w-4 sm:h-4" />
+                <div className="flex items-center gap-3 mb-1">
+                  <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                  <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900">{selectedArticle.title}</h2>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-slate-600 mt-2">
+                  <Calendar className="w-4 h-4" />
                   <span>{formatDate(selectedArticle.published_at || selectedArticle.created_at)}</span>
                 </div>
-                <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900">{selectedArticle.title}</h2>
               </div>
               <button
                 onClick={() => setSelectedArticle(null)}
-                className="flex-shrink-0 p-2 hover:bg-slate-100 rounded-lg transition-colors"
+                className="flex-shrink-0 p-2 hover:bg-white/80 rounded-lg transition-all duration-200 hover:scale-110"
                 aria-label="Close article"
               >
                 <X className="w-5 h-5 sm:w-6 sm:h-6 text-slate-600" />
@@ -420,27 +431,31 @@ export default function InvestorsPage() {
             </div>
 
             {/* Modal Content */}
-            <div className="p-4 sm:p-6 md:p-8">
-              {selectedArticle.image_url && (
-                <div className="mb-6 rounded-xl overflow-hidden">
-                  <img
-                    src={selectedArticle.image_url}
-                    alt={selectedArticle.title}
-                    className="w-full h-auto max-h-96 object-cover"
-                  />
-                </div>
-              )}
-              <div className="prose prose-slate max-w-none">
-                {selectedArticle.html_content ? (
-                  <div 
-                    className="text-sm sm:text-base md:text-lg text-slate-700 leading-relaxed"
-                    dangerouslySetInnerHTML={{ __html: selectedArticle.html_content }}
-                  />
-                ) : (
-                  <p className="text-sm sm:text-base md:text-lg text-slate-700 whitespace-pre-wrap leading-relaxed">
-                    {selectedArticle.content}
-                  </p>
+            <div className="flex-1 overflow-y-auto bg-gradient-to-b from-white to-slate-50">
+              <div className="p-4 sm:p-6 md:p-8">
+                {selectedArticle.image_url && (
+                  <div className="mb-6 rounded-xl overflow-hidden border-2 border-slate-200 shadow-md">
+                    <img
+                      src={selectedArticle.image_url}
+                      alt={selectedArticle.title}
+                      className="w-full h-auto max-h-96 object-cover"
+                    />
+                  </div>
                 )}
+                <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-8">
+                  <div className="prose prose-slate prose-lg max-w-none">
+                    {selectedArticle.html_content ? (
+                      <div 
+                        className="text-sm sm:text-base md:text-lg text-slate-700 leading-relaxed"
+                        dangerouslySetInnerHTML={{ __html: selectedArticle.html_content }}
+                      />
+                    ) : (
+                      <p className="text-sm sm:text-base md:text-lg text-slate-700 whitespace-pre-wrap leading-relaxed">
+                        {selectedArticle.content}
+                      </p>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
