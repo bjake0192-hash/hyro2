@@ -2,8 +2,10 @@ import { useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSearchParams } from "react-router-dom";
 import BrandedLoader from "../BrandedLoader";
+import { usePageTitle } from "../../hooks/usePageTitle";
 
 export default function ResetPasswordPage() {
+  usePageTitle('Reset Password');
   const { confirmResetPassword } = useAuth(); // adapt to your useAuth API
   const [searchParams] = useSearchParams();
   const token = searchParams.get("oobCode") || searchParams.get("token") || "";
