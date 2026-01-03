@@ -3,8 +3,10 @@ import { useAuth } from "../../contexts/AuthContext";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import BrandedLoader from "../BrandedLoader";
 import { getDashboardPath } from "../../utils/dashboardUtils";
+import { usePageTitle } from "../../hooks/usePageTitle";
 
 export default function SignInPage() {
+  usePageTitle('Sign In');
   const navigate = useNavigate();
   const location = useLocation();
   const { signIn, profile } = useAuth();
