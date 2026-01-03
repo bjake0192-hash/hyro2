@@ -5,8 +5,10 @@ import { useNavigate, useLocation } from "react-router-dom";
 import BrandedLoader from "../BrandedLoader";
 import { supabase } from "../../lib/supabase";
 import LocationAutocomplete from "../LocationAutocomplete";
+import { usePageTitle } from "../../hooks/usePageTitle";
 
 export default function SignUpPage() {
+  usePageTitle('Sign Up');
   const navigate = useNavigate();
   const location = useLocation();
   const { signUp } = useAuth();
