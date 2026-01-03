@@ -215,6 +215,7 @@ export default function VendorProfile() {
           `)
           .eq('owner_id', actualVendorId)
           .eq('status', 'active')
+          .eq('is_deleted', false)
           .order('created_at', { ascending: false })
           .limit(20);
 
