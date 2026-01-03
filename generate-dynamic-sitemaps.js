@@ -82,9 +82,12 @@ async function generateListingsSitemap() {
     <priority>0.8</priority>`;
 
       if (mainImage) {
+        const imageUrl = mainImage.startsWith('http') ? mainImage : `${baseUrl}/${mainImage}`;
+        // Escape XML special characters in URL (especially & in query strings)
+        const escapedImageUrl = escapeXml(imageUrl);
         urlEntry += `
     <image:image>
-      <image:loc>${mainImage.startsWith('http') ? mainImage : `${baseUrl}/${mainImage}`}</image:loc>
+      <image:loc>${escapedImageUrl}</image:loc>
       <image:title>${escapeXml(listing.title || 'Equipment Listing')}</image:title>
     </image:image>`;
       }
