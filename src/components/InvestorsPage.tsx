@@ -87,37 +87,45 @@ export default function InvestorsPage() {
   return (
     <div className="min-h-screen bg-white">
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 text-white py-16 sm:py-20 md:py-24 overflow-hidden">
-        {/* Animated background elements */}
+      <section className="relative bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 text-white py-20 sm:py-28 md:py-32 overflow-hidden">
+        {/* Organic background elements */}
         <div className="absolute inset-0">
-          <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl"></div>
-          <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl"></div>
+          <div className="absolute top-10 left-[15%] w-[500px] h-[500px] bg-blue-500/15 rounded-[60%] blur-3xl rotate-12"></div>
+          <div className="absolute bottom-20 right-[20%] w-[400px] h-[400px] bg-indigo-500/15 rounded-[40%] blur-3xl -rotate-12"></div>
+          <div className="absolute top-1/2 left-[60%] w-[300px] h-[300px] bg-purple-500/10 rounded-[50%] blur-2xl"></div>
         </div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-4xl mx-auto text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full border border-white/20 mb-6">
-              <Zap className="w-4 h-4 text-yellow-400" />
-              <span className="text-sm font-medium">High-Growth Investment Opportunity</span>
+          <div className="max-w-5xl mx-auto">
+            <div className="mb-8">
+              <div className="inline-block px-5 py-2.5 bg-white/8 backdrop-blur-md rounded-[20px] border border-white/15 mb-8 transform -rotate-1">
+                <div className="flex items-center gap-2.5 transform rotate-1">
+                  <Zap className="w-4 h-4 text-yellow-300" />
+                  <span className="text-sm font-medium tracking-wide">High-Growth Investment Opportunity</span>
+                </div>
+              </div>
             </div>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold mb-6 leading-tight">
-              Invest in the Future of
-              <span className="block bg-gradient-to-r from-blue-400 via-indigo-300 to-purple-400 bg-clip-text text-transparent">Equipment Sharing</span>
+            <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold mb-8 leading-[1.1] tracking-tight">
+              <span className="block mb-2">Invest in the</span>
+              <span className="block bg-gradient-to-r from-blue-300 via-indigo-200 to-purple-300 bg-clip-text text-transparent transform -rotate-[0.5deg] inline-block">
+                Future of Equipment
+              </span>
+              <span className="block mt-2 transform rotate-[0.3deg]">Sharing</span>
             </h1>
-            <p className="text-lg sm:text-xl md:text-2xl text-slate-300 mb-8 max-w-3xl mx-auto leading-relaxed">
-              Join us in revolutionizing how businesses access and share equipment across industries. 
-              Backed by proven technology and a scalable business model.
+            <p className="text-xl sm:text-2xl md:text-3xl text-slate-200 mb-12 max-w-3xl leading-relaxed font-light">
+              We're revolutionizing how businesses access equipment. 
+              <span className="block mt-2 text-slate-300">Proven tech. Scalable model. Real results.</span>
             </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <div className="flex flex-col sm:flex-row items-start gap-5">
               <a
                 href="#contact"
-                className="group px-8 py-4 bg-white text-slate-900 rounded-xl font-semibold hover:bg-blue-50 transition-all duration-300 flex items-center gap-2 shadow-lg hover:shadow-xl hover:scale-105"
+                className="group relative px-10 py-5 bg-white text-slate-900 rounded-2xl font-bold text-lg hover:bg-blue-50 transition-all duration-300 flex items-center gap-3 shadow-2xl hover:shadow-blue-500/20 hover:-translate-y-1 transform rotate-[0.5deg] hover:rotate-0"
               >
-                Schedule a Meeting
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                <span>Schedule a Meeting</span>
+                <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform" />
               </a>
               <a
                 href="#overview"
-                className="px-8 py-4 border-2 border-white/30 text-white rounded-xl font-semibold hover:bg-white/10 hover:border-white/50 transition-all duration-300 backdrop-blur-sm"
+                className="px-10 py-5 border-2 border-white/40 text-white rounded-2xl font-bold text-lg hover:bg-white/15 hover:border-white/60 transition-all duration-300 backdrop-blur-sm transform -rotate-[0.5deg] hover:rotate-0"
               >
                 View Investment Deck
               </a>
@@ -126,135 +134,169 @@ export default function InvestorsPage() {
         </div>
       </section>
 
-      {/* Stats Section */}
-      <section className="py-16 sm:py-20 bg-gradient-to-b from-white to-slate-50 border-b border-slate-200">
+      {/* Stats Section - Asymmetrical Layout */}
+      <section className="py-20 sm:py-24 bg-white relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
-            <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-lg border border-slate-200 hover:shadow-xl transition-all hover:-translate-y-1">
-              <div className="flex items-center justify-center w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl mb-4">
-                <DollarSign className="w-6 h-6 text-white" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+            <div className="bg-gradient-to-br from-blue-50 to-white rounded-3xl p-6 sm:p-8 shadow-lg border-2 border-blue-100 hover:shadow-2xl transition-all hover:-translate-y-2 transform rotate-[-0.8deg] hover:rotate-0">
+              <div className="w-14 h-14 bg-blue-600 rounded-2xl flex items-center justify-center mb-5 shadow-md transform rotate-3">
+                <DollarSign className="w-7 h-7 text-white" />
               </div>
-              <div className="text-4xl sm:text-5xl md:text-6xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent mb-2">£2M+</div>
-              <div className="text-sm sm:text-base text-slate-600 font-medium">Equipment Value</div>
+              <div className="text-5xl sm:text-6xl md:text-7xl font-black text-blue-700 mb-2 leading-none">£2M+</div>
+              <div className="text-sm text-slate-600 font-semibold uppercase tracking-wider">Equipment Value</div>
             </div>
-            <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-lg border border-slate-200 hover:shadow-xl transition-all hover:-translate-y-1">
-              <div className="flex items-center justify-center w-12 h-12 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl mb-4">
-                <Users className="w-6 h-6 text-white" />
+            <div className="bg-gradient-to-br from-indigo-50 to-white rounded-3xl p-6 sm:p-8 shadow-lg border-2 border-indigo-100 hover:shadow-2xl transition-all hover:-translate-y-2 transform rotate-[0.6deg] hover:rotate-0 mt-4 md:mt-0">
+              <div className="w-14 h-14 bg-indigo-600 rounded-2xl flex items-center justify-center mb-5 shadow-md transform -rotate-2">
+                <Users className="w-7 h-7 text-white" />
               </div>
-              <div className="text-4xl sm:text-5xl md:text-6xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-2">500+</div>
-              <div className="text-sm sm:text-base text-slate-600 font-medium">Active Users</div>
+              <div className="text-5xl sm:text-6xl md:text-7xl font-black text-indigo-700 mb-2 leading-none">500+</div>
+              <div className="text-sm text-slate-600 font-semibold uppercase tracking-wider">Active Users</div>
             </div>
-            <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-lg border border-slate-200 hover:shadow-xl transition-all hover:-translate-y-1">
-              <div className="flex items-center justify-center w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl mb-4">
-                <Building2 className="w-6 h-6 text-white" />
+            <div className="bg-gradient-to-br from-purple-50 to-white rounded-3xl p-6 sm:p-8 shadow-lg border-2 border-purple-100 hover:shadow-2xl transition-all hover:-translate-y-2 transform rotate-[-0.4deg] hover:rotate-0">
+              <div className="w-14 h-14 bg-purple-600 rounded-2xl flex items-center justify-center mb-5 shadow-md transform rotate-2">
+                <Building2 className="w-7 h-7 text-white" />
               </div>
-              <div className="text-4xl sm:text-5xl md:text-6xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">50+</div>
-              <div className="text-sm sm:text-base text-slate-600 font-medium">Vendors</div>
+              <div className="text-5xl sm:text-6xl md:text-7xl font-black text-purple-700 mb-2 leading-none">50+</div>
+              <div className="text-sm text-slate-600 font-semibold uppercase tracking-wider">Vendors</div>
             </div>
-            <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-lg border border-slate-200 hover:shadow-xl transition-all hover:-translate-y-1">
-              <div className="flex items-center justify-center w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-xl mb-4">
-                <CheckCircle2 className="w-6 h-6 text-white" />
+            <div className="bg-gradient-to-br from-green-50 to-white rounded-3xl p-6 sm:p-8 shadow-lg border-2 border-green-100 hover:shadow-2xl transition-all hover:-translate-y-2 transform rotate-[0.7deg] hover:rotate-0 mt-4 md:mt-0">
+              <div className="w-14 h-14 bg-green-600 rounded-2xl flex items-center justify-center mb-5 shadow-md transform -rotate-1">
+                <CheckCircle2 className="w-7 h-7 text-white" />
               </div>
-              <div className="text-4xl sm:text-5xl md:text-6xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent mb-2">95%</div>
-              <div className="text-sm sm:text-base text-slate-600 font-medium">Satisfaction Rate</div>
+              <div className="text-5xl sm:text-6xl md:text-7xl font-black text-green-700 mb-2 leading-none">95%</div>
+              <div className="text-sm text-slate-600 font-semibold uppercase tracking-wider">Satisfaction</div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Overview Section */}
-      <section id="overview" className="py-20 sm:py-24 md:py-28 bg-white">
+      {/* Overview Section - Mixed Layout */}
+      <section id="overview" className="py-24 sm:py-28 md:py-32 bg-gradient-to-b from-white via-slate-50/30 to-white relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16 md:mb-20">
-            <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 rounded-full border border-blue-100 mb-6">
-              <Target className="w-4 h-4 text-blue-600" />
-              <span className="text-sm font-semibold text-blue-900">Investment Highlights</span>
+          <div className="mb-20 md:mb-24">
+            <div className="inline-block mb-8">
+              <div className="px-5 py-2.5 bg-blue-100 rounded-[18px] border-2 border-blue-200 transform rotate-[-1deg]">
+                <div className="flex items-center gap-2.5 transform rotate-1">
+                  <Target className="w-5 h-5 text-blue-700" />
+                  <span className="text-sm font-bold text-blue-900 uppercase tracking-wider">Investment Highlights</span>
+                </div>
+              </div>
             </div>
-            <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold text-slate-900 mb-6">
-              Why Invest in <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">Hyro</span>
+            <h2 className="text-5xl sm:text-6xl md:text-7xl font-black text-slate-900 mb-8 leading-tight max-w-4xl">
+              Why Invest in{' '}
+              <span className="relative inline-block">
+                <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent transform -rotate-[0.5deg] inline-block">Hyro</span>
+                <span className="absolute -bottom-2 left-0 right-0 h-3 bg-blue-200/40 -skew-x-12 transform rotate-1"></span>
+              </span>
             </h2>
-            <p className="text-xl sm:text-2xl text-slate-600 max-w-3xl mx-auto leading-relaxed">
-              We're building the leading platform for equipment sharing, connecting businesses and creating value across industries
+            <p className="text-xl sm:text-2xl text-slate-700 max-w-3xl leading-relaxed font-medium">
+              Building the leading platform for equipment sharing. Connecting businesses. Creating value.
             </p>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-            <div className="group bg-gradient-to-br from-white to-blue-50/30 rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-300 border border-slate-200 hover:-translate-y-2 hover:border-blue-300">
-              <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center mb-6 shadow-lg group-hover:scale-110 transition-transform">
-                <TrendingUp className="w-8 h-8 text-white" />
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 relative">
+            <div className="group bg-white rounded-[28px] p-8 sm:p-10 shadow-xl border-2 border-blue-100 hover:shadow-2xl transition-all duration-300 hover:-translate-y-3 transform rotate-[-0.5deg] hover:rotate-0 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-blue-100/30 rounded-full blur-2xl -mr-16 -mt-16"></div>
+              <div className="relative">
+                <div className="w-18 h-18 bg-blue-600 rounded-[16px] flex items-center justify-center mb-6 shadow-lg transform rotate-2 group-hover:rotate-0 transition-transform">
+                  <TrendingUp className="w-9 h-9 text-white" />
+                </div>
+                <h3 className="text-3xl font-black text-slate-900 mb-4 leading-tight">Rapid Growth</h3>
+                <p className="text-slate-700 leading-relaxed text-lg font-medium">
+                  Consistent month-over-month growth. Expanding user base. Increasing transaction volume.
+                </p>
               </div>
-              <h3 className="text-2xl font-bold text-slate-900 mb-3">Rapid Growth</h3>
-              <p className="text-slate-600 leading-relaxed">
-                Experiencing consistent month-over-month growth with expanding user base and increasing transaction volume
-              </p>
             </div>
 
-            <div className="group bg-gradient-to-br from-white to-indigo-50/30 rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-300 border border-slate-200 hover:-translate-y-2 hover:border-indigo-300">
-              <div className="w-16 h-16 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-2xl flex items-center justify-center mb-6 shadow-lg group-hover:scale-110 transition-transform">
-                <Globe className="w-8 h-8 text-white" />
+            <div className="group bg-white rounded-[28px] p-8 sm:p-10 shadow-xl border-2 border-indigo-100 hover:shadow-2xl transition-all duration-300 hover:-translate-y-3 transform rotate-[0.6deg] hover:rotate-0 relative overflow-hidden mt-8 sm:mt-0">
+              <div className="absolute top-0 left-0 w-32 h-32 bg-indigo-100/30 rounded-full blur-2xl -ml-16 -mt-16"></div>
+              <div className="relative">
+                <div className="w-18 h-18 bg-indigo-600 rounded-[16px] flex items-center justify-center mb-6 shadow-lg transform -rotate-2 group-hover:rotate-0 transition-transform">
+                  <Globe className="w-9 h-9 text-white" />
+                </div>
+                <h3 className="text-3xl font-black text-slate-900 mb-4 leading-tight">Market Opportunity</h3>
+                <p className="text-slate-700 leading-relaxed text-lg font-medium">
+                  Multi-billion pound equipment rental market. Significant digital transformation potential.
+                </p>
               </div>
-              <h3 className="text-2xl font-bold text-slate-900 mb-3">Market Opportunity</h3>
-              <p className="text-slate-600 leading-relaxed">
-                Tapping into a multi-billion pound equipment rental market with significant potential for digital transformation
-              </p>
             </div>
 
-            <div className="group bg-gradient-to-br from-white to-purple-50/30 rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-300 border border-slate-200 hover:-translate-y-2 hover:border-purple-300">
-              <div className="w-16 h-16 bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl flex items-center justify-center mb-6 shadow-lg group-hover:scale-110 transition-transform">
-                <Users className="w-8 h-8 text-white" />
+            <div className="group bg-white rounded-[28px] p-8 sm:p-10 shadow-xl border-2 border-purple-100 hover:shadow-2xl transition-all duration-300 hover:-translate-y-3 transform rotate-[-0.3deg] hover:rotate-0 relative overflow-hidden">
+              <div className="absolute bottom-0 right-0 w-32 h-32 bg-purple-100/30 rounded-full blur-2xl -mr-16 -mb-16"></div>
+              <div className="relative">
+                <div className="w-18 h-18 bg-purple-600 rounded-[16px] flex items-center justify-center mb-6 shadow-lg transform rotate-1 group-hover:rotate-0 transition-transform">
+                  <Users className="w-9 h-9 text-white" />
+                </div>
+                <h3 className="text-3xl font-black text-slate-900 mb-4 leading-tight">Strong Team</h3>
+                <p className="text-slate-700 leading-relaxed text-lg font-medium">
+                  Experienced entrepreneurs. Industry experts. Deep tech and equipment market knowledge.
+                </p>
               </div>
-              <h3 className="text-2xl font-bold text-slate-900 mb-3">Strong Team</h3>
-              <p className="text-slate-600 leading-relaxed">
-                Led by experienced entrepreneurs and industry experts with deep knowledge of both technology and equipment markets
-              </p>
             </div>
 
-            <div className="group bg-gradient-to-br from-white to-teal-50/30 rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-300 border border-slate-200 hover:-translate-y-2 hover:border-teal-300">
-              <div className="w-16 h-16 bg-gradient-to-br from-teal-500 to-teal-600 rounded-2xl flex items-center justify-center mb-6 shadow-lg group-hover:scale-110 transition-transform">
-                <BarChart3 className="w-8 h-8 text-white" />
+            <div className="group bg-white rounded-[28px] p-8 sm:p-10 shadow-xl border-2 border-teal-100 hover:shadow-2xl transition-all duration-300 hover:-translate-y-3 transform rotate-[0.4deg] hover:rotate-0 relative overflow-hidden mt-8 sm:mt-0">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-teal-100/30 rounded-full blur-2xl -mr-16 -mt-16"></div>
+              <div className="relative">
+                <div className="w-18 h-18 bg-teal-600 rounded-[16px] flex items-center justify-center mb-6 shadow-lg transform -rotate-1 group-hover:rotate-0 transition-transform">
+                  <BarChart3 className="w-9 h-9 text-white" />
+                </div>
+                <h3 className="text-3xl font-black text-slate-900 mb-4 leading-tight">Proven Model</h3>
+                <p className="text-slate-700 leading-relaxed text-lg font-medium">
+                  Revenue-generating platform. Clear monetization strategy. Scalable business model.
+                </p>
               </div>
-              <h3 className="text-2xl font-bold text-slate-900 mb-3">Proven Model</h3>
-              <p className="text-slate-600 leading-relaxed">
-                Revenue-generating platform with clear monetization strategy and scalable business model
-              </p>
             </div>
 
-            <div className="group bg-gradient-to-br from-white to-cyan-50/30 rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-300 border border-slate-200 hover:-translate-y-2 hover:border-cyan-300">
-              <div className="w-16 h-16 bg-gradient-to-br from-cyan-500 to-cyan-600 rounded-2xl flex items-center justify-center mb-6 shadow-lg group-hover:scale-110 transition-transform">
-                <Target className="w-8 h-8 text-white" />
+            <div className="group bg-white rounded-[28px] p-8 sm:p-10 shadow-xl border-2 border-cyan-100 hover:shadow-2xl transition-all duration-300 hover:-translate-y-3 transform rotate-[-0.7deg] hover:rotate-0 relative overflow-hidden">
+              <div className="absolute bottom-0 left-0 w-32 h-32 bg-cyan-100/30 rounded-full blur-2xl -ml-16 -mb-16"></div>
+              <div className="relative">
+                <div className="w-18 h-18 bg-cyan-600 rounded-[16px] flex items-center justify-center mb-6 shadow-lg transform rotate-2 group-hover:rotate-0 transition-transform">
+                  <Target className="w-9 h-9 text-white" />
+                </div>
+                <h3 className="text-3xl font-black text-slate-900 mb-4 leading-tight">Clear Vision</h3>
+                <p className="text-slate-700 leading-relaxed text-lg font-medium">
+                  Ambitious expansion roadmap. New markets and verticals. Strong competitive positioning.
+                </p>
               </div>
-              <h3 className="text-2xl font-bold text-slate-900 mb-3">Clear Vision</h3>
-              <p className="text-slate-600 leading-relaxed">
-                Ambitious roadmap for expansion into new markets and verticals with strong competitive positioning
-              </p>
             </div>
 
-            <div className="group bg-gradient-to-br from-white to-pink-50/30 rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-300 border border-slate-200 hover:-translate-y-2 hover:border-pink-300">
-              <div className="w-16 h-16 bg-gradient-to-br from-pink-500 to-pink-600 rounded-2xl flex items-center justify-center mb-6 shadow-lg group-hover:scale-110 transition-transform">
-                <Award className="w-8 h-8 text-white" />
+            <div className="group bg-white rounded-[28px] p-8 sm:p-10 shadow-xl border-2 border-pink-100 hover:shadow-2xl transition-all duration-300 hover:-translate-y-3 transform rotate-[0.5deg] hover:rotate-0 relative overflow-hidden mt-8 sm:mt-0">
+              <div className="absolute top-0 left-0 w-32 h-32 bg-pink-100/30 rounded-full blur-2xl -ml-16 -mt-16"></div>
+              <div className="relative">
+                <div className="w-18 h-18 bg-pink-600 rounded-[16px] flex items-center justify-center mb-6 shadow-lg transform -rotate-2 group-hover:rotate-0 transition-transform">
+                  <Award className="w-9 h-9 text-white" />
+                </div>
+                <h3 className="text-3xl font-black text-slate-900 mb-4 leading-tight">Innovation</h3>
+                <p className="text-slate-700 leading-relaxed text-lg font-medium">
+                  Cutting-edge technology. AI-powered features. Seamless user experience.
+                </p>
               </div>
-              <h3 className="text-2xl font-bold text-slate-900 mb-3">Innovation</h3>
-              <p className="text-slate-600 leading-relaxed">
-                Cutting-edge technology platform with AI-powered features and seamless user experience
-              </p>
             </div>
           </div>
         </div>
       </section>
 
       {/* Hyro Stress Test Section */}
-      <section className="py-20 sm:py-24 md:py-28 bg-gradient-to-b from-slate-50 to-white">
+      <section className="py-24 sm:py-28 md:py-32 bg-white relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16 md:mb-20">
-            <div className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-50 rounded-full border border-indigo-100 mb-6">
-              <Activity className="w-4 h-4 text-indigo-600" />
-              <span className="text-sm font-semibold text-indigo-900">Performance Metrics</span>
+          <div className="mb-20 md:mb-24">
+            <div className="inline-block mb-8 transform rotate-[0.8deg]">
+              <div className="px-5 py-2.5 bg-indigo-100 rounded-[18px] border-2 border-indigo-200">
+                <div className="flex items-center gap-2.5 transform -rotate-1">
+                  <Activity className="w-5 h-5 text-indigo-700" />
+                  <span className="text-sm font-bold text-indigo-900 uppercase tracking-wider">Performance Metrics</span>
+                </div>
+              </div>
             </div>
-            <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold text-slate-900 mb-6">
-              Platform <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">Stress Test</span>
+            <h2 className="text-5xl sm:text-6xl md:text-7xl font-black text-slate-900 mb-8 leading-tight max-w-4xl">
+              Platform{' '}
+              <span className="relative inline-block transform -rotate-[0.3deg]">
+                <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">Stress Test</span>
+                <span className="absolute -bottom-2 left-0 right-0 h-3 bg-indigo-200/40 -skew-x-12 transform rotate-1"></span>
+              </span>
             </h2>
-            <p className="text-xl sm:text-2xl text-slate-600 max-w-3xl mx-auto leading-relaxed">
-              Comprehensive performance testing results demonstrating platform reliability and scalability
+            <p className="text-xl sm:text-2xl text-slate-700 max-w-3xl leading-relaxed font-medium">
+              Performance testing results. Platform reliability. Scalability proven.
             </p>
           </div>
 
@@ -383,18 +425,26 @@ export default function InvestorsPage() {
       )}
 
       {/* Latest News Section */}
-      <section className="py-20 sm:py-24 md:py-28 bg-white">
+      <section className="py-24 sm:py-28 md:py-32 bg-gradient-to-b from-white via-purple-50/20 to-white relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16 md:mb-20">
-            <div className="inline-flex items-center gap-2 px-4 py-2 bg-purple-50 rounded-full border border-purple-100 mb-6">
-              <Award className="w-4 h-4 text-purple-600" />
-              <span className="text-sm font-semibold text-purple-900">Company Updates</span>
+          <div className="mb-20 md:mb-24">
+            <div className="inline-block mb-8 transform -rotate-[0.6deg]">
+              <div className="px-5 py-2.5 bg-purple-100 rounded-[18px] border-2 border-purple-200">
+                <div className="flex items-center gap-2.5 transform rotate-1">
+                  <Award className="w-5 h-5 text-purple-700" />
+                  <span className="text-sm font-bold text-purple-900 uppercase tracking-wider">Company Updates</span>
+                </div>
+              </div>
             </div>
-            <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold text-slate-900 mb-6">
-              Latest <span className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">News</span>
+            <h2 className="text-5xl sm:text-6xl md:text-7xl font-black text-slate-900 mb-8 leading-tight max-w-4xl">
+              Latest{' '}
+              <span className="relative inline-block transform rotate-[0.4deg]">
+                <span className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">News</span>
+                <span className="absolute -bottom-2 left-0 right-0 h-3 bg-purple-200/40 -skew-x-12 transform -rotate-1"></span>
+              </span>
             </h2>
-            <p className="text-xl sm:text-2xl text-slate-600 max-w-3xl mx-auto leading-relaxed">
-              Stay updated with our latest developments, milestones, and company news
+            <p className="text-xl sm:text-2xl text-slate-700 max-w-3xl leading-relaxed font-medium">
+              Latest developments. Key milestones. Company updates.
             </p>
           </div>
 
@@ -404,11 +454,13 @@ export default function InvestorsPage() {
             </div>
           ) : news.length > 0 ? (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-              {news.map((item) => (
+              {news.map((item, index) => (
                 <article
                   key={item.id}
                   onClick={() => setSelectedArticle(item)}
-                  className="group bg-white rounded-3xl shadow-xl overflow-hidden hover:shadow-2xl transition-all duration-300 border-2 border-slate-200 hover:border-purple-300 cursor-pointer hover:-translate-y-2"
+                  className={`group bg-white rounded-[28px] shadow-xl overflow-hidden hover:shadow-2xl transition-all duration-300 border-2 border-slate-200 hover:border-purple-300 cursor-pointer hover:-translate-y-3 transform ${
+                    index % 3 === 1 ? 'rotate-[0.5deg] hover:rotate-0' : index % 3 === 2 ? 'rotate-[-0.4deg] hover:rotate-0' : ''
+                  }`}
                 >
                   {item.image_url && (
                     <div className="h-48 sm:h-56 overflow-hidden relative">
@@ -508,66 +560,76 @@ export default function InvestorsPage() {
         </div>
       )}
 
-      {/* Trust Indicators */}
-      <section className="py-16 sm:py-20 bg-slate-50 border-y border-slate-200">
+      {/* Trust Indicators - Asymmetrical */}
+      <section className="py-20 sm:py-24 bg-white relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl mb-4 shadow-lg">
-                <Shield className="w-8 h-8 text-white" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
+            <div className="text-center transform rotate-[-0.3deg] hover:rotate-0 transition-transform">
+              <div className="inline-flex items-center justify-center w-18 h-18 bg-green-600 rounded-[18px] mb-5 shadow-xl transform rotate-2">
+                <Shield className="w-9 h-9 text-white" />
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">Secure Platform</h3>
-              <p className="text-slate-600">Enterprise-grade security and compliance standards</p>
+              <h3 className="text-2xl font-black text-slate-900 mb-3">Secure Platform</h3>
+              <p className="text-slate-700 font-medium text-lg">Enterprise-grade security. Compliance standards.</p>
             </div>
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl mb-4 shadow-lg">
-                <Zap className="w-8 h-8 text-white" />
+            <div className="text-center transform rotate-[0.4deg] hover:rotate-0 transition-transform mt-8 md:mt-0">
+              <div className="inline-flex items-center justify-center w-18 h-18 bg-blue-600 rounded-[18px] mb-5 shadow-xl transform -rotate-2">
+                <Zap className="w-9 h-9 text-white" />
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">Scalable Technology</h3>
-              <p className="text-slate-600">Built to handle millions of transactions and users</p>
+              <h3 className="text-2xl font-black text-slate-900 mb-3">Scalable Technology</h3>
+              <p className="text-slate-700 font-medium text-lg">Millions of transactions. Millions of users.</p>
             </div>
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-purple-500 to-pink-600 rounded-2xl mb-4 shadow-lg">
-                <TrendingUp className="w-8 h-8 text-white" />
+            <div className="text-center transform rotate-[-0.5deg] hover:rotate-0 transition-transform">
+              <div className="inline-flex items-center justify-center w-18 h-18 bg-purple-600 rounded-[18px] mb-5 shadow-xl transform rotate-1">
+                <TrendingUp className="w-9 h-9 text-white" />
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">Proven Track Record</h3>
-              <p className="text-slate-600">Consistent growth and strong market traction</p>
+              <h3 className="text-2xl font-black text-slate-900 mb-3">Proven Track Record</h3>
+              <p className="text-slate-700 font-medium text-lg">Consistent growth. Strong market traction.</p>
             </div>
           </div>
         </div>
       </section>
 
       {/* Contact Section */}
-      <section id="contact" className="py-20 sm:py-24 md:py-28 bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 text-white relative overflow-hidden">
+      <section id="contact" className="py-24 sm:py-28 md:py-32 bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 text-white relative overflow-hidden">
         <div className="absolute inset-0">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl"></div>
-          <div className="absolute bottom-0 left-0 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl"></div>
+          <div className="absolute top-12 right-[10%] w-[500px] h-[500px] bg-blue-500/12 rounded-[50%] blur-3xl rotate-12"></div>
+          <div className="absolute bottom-16 left-[15%] w-[450px] h-[450px] bg-indigo-500/12 rounded-[45%] blur-3xl -rotate-12"></div>
         </div>
-        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full border border-white/20 mb-6">
-            <Mail className="w-4 h-4" />
-            <span className="text-sm font-semibold">Get in Touch</span>
+        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-10">
+            <div className="inline-block transform rotate-[0.7deg]">
+              <div className="px-5 py-2.5 bg-white/12 backdrop-blur-md rounded-[20px] border border-white/20">
+                <div className="flex items-center gap-2.5 transform -rotate-1">
+                  <Mail className="w-5 h-5" />
+                  <span className="text-sm font-bold uppercase tracking-wider">Get in Touch</span>
+                </div>
+              </div>
+            </div>
           </div>
-          <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold mb-6">
-            Interested in <span className="bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent">Investing?</span>
+          <h2 className="text-5xl sm:text-6xl md:text-7xl font-black mb-8 leading-tight">
+            Interested in{' '}
+            <span className="relative inline-block transform -rotate-[0.3deg]">
+              <span className="bg-gradient-to-r from-blue-300 to-indigo-200 bg-clip-text text-transparent">Investing?</span>
+              <span className="absolute -bottom-2 left-0 right-0 h-3 bg-blue-400/30 -skew-x-12 transform rotate-1"></span>
+            </span>
           </h2>
-          <p className="text-xl sm:text-2xl text-slate-300 mb-12 max-w-2xl mx-auto leading-relaxed">
-            We'd love to discuss how you can be part of Hyro's growth story. Let's explore opportunities together.
+          <p className="text-xl sm:text-2xl text-slate-200 mb-14 max-w-2xl leading-relaxed font-medium">
+            Let's discuss how you can be part of Hyro's growth story. Explore opportunities together.
           </p>
-          <div className="bg-white/10 backdrop-blur-md rounded-3xl p-8 sm:p-10 md:p-12 border-2 border-white/20 shadow-2xl">
+          <div className="bg-white/12 backdrop-blur-lg rounded-[32px] p-10 sm:p-12 md:p-14 border-2 border-white/25 shadow-2xl transform rotate-[-0.2deg] hover:rotate-0 transition-transform">
             <div className="space-y-6 text-left max-w-md mx-auto">
-              <div className="flex items-start gap-4 group">
-                <div className="flex-shrink-0 w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center group-hover:bg-white/30 transition-colors">
-                  <Mail className="w-6 h-6 text-white" />
+              <div className="flex items-start gap-5 group">
+                <div className="flex-shrink-0 w-14 h-14 bg-white/25 rounded-[14px] flex items-center justify-center group-hover:bg-white/35 transition-colors transform rotate-1 group-hover:rotate-0">
+                  <Mail className="w-7 h-7 text-white" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-lg mb-2">Email Us</h3>
+                  <h3 className="font-black text-xl mb-3">Email Us</h3>
                   <a 
                     href="mailto:investors@usehyro.com" 
-                    className="text-blue-200 hover:text-white transition-colors text-lg font-medium break-all inline-flex items-center gap-2 group"
+                    className="text-blue-200 hover:text-white transition-colors text-xl font-bold break-all inline-flex items-center gap-3 group"
                   >
                     investors@usehyro.com
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                    <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform" />
                   </a>
                 </div>
               </div>
