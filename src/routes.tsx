@@ -186,7 +186,7 @@ export const router = createBrowserRouter([
       // Marketplace Public
       { path: "search", element: <SearchResults /> },
       { path: "listings/:listingId", element: <ListingDetail /> }, // PUBLIC listing details
-      { path: "vendor/:vendorId", element: <VendorProfile /> }, // PUBLIC vendor profiles
+      { path: "vendor/:vendorId", element: <VendorProfile /> }, // PUBLIC vendor profiles (supports both UUID and slugified name)
 
       // Legal
       { path: "terms", element: <TermsPage /> },
