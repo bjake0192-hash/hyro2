@@ -5,28 +5,128 @@
         xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
         http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
   <url>
-    <loc>https://usehyro.com/listings/519ce331-69e8-44da-8ba6-479a5e1b70cd</loc>
-    <lastmod>2025-12-20</lastmod>
+    <loc>https://usehyro.com/listings/e30e01bc-db71-4b62-877e-36cc84529637</loc>
+    <lastmod>2025-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/39e2273a-5e6d-46f5-9727-f897cece79c2/1766072674783-zh395l.webp</image:loc>
-      <image:title>Ooni Pizza oven</image:title>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1767023825642-c0zr9x.webp</image:loc>
+      <image:title>Magician </image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://usehyro.com/listings/4829c948-e73c-4206-8104-c12e719aa3f6</loc>
-    <lastmod>2025-12-17</lastmod>
+    <loc>https://usehyro.com/listings/c65749fc-d245-4903-aae4-faad0c51ef65</loc>
+    <lastmod>2025-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1765733695852-veijyn.jpeg</image:loc>
-      <image:title>Lamborghini urus</image:title>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/39e2273a-5e6d-46f5-9727-f897cece79c2/1765858722904-ri9vqbt.jpeg</image:loc>
+      <image:title>Peugeot 208</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/b77fcd23-ce98-4715-ae96-bbffae16db4a</loc>
+    <lastmod>2025-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1766770916542-rm3rrh.jpeg</image:loc>
+      <image:title>Cement Mixer</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/c97dcb5f-4936-4bde-8ee1-56165aa2ae7d</loc>
+    <lastmod>2025-12-25</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1765382101401-4z8p6n.jpeg</image:loc>
+      <image:title>Audi A1</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/1bbce029-966a-4420-82d8-77dc883a7360</loc>
+    <lastmod>2025-12-25</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800&h=600&fit=crop</image:loc>
+      <image:title>hedge trimmer</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/3ac341db-e8ae-45fe-a20c-a18a93bee151</loc>
+    <lastmod>2025-12-25</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/5b9727dc-47d6-4c67-a035-977a148992f1/1766586566198-lhzddo.jpg</image:loc>
+      <image:title>Apple iPad</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/fcb6c914-3115-4101-b929-7bd2ca771cc8</loc>
+    <lastmod>2025-12-25</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1766642563523-momeng.webp</image:loc>
+      <image:title>Land Rover defender ONYX</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/7d8791aa-2e81-4590-ba36-e610524bed34</loc>
+    <lastmod>2025-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1761410791215-zyzn0r.jpg</image:loc>
+      <image:title>jcb</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/9dc6a607-62c1-424e-a1ae-3668b3d0a6c8</loc>
+    <lastmod>2025-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800&h=600&fit=crop</image:loc>
+      <image:title>Dyson</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/cce1fc5a-150f-4ceb-9fb9-a3f53904aa36</loc>
+    <lastmod>2025-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1761410747582-f1gcqp.jpg</image:loc>
+      <image:title>JCB Excavator</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/7a45d040-ea5c-44ed-a343-1c03940132fb</loc>
+    <lastmod>2025-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800&h=600&fit=crop</image:loc>
+      <image:title>Van </image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/c54fb01b-d59a-4aaa-8e14-c3042b7c1a49</loc>
+    <lastmod>2025-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/39e2273a-5e6d-46f5-9727-f897cece79c2/1765998431111-ytgm5u.jpg</image:loc>
+      <image:title>Range Rover</image:title>
     </image:image>
   </url>
   <url>
     <loc>https://usehyro.com/listings/cc1d6460-d2ee-4284-b8f5-c62b2a59ef28</loc>
-    <lastmod>2025-12-17</lastmod>
+    <lastmod>2025-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -35,13 +135,73 @@
     </image:image>
   </url>
   <url>
-    <loc>https://usehyro.com/listings/c54fb01b-d59a-4aaa-8e14-c3042b7c1a49</loc>
-    <lastmod>2025-12-17</lastmod>
+    <loc>https://usehyro.com/listings/4829c948-e73c-4206-8104-c12e719aa3f6</loc>
+    <lastmod>2025-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/39e2273a-5e6d-46f5-9727-f897cece79c2/1765998431111-ytgm5u.jpg</image:loc>
-      <image:title>Range Rover</image:title>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1765733695852-veijyn.jpeg</image:loc>
+      <image:title>Lamborghini urus</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/e45dabdb-878c-419b-a6d1-c57ec724b818</loc>
+    <lastmod>2025-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/39e2273a-5e6d-46f5-9727-f897cece79c2/1765734100480-gxeiy.jpeg</image:loc>
+      <image:title>Maxus Flat Bed Van</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/b98dd094-f5a7-4cf7-a2e9-20e378ab8d46</loc>
+    <lastmod>2025-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1761410969495-0cvwj.jpeg</image:loc>
+      <image:title>JCB Fastrac</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/c91e7e63-3d00-48ee-a764-c7bb077c0a75</loc>
+    <lastmod>2025-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1761411162827-70juia.jpeg</image:loc>
+      <image:title>JCB fastrac</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/18820ffd-a49d-4e80-8e28-c9adfd9ae6d3</loc>
+    <lastmod>2025-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/39e2273a-5e6d-46f5-9727-f897cece79c2/1765859282258-5uhroi.jpeg</image:loc>
+      <image:title>Land Rover Defender</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/9692b7bf-f569-4b64-9097-105fa05c6c87</loc>
+    <lastmod>2025-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1761410487983-d8zqk9.jpeg</image:loc>
+      <image:title>Valtra T180</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://usehyro.com/listings/519ce331-69e8-44da-8ba6-479a5e1b70cd</loc>
+    <lastmod>2025-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/39e2273a-5e6d-46f5-9727-f897cece79c2/1766072674783-zh395l.webp</image:loc>
+      <image:title>Ooni Pizza oven</image:title>
     </image:image>
   </url>
   <url>
@@ -82,126 +242,6 @@
     <image:image>
       <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/39e2273a-5e6d-46f5-9727-f897cece79c2/1765996448323-wovivp.webp</image:loc>
       <image:title>Bombardier Challenger Jet</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://usehyro.com/listings/18820ffd-a49d-4e80-8e28-c9adfd9ae6d3</loc>
-    <lastmod>2025-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/39e2273a-5e6d-46f5-9727-f897cece79c2/1765859282258-5uhroi.jpeg</image:loc>
-      <image:title>Land Rover Defender</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://usehyro.com/listings/c65749fc-d245-4903-aae4-faad0c51ef65</loc>
-    <lastmod>2025-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/39e2273a-5e6d-46f5-9727-f897cece79c2/1765858722904-ri9vqbt.jpeg</image:loc>
-      <image:title>Peugeot 208</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://usehyro.com/listings/e45dabdb-878c-419b-a6d1-c57ec724b818</loc>
-    <lastmod>2025-12-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/39e2273a-5e6d-46f5-9727-f897cece79c2/1765734100480-gxeiy.jpeg</image:loc>
-      <image:title>Maxus Flat Bed Van</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://usehyro.com/listings/c97dcb5f-4936-4bde-8ee1-56165aa2ae7d</loc>
-    <lastmod>2025-12-10</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1765382101401-4z8p6n.jpeg</image:loc>
-      <image:title>Audi A1</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://usehyro.com/listings/b98dd094-f5a7-4cf7-a2e9-20e378ab8d46</loc>
-    <lastmod>2025-11-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1761410969495-0cvwj.jpeg</image:loc>
-      <image:title>JCB Fastrac</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://usehyro.com/listings/c91e7e63-3d00-48ee-a764-c7bb077c0a75</loc>
-    <lastmod>2025-10-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1761411162827-70juia.jpeg</image:loc>
-      <image:title>JCB fastrac</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://usehyro.com/listings/7d8791aa-2e81-4590-ba36-e610524bed34</loc>
-    <lastmod>2025-10-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1761410791215-zyzn0r.jpg</image:loc>
-      <image:title>jcb</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://usehyro.com/listings/cce1fc5a-150f-4ceb-9fb9-a3f53904aa36</loc>
-    <lastmod>2025-10-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1761410747582-f1gcqp.jpg</image:loc>
-      <image:title>JCB Excavator</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://usehyro.com/listings/9692b7bf-f569-4b64-9097-105fa05c6c87</loc>
-    <lastmod>2025-10-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://vcxcrconlsrlfmwhrrqf.supabase.co/storage/v1/object/public/listing-images/9506ca22-63c4-4bc2-9915-1e7f3f5d2d02/1761410487983-d8zqk9.jpeg</image:loc>
-      <image:title>Valtra T180</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://usehyro.com/listings/7a45d040-ea5c-44ed-a343-1c03940132fb</loc>
-    <lastmod>2025-10-21</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800&h=600&fit=crop</image:loc>
-      <image:title>Van </image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://usehyro.com/listings/9dc6a607-62c1-424e-a1ae-3668b3d0a6c8</loc>
-    <lastmod>2025-10-21</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800&h=600&fit=crop</image:loc>
-      <image:title>Dyson</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://usehyro.com/listings/1bbce029-966a-4420-82d8-77dc883a7360</loc>
-    <lastmod>2025-10-21</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800&h=600&fit=crop</image:loc>
-      <image:title>hedge trimmer</image:title>
     </image:image>
   </url>
 </urlset>
