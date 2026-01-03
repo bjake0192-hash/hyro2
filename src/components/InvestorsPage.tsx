@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { TrendingUp, Users, Globe, Award, Calendar, ArrowRight, Building2, BarChart3, Target, Mail, X } from 'lucide-react';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 interface InvestorNews {
   id: string;
@@ -12,6 +13,7 @@ interface InvestorNews {
 }
 
 export default function InvestorsPage() {
+  usePageTitle('Investors');
   const [news, setNews] = useState<InvestorNews[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedArticle, setSelectedArticle] = useState<InvestorNews | null>(null);
@@ -301,6 +303,6 @@ export default function InvestorsPage() {
         </div>
       </section>
     </div>
-  ); 
+  );
 }
 
