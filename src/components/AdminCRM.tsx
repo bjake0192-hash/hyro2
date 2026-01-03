@@ -49,6 +49,7 @@ type User = {
   is_corporate_account: boolean;
   is_master_admin: boolean;
   is_business?: boolean;
+  is_test_account?: boolean;
   account_type: 'master' | 'corporate' | 'child' | 'vendor' | 'client';
   parent_account_id?: string;
   created_at: string;
@@ -98,7 +99,7 @@ type Vacancy = {
 
 export default function AdminCRM({ onNavigate }: AdminCRMProps) {
   const { user, profile } = useAuth();
-  const [activeTab, setActiveTab] = useState<'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings' | 'social-media' | 'investor-news' | 'testimonials' | 'faqs' | 'email-broadcast' | 'list'>(
+  const [activeTab, setActiveTab] = useState<'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings' | 'social-media' | 'investor-news' | 'testimonials' | 'faqs' | 'email-broadcast' | 'test-accounts' | 'list'>(
     typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'monitoring'
   );
   const [users, setUsers] = useState<User[]>([]);
@@ -106,8 +107,11 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
   const [financialStats, setFinancialStats] = useState<FinancialStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [testAccountsSearchQuery, setTestAccountsSearchQuery] = useState('');
   const [showCreateUser, setShowCreateUser] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [testAccounts, setTestAccounts] = useState<User[]>([]);
+  const [loadingTestAccounts, setLoadingTestAccounts] = useState(false);
   const [vacancies, setVacancies] = useState<Vacancy[]>([]);
   const [showCreateVacancy, setShowCreateVacancy] = useState(false);
   const [editingVacancy, setEditingVacancy] = useState<Vacancy | null>(null);
@@ -248,7 +252,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
       fetchOutstandingTasks();
       
       // Fetch tab-specific data
-      if (activeTab === 'users' || activeTab === 'bookings' || activeTab === 'finances' || activeTab === 'vacancies' || activeTab === 'accreditations' || activeTab === 'pending-approvals' || activeTab === 'certifications' || activeTab === 'listings' || activeTab === 'social-media' || activeTab === 'investor-news') {
+      if (activeTab === 'users' || activeTab === 'bookings' || activeTab === 'finances' || activeTab === 'vacancies' || activeTab === 'accreditations' || activeTab === 'pending-approvals' || activeTab === 'certifications' || activeTab === 'listings' || activeTab === 'social-media' || activeTab === 'investor-news' || activeTab === 'test-accounts') {
         if (activeTab === 'pending-approvals') {
           fetchPendingApprovals();
           fetchPendingInsuranceCertificates();
@@ -263,8 +267,12 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           fetchSocialMediaPosts();
         } else if (activeTab === 'investor-news') {
           fetchInvestorNews();
+        } else if (activeTab === 'test-accounts') {
+          fetchTestAccounts();
         }
-        fetchData();
+        if (activeTab !== 'test-accounts') {
+          fetchData();
+        }
       }
       if (activeTab === 'vacancies') {
         fetchTemplates();
@@ -330,6 +338,62 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
       console.error('Unexpected error fetching users:', err);
       alert('Unexpected error fetching users');
     }
+  };
+
+  const fetchTestAccounts = async () => {
+    setLoadingTestAccounts(true);
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching test accounts:', error);
+        alert(`Failed to fetch users: ${error.message}`);
+        return;
+      }
+
+      setTestAccounts(data || []);
+    } catch (err) {
+      console.error('Unexpected error fetching test accounts:', err);
+      alert('Unexpected error fetching test accounts');
+    } finally {
+      setLoadingTestAccounts(false);
+    }
+  };
+
+  const toggleTestAccount = async (userId: string, currentStatus: boolean) => {
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ is_test_account: !currentStatus })
+        .eq('id', userId);
+
+      if (error) {
+        console.error('Error updating test account status:', error);
+        alert(`Failed to update test account status: ${error.message}`);
+        return;
+      }
+
+      // Update local state
+      setTestAccounts(prev => prev.map(user => 
+        user.id === userId ? { ...user, is_test_account: !currentStatus } : user
+      ));
+    } catch (err) {
+      console.error('Unexpected error updating test account status:', err);
+      alert('Unexpected error updating test account status');
+    }
+  };
+
+  const getFilteredTestAccounts = () => {
+    if (!testAccountsSearchQuery) return testAccounts;
+    const query = testAccountsSearchQuery.toLowerCase();
+    return testAccounts.filter(u =>
+      u.email.toLowerCase().includes(query) ||
+      u.full_name?.toLowerCase().includes(query) ||
+      u.business_name?.toLowerCase().includes(query)
+    );
   };
 
   const fetchBookings = async () => {
@@ -1719,6 +1783,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                   { id: 'testimonials', label: 'Testimonials', icon: Star },
                   { id: 'faqs', label: 'FAQs', icon: HelpCircle },
                   { id: 'email-broadcast', label: 'Email Broadcast', icon: Mail },
+                  { id: 'test-accounts', label: 'Test Accounts', icon: CheckCircle },
                 ].map((tab) => {
                   const Icon = tab.icon;
                   return (
@@ -1805,6 +1870,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
             <TabButton icon={<Star className="w-4 h-4" />} label="Testimonials" tab="testimonials" activeTab={activeTab} onClick={setActiveTab} />
             <TabButton icon={<HelpCircle className="w-4 h-4" />} label="FAQs" tab="faqs" activeTab={activeTab} onClick={setActiveTab} />
             <TabButton icon={<Mail className="w-4 h-4" />} label="Email Broadcast" tab="email-broadcast" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<CheckCircle className="w-4 h-4" />} label="Test Accounts" tab="test-accounts" activeTab={activeTab} onClick={setActiveTab} />
           </div>
         </div>
 
@@ -1976,6 +2042,78 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {activeTab === 'email-broadcast' && (
           <EmailBroadcastManager />
+        )}
+
+        {activeTab === 'test-accounts' && (
+          <div>
+            <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+              <div className="relative flex-1 w-full">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Search users..."
+                  value={testAccountsSearchQuery}
+                  onChange={(e) => setTestAccountsSearchQuery(e.target.value)}
+                  className="w-full pl-9 sm:pl-10 pr-4 py-2 text-sm sm:text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+              <p className="text-xs sm:text-sm text-slate-600 mt-4">
+                Total Users: {testAccounts.length} | Test Accounts: {testAccounts.filter(u => u.is_test_account).length}
+              </p>
+            </div>
+
+            {loadingTestAccounts ? (
+              <div className="text-center py-12">
+                <p className="text-slate-600">Loading users...</p>
+              </div>
+            ) : (
+              <div className="grid gap-3 sm:gap-4">
+                {getFilteredTestAccounts().map(user => (
+                  <div key={user.id} className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 mb-2">
+                          <h3 className="text-base sm:text-lg font-semibold text-slate-900 truncate">
+                            {user.full_name || 'No Name'}
+                          </h3>
+                          {user.is_test_account && (
+                            <span className="px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800 flex-shrink-0">
+                              Test Account
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs sm:text-sm text-slate-600 truncate">{user.email}</p>
+                        {user.business_name && (
+                          <p className="text-xs sm:text-sm text-slate-600 truncate">{user.business_name}</p>
+                        )}
+                        <p className="text-xs text-slate-500 mt-2 break-words">
+                          Account Type: {user.account_type} | Created: {new Date(user.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3 flex-shrink-0">
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={user.is_test_account || false}
+                            onChange={() => toggleTestAccount(user.id, user.is_test_account || false)}
+                            className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500"
+                          />
+                          <span className="text-sm font-medium text-slate-700">
+                            {user.is_test_account ? 'Test Account' : 'Mark as Test'}
+                          </span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                {getFilteredTestAccounts().length === 0 && (
+                  <div className="text-center py-12">
+                    <p className="text-slate-600">No users found</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         )}
 
         {activeTab === 'analytics' && (
