@@ -93,7 +93,8 @@ export default function ListingDetail() {
             total_vendor_ratings,
             account_type,
             is_vat_registered,
-            is_corporate_account
+            is_corporate_account,
+            is_test_account
           )
         `)
         .eq('id', listingId);
@@ -425,6 +426,12 @@ export default function ListingDetail() {
           {/* Image Carousel */}
           {listing.images && listing.images.length > 0 ? (
             <div className="rounded-xl md:rounded-2xl overflow-hidden shadow-xl border-2 md:border-4 border-white relative group">
+              {/* Test Account Ribbon */}
+              {listing.owner?.is_test_account && (
+                <div className="absolute top-0 right-0 bg-red-600 text-white px-4 py-2 text-xs font-bold shadow-lg transform rotate-12 origin-top-right z-30">
+                  TEST LISTING
+                </div>
+              )}
               {/* Desktop Navigation Arrows */}
               {listing.images.length > 1 && (
                 <>
@@ -448,18 +455,24 @@ export default function ListingDetail() {
               {/* Mobile Scrollable Container */}
               <div className="md:hidden overflow-x-auto snap-x snap-mandatory scrollbar-hide flex" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
                 {listing.images.map((image, index) => (
-                  <img
-                    key={index}
-                    src={image || '/placeholder.jpg'}
-                    alt={`${listing.title} - Image ${index + 1}`}
-                    className="w-full h-[280px] sm:h-[350px] object-contain flex-shrink-0 snap-center"
-                    style={{ imageRendering: 'high-quality' }}
-                  />
+                  <div key={index} className="relative w-full h-[280px] sm:h-[350px] flex-shrink-0 snap-center">
+                    {listing.owner?.is_test_account && (
+                      <div className="absolute top-0 right-0 bg-red-600 text-white px-3 py-1 text-xs font-bold shadow-lg transform rotate-12 origin-top-right z-10">
+                        TEST LISTING
+                      </div>
+                    )}
+                    <img
+                      src={image || '/placeholder.jpg'}
+                      alt={`${listing.title} - Image ${index + 1}`}
+                      className="w-full h-full object-contain"
+                      style={{ imageRendering: 'high-quality' }}
+                    />
+                  </div>
                 ))}
               </div>
               
               {/* Desktop Single Image Display */}
-              <div className="hidden md:block">
+              <div className="hidden md:block relative">
                 <img
                   src={listing.images[currentImageIndex] || '/placeholder.jpg'}
                   alt={listing.title}
@@ -486,6 +499,11 @@ export default function ListingDetail() {
             </div>
           ) : (
             <div className="rounded-xl md:rounded-2xl overflow-hidden shadow-xl border-2 md:border-4 border-white relative group">
+              {listing.owner?.is_test_account && (
+                <div className="absolute top-0 right-0 bg-red-600 text-white px-4 py-2 text-xs font-bold shadow-lg transform rotate-12 origin-top-right z-30">
+                  TEST LISTING
+                </div>
+              )}
               <img
                 src="/placeholder.jpg"
                 alt={listing.title}
