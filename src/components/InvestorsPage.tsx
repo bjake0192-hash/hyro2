@@ -255,16 +255,25 @@ export default function InvestorsPage() {
                 >
                   <div className="text-center">
                     {metrics ? (
-                      <div className={`w-16 h-16 mx-auto mb-4 rounded-full flex flex-col items-center justify-center ${
-                        hasContent ? 'bg-gradient-to-br from-blue-100 to-indigo-100' : 'bg-slate-100'
+                      <div className={`mx-auto mb-4 rounded-xl p-4 border-2 ${
+                        hasContent 
+                          ? 'bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200' 
+                          : 'bg-slate-50 border-slate-200'
                       }`}>
-                        <div className={`text-xl sm:text-2xl font-bold ${hasContent ? 'text-blue-700' : 'text-slate-400'}`}>
-                          {metrics.value}
+                        <div className="flex items-baseline justify-center gap-1 mb-1">
+                          <span className={`text-3xl sm:text-4xl font-bold leading-none ${hasContent ? 'text-blue-700' : 'text-slate-400'}`}>
+                            {metrics.value}
+                          </span>
+                          <span className={`text-xs font-semibold uppercase tracking-wider ${hasContent ? 'text-blue-600' : 'text-slate-400'}`}>
+                            {metrics.unit}
+                          </span>
                         </div>
-                        <div className={`text-[10px] font-semibold uppercase tracking-wide ${hasContent ? 'text-blue-600' : 'text-slate-400'}`}>
-                          {metrics.unit}
-                        </div>
-                        <div className={`text-[9px] font-medium mt-0.5 ${hasContent ? 'text-green-600' : 'text-slate-400'}`}>
+                        <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
+                          hasContent 
+                            ? 'bg-green-100 text-green-700' 
+                            : 'bg-slate-100 text-slate-400'
+                        }`}>
+                          <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
                           {metrics.error} Error
                         </div>
                       </div>
