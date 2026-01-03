@@ -4,6 +4,7 @@ import { ArrowLeft, MapPin, Calendar, Star, User, Award, FileText, Building2, Sl
 import { supabase } from '../lib/supabase';
 import ListingCard from './ListingCard';
 import StarRating from './StarRating';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 type VendorProfile = {
   id: string;
@@ -81,6 +82,10 @@ export default function VendorProfile() {
       fetchVendorData();
     }
   }, [vendorId]);
+
+  // Set page title based on vendor name
+  const vendorName = vendor?.company_name || vendor?.business_name || vendor?.full_name;
+  usePageTitle(vendorName, [vendorName]);
 
   // Apply filters to listings - MUST be before any early returns
   useEffect(() => {
