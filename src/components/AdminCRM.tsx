@@ -16,6 +16,7 @@ import MaintenanceOperations from './admin/MaintenanceOperations';
 import CommissionManagement from './admin/CommissionManagement';
 import SocialMediaManager from './admin/SocialMediaManager';
 import EmailBroadcastManager from './admin/EmailBroadcastManager';
+import RichTextEditor from './RichTextEditor';
 
 type AdminCRMProps = {
   onNavigate: (page: string, data?: string) => void;
@@ -147,11 +148,21 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
   // Investor News state
   const [investorNews, setInvestorNews] = useState<any[]>([]);
   const [loadingInvestorNews, setLoadingInvestorNews] = useState(false);
+  const [investorNewsSubTab, setInvestorNewsSubTab] = useState<'news' | 'stress-tests'>('news');
+  const [stressTests, setStressTests] = useState<Record<string, string>>({
+    overview: '',
+    browse: '',
+    availability: '',
+    booking: '',
+  });
+  const [loadingStressTests, setLoadingStressTests] = useState(false);
+  const [editingStressTest, setEditingStressTest] = useState<string | null>(null);
   const [showCreateNews, setShowCreateNews] = useState(false);
   const [editingNews, setEditingNews] = useState<any>(null);
   const [newNews, setNewNews] = useState({
     title: '',
     content: '',
+    html_content: '',
     image_url: '',
     is_published: false,
     published_at: '',
@@ -500,6 +511,63 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
     }
   };
 
+  const fetchStressTests = async () => {
+    setLoadingStressTests(true);
+    try {
+      const { data, error } = await supabase
+        .from('platform_settings')
+        .select('setting_value')
+        .eq('setting_key', 'stress_tests')
+        .single();
+
+      if (error && error.code !== 'PGRST116') throw error; // PGRST116 = no rows returned
+      
+      if (data && data.setting_value) {
+        setStressTests(data.setting_value as Record<string, string>);
+      } else {
+        // Initialize with empty values
+        setStressTests({
+          overview: '',
+          browse: '',
+          availability: '',
+          booking: '',
+        });
+      }
+    } catch (err: any) {
+      console.error('Error fetching stress tests:', err);
+      alert('Failed to fetch stress tests');
+    } finally {
+      setLoadingStressTests(false);
+    }
+  };
+
+  const handleSaveStressTest = async (testName: string, content: string) => {
+    try {
+      const updatedTests = {
+        ...stressTests,
+        [testName]: content,
+      };
+
+      const { error } = await supabase
+        .from('platform_settings')
+        .upsert({
+          setting_key: 'stress_tests',
+          setting_value: updatedTests,
+          description: 'Hyro Stress Test results content',
+        }, {
+          onConflict: 'setting_key'
+        });
+
+      if (error) throw error;
+      setStressTests(updatedTests);
+      setEditingStressTest(null);
+      alert('Stress test saved successfully!');
+    } catch (err: any) {
+      console.error('Error saving stress test:', err);
+      alert(`Failed to save stress test: ${err.message}`);
+    }
+  };
+
   const fetchTemplates = async () => {
     setLoadingTemplates(true);
     try {
@@ -771,7 +839,8 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
       const newsData: any = {
         title: newNews.title,
-        content: newNews.content,
+        content: newNews.content || (newNews.html_content ? newNews.html_content.replace(/<[^>]*>/g, '').substring(0, 200) : ''),
+        html_content: newNews.html_content || newNews.content || null,
         image_url: imageUrl || null,
         is_published: newNews.is_published,
         published_at: newNews.is_published && newNews.published_at ? newNews.published_at : null,
@@ -787,6 +856,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
       setNewNews({
         title: '',
         content: '',
+        html_content: '',
         image_url: '',
         is_published: false,
         published_at: '',
@@ -1740,11 +1810,11 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {/* Content Area - Hide when showing list on mobile */}
         <div className={activeTab === 'list' ? 'md:block hidden' : ''}>
-          {activeTab === 'monitoring' && (
-            <SystemMonitoring />
-          )}
+        {activeTab === 'monitoring' && (
+          <SystemMonitoring />
+        )}
 
-          {activeTab === 'users' && (
+        {activeTab === 'users' && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 mb-4">
@@ -2786,6 +2856,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                     setNewNews({
                       title: '',
                       content: '',
+                      html_content: '',
                       image_url: '',
                       is_published: false,
                       published_at: '',
@@ -2876,6 +2947,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                         setNewNews({
                           title: '',
                           content: '',
+                          html_content: '',
                           image_url: '',
                           is_published: false,
                           published_at: '',
@@ -2905,13 +2977,13 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">Content</label>
-                    <textarea
-                      value={editingNews.content}
-                      onChange={(e) => setEditingNews({ ...editingNews, content: e.target.value })}
-                      rows={6}
-                      className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-slate-900"
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Content (Rich Text)</label>
+                    <RichTextEditor
+                      value={editingNews.html_content || editingNews.content || ''}
+                      onChange={(value) => setEditingNews({ ...editingNews, html_content: value, content: value.replace(/<[^>]*>/g, '').substring(0, 200) })}
+                      placeholder="Enter news content with formatting..."
                     />
+                    <p className="text-xs text-slate-500 mt-2">Use the toolbar to format text, add images, links, and colors</p>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-2">Image URL (or upload new)</label>
@@ -3039,6 +3111,87 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                     </div>
                   )}
                 </div>
+              </div>
+            )}
+              </div>
+            )}
+
+            {investorNewsSubTab === 'stress-tests' && (
+              <div>
+                <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+                  <h2 className="text-lg sm:text-xl font-bold text-slate-900 mb-2">Hyro Stress Test Management</h2>
+                  <p className="text-sm text-slate-600">Edit the content for each stress test. Changes are saved automatically.</p>
+                </div>
+
+                {loadingStressTests ? (
+                  <div className="text-center py-12">
+                    <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {(['overview', 'browse', 'availability', 'booking'] as const).map((testName) => (
+                      <div key={testName} className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+                        <div className="flex items-center justify-between mb-4">
+                          <h3 className="text-lg font-bold text-slate-900 capitalize">
+                            {testName.charAt(0).toUpperCase() + testName.slice(1)} Stress Test
+                          </h3>
+                          {editingStressTest === testName && (
+                            <span className="text-xs text-blue-600 font-medium">Editing...</span>
+                          )}
+                        </div>
+                        {editingStressTest === testName ? (
+                          <div className="space-y-4">
+                            <RichTextEditor
+                              value={stressTests[testName] || ''}
+                              onChange={(value) => {
+                                setStressTests({ ...stressTests, [testName]: value });
+                              }}
+                              placeholder={`Enter ${testName} stress test results with formatting...`}
+                            />
+                            <p className="text-xs text-slate-500">Use the toolbar to format text, add images, links, emojis, and colors</p>
+                            <div className="flex gap-3">
+                              <button
+                                onClick={() => handleSaveStressTest(testName, stressTests[testName] || '')}
+                                className="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+                              >
+                                Save
+                              </button>
+                              <button
+                                onClick={() => {
+                                  setEditingStressTest(null);
+                                  fetchStressTests(); // Reset to saved values
+                                }}
+                                className="px-6 py-2 border border-slate-300 text-slate-700 rounded-lg font-semibold hover:bg-slate-50 transition-colors"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div>
+                            {stressTests[testName] ? (
+                              <div 
+                                className="prose prose-slate max-w-none mb-4 p-4 bg-slate-50 rounded-lg border border-slate-200"
+                                dangerouslySetInnerHTML={{ __html: stressTests[testName] }}
+                              />
+                            ) : (
+                              <p className="text-sm text-slate-400 italic mb-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                                No content yet. Click Edit to add stress test results.
+                              </p>
+                            )}
+                            <button
+                              onClick={() => setEditingStressTest(testName)}
+                              className="px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center gap-2"
+                            >
+                              <Edit className="w-4 h-4" />
+                              <span>{stressTests[testName] ? 'Edit' : 'Add Content'}</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -4535,6 +4688,8 @@ function VacancyForm({ vacancy, onSave, onCancel }: VacancyFormProps) {
             </button>
           </div>
         </form>
+      </div>
+    </div>
       </div>
     </div>
   );
