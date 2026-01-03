@@ -1,6 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export function TermsPage() {
   const navigate = useNavigate();
@@ -8,6 +9,8 @@ export function TermsPage() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+  
+  usePageTitle('Terms & Conditions');
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -113,6 +116,8 @@ export function PrivacyPage() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+  
+  usePageTitle('Privacy Policy');
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -223,6 +228,8 @@ export function CookiePolicyPage() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+  
+  usePageTitle('Cookie Policy');
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -289,6 +296,8 @@ export function AcceptableUsePage() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+  
+  usePageTitle('Acceptable Use Policy');
 
   return (
     <div className="min-h-screen bg-slate-50">
