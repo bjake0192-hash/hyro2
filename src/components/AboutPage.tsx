@@ -1,6 +1,7 @@
 import { Building2, Target, Eye, Heart, ArrowRight, Zap, Shield, TrendingUp, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function AboutPage() {
   const navigate = useNavigate();
@@ -8,6 +9,8 @@ export default function AboutPage() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+  
+  usePageTitle('About Us');
 
   return (
     <div className="min-h-screen bg-white">
