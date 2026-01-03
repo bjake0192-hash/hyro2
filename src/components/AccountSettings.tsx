@@ -52,14 +52,11 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
     is_vat_registered: false,
     vat_registration_number: '',
     company_number: '',
-    slug: '',
     subdomain: '',
     is_pro_account: false,
   });
   
-  const [slugError, setSlugError] = useState('');
   const [subdomainError, setSubdomainError] = useState('');
-  const [generatingSlug, setGeneratingSlug] = useState(false);
   
   // Accreditations state
   const [availableAccreditations, setAvailableAccreditations] = useState<any[]>([]);
@@ -142,7 +139,6 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
         is_vat_registered: profile.is_vat_registered || false,
         vat_registration_number: profile.vat_registration_number || '',
         company_number: profile.company_number || '',
-        slug: (profile as any).slug || '',
         subdomain: (profile as any).subdomain || '',
         is_pro_account: (profile as any).is_pro_account || false,
       });
@@ -435,22 +431,6 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
         logoUrl = uploadedUrl;
       }
 
-      // Validate slug uniqueness if changed
-      if (businessData.slug) {
-        const { data: existingProfile } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('slug', businessData.slug)
-          .neq('id', user?.id)
-          .maybeSingle();
-        
-        if (existingProfile) {
-          setSlugError('This slug is already taken. Please choose another.');
-          setLoading(false);
-          return;
-        }
-      }
-
       // Validate subdomain uniqueness if changed
       if (businessData.subdomain) {
         const { data: existingProfile } = await supabase
@@ -477,7 +457,6 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
           is_vat_registered: businessData.is_vat_registered,
           vat_registration_number: businessData.is_vat_registered ? businessData.vat_registration_number : null,
           company_number: businessData.company_number || null,
-          slug: businessData.slug || null,
           subdomain: businessData.subdomain || null,
           is_pro_account: businessData.is_pro_account,
           // Also save address data
@@ -967,25 +946,25 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
 
           {/* Desktop: Horizontal Tabs */}
           <div className="hidden md:block">
-            <div className="overflow-x-auto">
-              <div className="flex border-b border-slate-200 min-w-max sm:min-w-0">
-                {tabs.map((tab) => {
-                  const Icon = tab.icon;
-                  return (
-                    <button
-                      key={tab.id}
+          <div className="overflow-x-auto">
+            <div className="flex border-b border-slate-200 min-w-max sm:min-w-0">
+              {tabs.map((tab) => {
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.id}
                       onClick={() => setSearchParams({ tab: tab.id })}
-                      className={`flex-shrink-0 px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap ${
-                        activeTab === tab.id
-                          ? 'text-slate-900 border-b-2 border-slate-900 bg-slate-50'
-                          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 flex-shrink-0" />
-                      <span>{tab.label}</span>
-                    </button>
-                  );
-                })}
+                    className={`flex-shrink-0 px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap ${
+                      activeTab === tab.id
+                        ? 'text-slate-900 border-b-2 border-slate-900 bg-slate-50'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 flex-shrink-0" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
               </div>
             </div>
           </div>
@@ -1138,67 +1117,37 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                   </div>
                 </div>
 
-                {/* Profile URL Slug - For vendors and corporate accounts */}
+                {/* Profile URL Info - For vendors and corporate accounts */}
                 {(profile?.account_type === 'vendor' || profile?.account_type === 'corporate' || profile?.is_corporate_account) && (
                   <div className="border-t border-slate-200 pt-4 sm:pt-6 mt-4 sm:mt-6">
                     <h3 className="text-base sm:text-lg font-semibold text-slate-900 mb-3 sm:mb-4">Profile URL</h3>
                     
                     <div className="space-y-4">
-                      <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-2">
-                          Profile Slug <span className="text-slate-500 text-xs">(e.g., test-equipment-rentals)</span>
-                        </label>
-                        <div className="flex gap-2">
-                          <input
-                            type="text"
-                            value={businessData.slug}
-                            onChange={(e) => {
-                              const slug = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
-                              setBusinessData({ ...businessData, slug });
-                              setSlugError('');
-                            }}
-                            className="flex-1 px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
-                            placeholder="test-equipment-rentals"
-                          />
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              if (!businessData.business_name && !profile?.company_name) {
-                                setSlugError('Please enter a business name first');
-                                return;
-                              }
-                              setGeneratingSlug(true);
-                              try {
-                                const nameToSlug = businessData.business_name || profile?.company_name || profile?.business_name || '';
-                                const { data, error } = await supabase.rpc('generate_slug', {
-                                  input_text: nameToSlug
-                                });
-                                if (error) throw error;
-                                const { data: uniqueSlug } = await supabase.rpc('ensure_unique_slug', {
-                                  base_slug: data,
-                                  exclude_id: user?.id || null
-                                });
-                                setBusinessData({ ...businessData, slug: uniqueSlug || data });
-                              } catch (err: any) {
-                                setSlugError(err.message || 'Failed to generate slug');
-                              } finally {
-                                setGeneratingSlug(false);
-                              }
-                            }}
-                            disabled={generatingSlug}
-                            className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors text-sm font-medium disabled:opacity-50"
-                          >
-                            {generatingSlug ? 'Generating...' : 'Generate'}
-                          </button>
-                        </div>
-                        {businessData.slug && (
-                          <p className="text-xs text-slate-500 mt-1">
-                            Your profile URL: <span className="font-mono text-slate-700">https://usehyro.com/vendor/{businessData.slug}</span>
-                          </p>
-                        )}
-                        {slugError && (
-                          <p className="text-xs text-red-600 mt-1">{slugError}</p>
-                        )}
+                      <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
+                        <p className="text-sm text-slate-600 mb-2">
+                          Your profile URL is automatically generated from your business name:
+                        </p>
+                        {(() => {
+                          const vendorName = businessData.business_name || profile?.company_name || profile?.business_name || '';
+                          if (vendorName) {
+                            const slugified = vendorName
+                              .toLowerCase()
+                              .trim()
+                              .replace(/[^\w\s-]/g, '')
+                              .replace(/[\s_-]+/g, '-')
+                              .replace(/^-+|-+$/g, '');
+                            return (
+                              <p className="text-sm font-mono text-slate-900">
+                                https://usehyro.com/{slugified}
+                              </p>
+                            );
+                          }
+                          return (
+                            <p className="text-sm text-slate-500 italic">
+                              Enter your business name above to see your profile URL
+                            </p>
+                          );
+                        })()}
                       </div>
 
                       {/* Subdomain - Only for pro accounts */}
