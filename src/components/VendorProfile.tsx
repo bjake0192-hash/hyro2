@@ -198,6 +198,9 @@ export default function VendorProfile() {
       
       setVendor(profileData);
 
+      // Use the actual vendor ID (UUID) for fetching related data
+      const actualVendorId = profileData.id;
+
       // Fetch listings (don't fail if this errors)
       try {
         const { data: listingsData, error: listingsError } = await supabase
@@ -210,7 +213,7 @@ export default function VendorProfile() {
               is_corporate_account
             )
           `)
-          .eq('owner_id', vendorId)
+          .eq('owner_id', actualVendorId)
           .eq('status', 'active')
           .order('created_at', { ascending: false })
           .limit(20);
@@ -219,6 +222,7 @@ export default function VendorProfile() {
           console.error('Error fetching listings:', listingsError);
         } else {
           const listingsDataArray = listingsData || [];
+          console.log('Fetched listings:', listingsDataArray.length);
           setListings(listingsDataArray);
           setFilteredListings(listingsDataArray);
         }
@@ -238,7 +242,7 @@ export default function VendorProfile() {
             created_at,
             renter:profiles!bookings_renter_id_fkey(full_name)
           `)
-          .eq('owner_id', vendorId)
+          .eq('owner_id', actualVendorId)
           .not('vendor_rating', 'is', null)
           .order('created_at', { ascending: false })
           .limit(20);
@@ -268,7 +272,7 @@ export default function VendorProfile() {
               icon_name
             )
           `)
-          .eq('vendor_id', vendorId)
+          .eq('vendor_id', actualVendorId)
           .eq('status', 'approved');
 
         if (accreditationsError) {
