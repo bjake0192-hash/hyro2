@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { TrendingUp, Users, Globe, Award, Calendar, ArrowRight, Building2, BarChart3, Target, Mail } from 'lucide-react';
+import { TrendingUp, Users, Globe, Award, Calendar, ArrowRight, Building2, BarChart3, Target, Mail, X } from 'lucide-react';
 
 interface InvestorNews {
   id: string;
@@ -14,6 +14,7 @@ interface InvestorNews {
 export default function InvestorsPage() {
   const [news, setNews] = useState<InvestorNews[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedArticle, setSelectedArticle] = useState<InvestorNews | null>(null);
 
   useEffect(() => {
     fetchNews();
@@ -195,7 +196,8 @@ export default function InvestorsPage() {
               {news.map((item) => (
                 <article
                   key={item.id}
-                  className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow border border-slate-200"
+                  onClick={() => setSelectedArticle(item)}
+                  className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow border border-slate-200 cursor-pointer"
                 >
                   {item.image_url && (
                     <div className="h-40 sm:h-48 overflow-hidden">
@@ -226,6 +228,55 @@ export default function InvestorsPage() {
           )}
         </div>
       </section>
+
+      {/* Article Modal */}
+      {selectedArticle && (
+        <div
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 sm:p-6 md:p-8"
+          onClick={() => setSelectedArticle(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="sticky top-0 bg-white border-b border-slate-200 px-4 sm:px-6 py-4 flex items-start justify-between z-10">
+              <div className="flex-1 pr-4">
+                <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-500 mb-2">
+                  <Calendar className="w-3 h-3 sm:w-4 sm:h-4" />
+                  <span>{formatDate(selectedArticle.published_at || selectedArticle.created_at)}</span>
+                </div>
+                <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900">{selectedArticle.title}</h2>
+              </div>
+              <button
+                onClick={() => setSelectedArticle(null)}
+                className="flex-shrink-0 p-2 hover:bg-slate-100 rounded-lg transition-colors"
+                aria-label="Close article"
+              >
+                <X className="w-5 h-5 sm:w-6 sm:h-6 text-slate-600" />
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="p-4 sm:p-6 md:p-8">
+              {selectedArticle.image_url && (
+                <div className="mb-6 rounded-xl overflow-hidden">
+                  <img
+                    src={selectedArticle.image_url}
+                    alt={selectedArticle.title}
+                    className="w-full h-auto max-h-96 object-cover"
+                  />
+                </div>
+              )}
+              <div className="prose prose-slate max-w-none">
+                <p className="text-sm sm:text-base md:text-lg text-slate-700 whitespace-pre-wrap leading-relaxed">
+                  {selectedArticle.content}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Contact Section */}
       <section id="contact" className="py-12 sm:py-16 md:py-20 bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900 text-white">
