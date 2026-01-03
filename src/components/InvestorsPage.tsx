@@ -87,28 +87,28 @@ export default function InvestorsPage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900 text-white py-12 sm:py-16 md:py-20 lg:py-32 overflow-hidden">
+      <section className="relative bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900 text-white py-8 sm:py-10 md:py-12 overflow-hidden">
         <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1920&h=1080&fit=crop')] opacity-20 bg-cover bg-center"></div>
         <div className="absolute inset-0 bg-gradient-to-br from-blue-900/90 via-indigo-900/90 to-purple-900/90"></div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl">
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 sm:mb-6 leading-tight px-2">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-3 sm:mb-4 leading-tight px-2">
               Invest in the Future of Equipment Sharing
             </h1>
-            <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-blue-100 mb-6 sm:mb-8 px-2">
+            <p className="text-sm sm:text-base md:text-lg text-blue-100 mb-4 sm:mb-6 px-2">
               Join us in revolutionizing how businesses access and share equipment across industries
             </p>
             <div className="flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-4 px-2">
               <a
                 href="#contact"
-                className="px-6 sm:px-8 py-3 sm:py-4 bg-white text-blue-900 rounded-lg font-semibold hover:bg-blue-50 transition-colors flex items-center justify-center gap-2 text-sm sm:text-base"
+                className="px-5 sm:px-6 py-2 sm:py-3 bg-white text-blue-900 rounded-lg font-semibold hover:bg-blue-50 transition-colors flex items-center justify-center gap-2 text-sm"
               >
                 Get in Touch
-                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                <ArrowRight className="w-4 h-4" />
               </a>
               <a
                 href="#overview"
-                className="px-6 sm:px-8 py-3 sm:py-4 border-2 border-white text-white rounded-lg font-semibold hover:bg-white/10 transition-colors text-sm sm:text-base text-center"
+                className="px-5 sm:px-6 py-2 sm:py-3 border-2 border-white text-white rounded-lg font-semibold hover:bg-white/10 transition-colors text-sm text-center"
               >
                 Learn More
               </a>
