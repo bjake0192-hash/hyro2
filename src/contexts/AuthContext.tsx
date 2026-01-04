@@ -10,6 +10,8 @@ type Profile = {
   business_name?: string;
   account_type: "client" | "vendor" | "corporate" | "child" | "master" | "admin";
   is_master_admin: boolean;
+  is_admin?: boolean;
+  admin_tab_permissions?: string[] | null;
   parent_account_id: string | null;
   country_code: string | null;
   is_vat_registered?: boolean;
