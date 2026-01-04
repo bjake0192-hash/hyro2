@@ -99,8 +99,17 @@ type Vacancy = {
 
 export default function AdminCRM({ onNavigate }: AdminCRMProps) {
   const { user, profile } = useAuth();
-  const [activeTab, setActiveTab] = useState<'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings' | 'social-media' | 'investor-news' | 'testimonials' | 'faqs' | 'email-broadcast' | 'test-accounts' | 'additional-services' | 'admin-users' | 'onboarding' | 'list'>(
-    typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'monitoring'
+  // Determine default tab based on user type
+  const getDefaultTab = () => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) return 'list';
+    // Master admin sees monitoring, regular admin sees welcome
+    if (profile?.is_master_admin) return 'monitoring';
+    if (profile?.account_type === 'admin' || profile?.is_admin) return 'welcome';
+    return 'monitoring';
+  };
+
+  const [activeTab, setActiveTab] = useState<'welcome' | 'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings' | 'social-media' | 'investor-news' | 'testimonials' | 'faqs' | 'email-broadcast' | 'test-accounts' | 'additional-services' | 'admin-users' | 'onboarding' | 'list'>(
+    getDefaultTab()
   );
 
   // Get allowed tabs based on user permissions
@@ -133,6 +142,38 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
   const canAccessTab = (tabId: string): boolean => {
     return isMasterAdmin || allowedTabs.includes(tabId);
   };
+
+  // Define all available tabs for the welcome page
+  const allTabs = [
+    { id: 'monitoring', label: 'Monitoring' },
+    { id: 'users', label: 'Users' },
+    { id: 'bookings', label: 'Bookings' },
+    { id: 'finances', label: 'Finances' },
+    { id: 'activity', label: 'Activity' },
+    { id: 'moderation', label: 'Moderation' },
+    { id: 'security', label: 'Security' },
+    { id: 'communication', label: 'Communication' },
+    { id: 'analytics', label: 'Analytics' },
+    { id: 'configuration', label: 'Config' },
+    { id: 'corporate', label: 'Corporate' },
+    { id: 'discounts', label: 'Discounts' },
+    { id: 'maintenance', label: 'Maintenance' },
+    { id: 'vacancies', label: 'Vacancies' },
+    { id: 'accreditations', label: 'Accreditations' },
+    { id: 'pending-approvals', label: 'Pending Approvals' },
+    { id: 'commission', label: 'Commission' },
+    { id: 'certifications', label: 'Certifications' },
+    { id: 'listings', label: 'Listings' },
+    { id: 'social-media', label: 'Social Media' },
+    { id: 'investor-news', label: 'Investor News' },
+    { id: 'testimonials', label: 'Testimonials' },
+    { id: 'faqs', label: 'FAQs' },
+    { id: 'email-broadcast', label: 'Email Broadcast' },
+    { id: 'test-accounts', label: 'Test Accounts' },
+    { id: 'additional-services', label: 'Additional Services' },
+    { id: 'admin-users', label: 'Admin Users' },
+    { id: 'onboarding', label: 'Onboarding' },
+  ];
   const [users, setUsers] = useState<User[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [financialStats, setFinancialStats] = useState<FinancialStats | null>(null);
@@ -282,6 +323,11 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
       alert('Access denied: Admin privileges required');
       onNavigate('home');
       return;
+    }
+
+    // Redirect admin users away from monitoring tab (only master admin can access it)
+    if (hasAdminAccess && !isMasterAdmin && activeTab === 'monitoring') {
+      setActiveTab('welcome');
     }
 
     if (hasAdminAccess) {
@@ -1931,7 +1977,80 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {/* Content Area - Hide when showing list on mobile */}
         <div className={activeTab === 'list' ? 'md:block hidden' : ''}>
-        {activeTab === 'monitoring' && (
+        {activeTab === 'welcome' && !isMasterAdmin && (
+          <div className="bg-white rounded-xl shadow-sm p-6 sm:p-8 md:p-12">
+            <div className="max-w-4xl mx-auto">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 mb-4">
+                Welcome {profile?.full_name || profile?.business_name || 'Admin'}, Let's get started.
+              </h1>
+              <p className="text-slate-600 mb-8 text-base sm:text-lg">
+                Select a tab below to access the features available to you.
+              </p>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                {allowedTabs.map(tabId => {
+                  const tab = allTabs.find(t => t.id === tabId);
+                  if (!tab) return null;
+                  
+                  // Get icon for each tab
+                  const getTabIcon = (id: string) => {
+                    const iconMap: Record<string, React.ReactNode> = {
+                      'users': <Users className="w-5 h-5" />,
+                      'bookings': <ShoppingCart className="w-5 h-5" />,
+                      'finances': <DollarSign className="w-5 h-5" />,
+                      'activity': <Activity className="w-5 h-5" />,
+                      'moderation': <Flag className="w-5 h-5" />,
+                      'security': <Shield className="w-5 h-5" />,
+                      'communication': <MessageSquare className="w-5 h-5" />,
+                      'analytics': <BarChart3 className="w-5 h-5" />,
+                      'configuration': <Settings className="w-5 h-5" />,
+                      'corporate': <Building2 className="w-5 h-5" />,
+                      'discounts': <Tag className="w-5 h-5" />,
+                      'maintenance': <Wrench className="w-5 h-5" />,
+                      'vacancies': <Briefcase className="w-5 h-5" />,
+                      'accreditations': <Award className="w-5 h-5" />,
+                      'pending-approvals': <FileText className="w-5 h-5" />,
+                      'commission': <DollarSign className="w-5 h-5" />,
+                      'certifications': <FileText className="w-5 h-5" />,
+                      'listings': <Package className="w-5 h-5" />,
+                      'social-media': <Share2 className="w-5 h-5" />,
+                      'investor-news': <TrendingUp className="w-5 h-5" />,
+                      'testimonials': <Star className="w-5 h-5" />,
+                      'faqs': <HelpCircle className="w-5 h-5" />,
+                      'email-broadcast': <Mail className="w-5 h-5" />,
+                      'test-accounts': <CheckCircle className="w-5 h-5" />,
+                      'additional-services': <Sparkles className="w-5 h-5" />,
+                    };
+                    return iconMap[id] || <Activity className="w-5 h-5" />;
+                  };
+                  
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id as any)}
+                      className="flex flex-col items-center gap-3 p-4 sm:p-6 bg-slate-50 hover:bg-blue-50 border-2 border-transparent hover:border-blue-300 rounded-xl transition-all text-left group"
+                    >
+                      <div className="text-blue-600 group-hover:text-blue-700">
+                        {getTabIcon(tab.id)}
+                      </div>
+                      <span className="text-sm sm:text-base font-semibold text-slate-900 text-center">
+                        {tab.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              
+              {allowedTabs.length === 0 && (
+                <div className="text-center py-12">
+                  <p className="text-slate-600">No tabs available. Please contact your administrator to assign permissions.</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'monitoring' && isMasterAdmin && (
           <SystemMonitoring />
         )}
 
@@ -4567,6 +4686,16 @@ function AdminUsersManagementComponent() {
   const [tabSearchQuery, setTabSearchQuery] = useState('');
   const [editingUser, setEditingUser] = useState<any>(null);
   const [saving, setSaving] = useState(false);
+  const [showCreateUser, setShowCreateUser] = useState(false);
+  const [creatingUser, setCreatingUser] = useState(false);
+  const [newUser, setNewUser] = useState({
+    firstName: '',
+    lastName: '',
+    jobTitle: '',
+    contactNumber: '',
+    email: '',
+    password: '',
+  });
 
   const allTabs = [
     { id: 'monitoring', label: 'Monitoring' },
@@ -4662,15 +4791,24 @@ function AdminUsersManagementComponent() {
       <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 mb-4">
           <h2 className="text-lg sm:text-xl font-bold text-slate-900">Admin Users Management</h2>
-          <div className="relative flex-1 w-full sm:max-w-xs">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search admin users..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 sm:pl-10 pr-4 py-2 text-sm sm:text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            />
+          <div className="flex flex-col sm:flex-row gap-3 flex-1 sm:flex-initial">
+            <div className="relative flex-1 w-full sm:max-w-xs">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search admin users..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 sm:pl-10 pr-4 py-2 text-sm sm:text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+            <button
+              onClick={() => setShowCreateUser(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm sm:text-base font-medium whitespace-nowrap"
+            >
+              <UserPlus className="w-4 h-4" />
+              Create New User
+            </button>
           </div>
         </div>
         <p className="text-xs sm:text-sm text-slate-600">
@@ -4811,6 +4949,244 @@ function AdminUsersManagementComponent() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Create New User Modal */}
+      {showCreateUser && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+              <h3 className="text-xl font-bold text-slate-900">Create New Admin User</h3>
+              <button
+                onClick={() => {
+                  setShowCreateUser(false);
+                  setNewUser({
+                    firstName: '',
+                    lastName: '',
+                    jobTitle: '',
+                    contactNumber: '',
+                    email: '',
+                    password: '',
+                  });
+                }}
+                className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5 text-slate-600" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (creatingUser) return;
+
+                // Validate form
+                if (!newUser.firstName || !newUser.lastName || !newUser.email || !newUser.password) {
+                  alert('Please fill in all required fields');
+                  return;
+                }
+
+                if (newUser.password.length < 6) {
+                  alert('Password must be at least 6 characters long');
+                  return;
+                }
+
+                try {
+                  setCreatingUser(true);
+
+                  // Call edge function to create admin user
+                  const { data: sessionData } = await supabase.auth.getSession();
+                  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://vcxcrconlsrlfmwhrrqf.supabase.co';
+                  
+                  const createResponse = await fetch(`${supabaseUrl}/functions/v1/create-admin-user`, {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'Authorization': `Bearer ${sessionData.session?.access_token || ''}`,
+                    },
+                    body: JSON.stringify({
+                      email: newUser.email,
+                      password: newUser.password,
+                      firstName: newUser.firstName,
+                      lastName: newUser.lastName,
+                      contactNumber: newUser.contactNumber,
+                      jobTitle: newUser.jobTitle,
+                    }),
+                  });
+
+                  if (!createResponse.ok) {
+                    const errorData = await createResponse.json().catch(() => ({ error: 'Unknown error' }));
+                    throw new Error(errorData.error || 'Failed to create admin user');
+                  }
+
+                  const createData = await createResponse.json();
+                  const userId = createData.userId;
+
+                  // Send new hire email
+                  try {
+                    const emailResponse = await fetch(`${supabaseUrl}/functions/v1/send-new-hire-email`, {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${sessionData.session?.access_token || ''}`,
+                      },
+                      body: JSON.stringify({
+                        userId: userId,
+                        email: newUser.email,
+                        firstName: newUser.firstName,
+                      }),
+                    });
+
+                    if (!emailResponse.ok) {
+                      const errorText = await emailResponse.text();
+                      console.error('Failed to send new hire email:', errorText);
+                      // Don't fail the whole operation if email fails
+                    }
+                  } catch (emailError) {
+                    console.error('Error sending new hire email:', emailError);
+                    // Don't fail the whole operation if email fails
+                  }
+
+                  alert('Admin user created successfully!');
+                  setShowCreateUser(false);
+                  setNewUser({
+                    firstName: '',
+                    lastName: '',
+                    jobTitle: '',
+                    contactNumber: '',
+                    email: '',
+                    password: '',
+                  });
+                  await fetchAdminUsers();
+                } catch (error: any) {
+                  console.error('Error creating admin user:', error);
+                  alert(`Failed to create admin user: ${error.message || 'Unknown error'}`);
+                } finally {
+                  setCreatingUser(false);
+                }
+              }}
+              className="p-6 space-y-4"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    First Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={newUser.firstName}
+                    onChange={(e) => setNewUser({ ...newUser, firstName: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    Last Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={newUser.lastName}
+                    onChange={(e) => setNewUser({ ...newUser, lastName: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    Job Title
+                  </label>
+                  <input
+                    type="text"
+                    value={newUser.jobTitle}
+                    onChange={(e) => setNewUser({ ...newUser, jobTitle: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    Contact Number
+                  </label>
+                  <input
+                    type="tel"
+                    value={newUser.contactNumber}
+                    onChange={(e) => setNewUser({ ...newUser, contactNumber: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    Email <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    value={newUser.email}
+                    onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    required
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    Password <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="password"
+                    value={newUser.password}
+                    onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    required
+                    minLength={6}
+                  />
+                  <p className="text-xs text-slate-500 mt-1">Must be at least 6 characters</p>
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-4 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCreateUser(false);
+                    setNewUser({
+                      firstName: '',
+                      lastName: '',
+                      jobTitle: '',
+                      contactNumber: '',
+                      email: '',
+                      password: '',
+                    });
+                  }}
+                  className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors"
+                  disabled={creatingUser}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  disabled={creatingUser}
+                >
+                  {creatingUser ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      <UserPlus className="w-4 h-4" />
+                      Create User
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>
