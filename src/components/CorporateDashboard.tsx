@@ -30,6 +30,7 @@ import MonthlyBookings from "./lightboxes/MonthlyBookings";
 import MaintenanceRequests from "./lightboxes/MaintenanceRequests";
 import UpgradeFeatures from "./lightboxes/UpgradeFeatures";
 import MyFiles from "./MyFiles";
+import AdditionalServicesModal from "./AdditionalServicesModal";
 
 import { supabase } from "../lib/supabase";
 
@@ -45,6 +46,7 @@ export default function CorporateDashboard(): JSX.Element {
   const [bookings, setBookings] = useState<any[]>([]);
   const [team, setTeam] = useState<any[]>([]);
   const [manualBookingOpen, setManualBookingOpen] = useState(false);
+  const [additionalServicesOpen, setAdditionalServicesOpen] = useState(false);
   const [lightbox, setLightbox] = useState<null | "financial" | "monthly" | "files" | "incomplete" | "maintenance" | "upgrade">(null);
   const [teamLightboxOpen, setTeamLightboxOpen] = useState(false);
   const [showBookingDetails, setShowBookingDetails] = useState(false);
@@ -473,29 +475,33 @@ export default function CorporateDashboard(): JSX.Element {
           </p>
         </div>
 
-        {/* UPGRADE BOX - RIGHT */}
+        {/* ADDITIONAL SERVICES BOX - RIGHT */}
         <div className="flex-shrink-0 w-full md:w-[360px]">
           <div
             className="relative rounded-2xl p-4 w-full h-[120px]
-              bg-gradient-to-br from-indigo-600 to-sky-600 text-white shadow-xl 
-              overflow-hidden animate-[pulseBorder_3s_ease-in-out_infinite]"
+              bg-gradient-to-br from-purple-600 via-pink-600 to-rose-600 text-white shadow-xl 
+              overflow-hidden cursor-pointer hover:shadow-2xl transition-shadow"
+            onClick={() => setAdditionalServicesOpen(true)}
           >
             <div className="absolute top-2 right-2 bg-white/20 backdrop-blur-sm text-[10px] px-2 py-0.5 rounded-full font-semibold tracking-wide">
-              PRO
+              SERVICES
             </div>
             <div className="relative z-10">
-              <div className="text-[10px] uppercase tracking-wide text-sky-200">Upgrade</div>
-              <h3 className="text-base font-bold mt-0.5">Hyro Pro</h3>
-              <p className="mt-0.5 text-[10px] text-sky-100 max-w-[260px] leading-tight">
-                More listings, priority support & advanced analytics.
+              <div className="text-[10px] uppercase tracking-wide text-purple-200">Additional</div>
+              <h3 className="text-base font-bold mt-0.5">Services</h3>
+              <p className="mt-0.5 text-[10px] text-purple-100 max-w-[260px] leading-tight">
+                Get expert support and strategy sessions.
               </p>
             </div>
             <div className="relative z-10 flex justify-end mt-2">
               <Button
-                onClick={handleUpgradeClick}
-                className="bg-white text-indigo-700 text-xs px-3 py-1 h-auto hover:bg-sky-50"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setAdditionalServicesOpen(true);
+                }}
+                className="bg-white text-purple-700 text-xs px-3 py-1 h-auto hover:bg-purple-50"
               >
-                Learn More
+                View Services
               </Button>
             </div>
           </div>
@@ -691,9 +697,10 @@ export default function CorporateDashboard(): JSX.Element {
         />
       </Lightbox>
 
-      <Lightbox open={lightbox === "upgrade"} onClose={closeLightbox} title="Hyro Pro Features">
+      {/* Upgrade lightbox hidden - pro account not ready */}
+      {/* <Lightbox open={lightbox === "upgrade"} onClose={closeLightbox} title="Hyro Pro Features">
         <UpgradeFeatures onClose={closeLightbox} />
-      </Lightbox>
+      </Lightbox> */}
 
       <Lightbox 
         open={lightbox === "incomplete"} 
@@ -996,6 +1003,12 @@ export default function CorporateDashboard(): JSX.Element {
             window.location.reload();
           }}
           onClose={() => setManualBookingOpen(false)}
+        />
+      )}
+
+      {additionalServicesOpen && (
+        <AdditionalServicesModal
+          onClose={() => setAdditionalServicesOpen(false)}
         />
       )}
     </div>
