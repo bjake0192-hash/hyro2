@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Users, DollarSign, ShoppingCart, UserPlus, Search, Edit, Trash2, Save, X, TrendingUp, Calendar, Tag, Activity, Shield, Flag, MessageSquare, BarChart3, Settings, Building2, Wrench, Briefcase, FileText, Mail, Phone, Award, CheckCircle, XCircle, Eye, Package, Share2, LayoutTemplate, Star, HelpCircle, ChevronRight, Sparkles } from 'lucide-react';
+import { Users, DollarSign, ShoppingCart, UserPlus, Search, Edit, Trash2, Save, X, TrendingUp, Calendar, Tag, Activity, Shield, Flag, MessageSquare, BarChart3, Settings, Building2, Wrench, Briefcase, FileText, Mail, Phone, Award, CheckCircle, XCircle, Eye, Package, Share2, LayoutTemplate, Star, HelpCircle, ChevronRight, Sparkles, UserCog, Upload } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import DiscountCodeManager from './DiscountCodeManager';
@@ -99,9 +99,40 @@ type Vacancy = {
 
 export default function AdminCRM({ onNavigate }: AdminCRMProps) {
   const { user, profile } = useAuth();
-  const [activeTab, setActiveTab] = useState<'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings' | 'social-media' | 'investor-news' | 'testimonials' | 'faqs' | 'email-broadcast' | 'test-accounts' | 'additional-services' | 'list'>(
+  const [activeTab, setActiveTab] = useState<'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings' | 'social-media' | 'investor-news' | 'testimonials' | 'faqs' | 'email-broadcast' | 'test-accounts' | 'additional-services' | 'admin-users' | 'onboarding' | 'list'>(
     typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'monitoring'
   );
+
+  // Get allowed tabs based on user permissions
+  const getAllowedTabs = (): string[] => {
+    if (!profile) return [];
+    
+    // Master admin sees all tabs
+    if (profile.is_master_admin) {
+      return [
+        'monitoring', 'users', 'bookings', 'finances', 'discounts', 'activity', 
+        'moderation', 'security', 'communication', 'analytics', 'configuration', 
+        'corporate', 'maintenance', 'vacancies', 'accreditations', 'pending-approvals', 
+        'commission', 'certifications', 'listings', 'social-media', 'investor-news', 
+        'testimonials', 'faqs', 'email-broadcast', 'test-accounts', 'additional-services',
+        'admin-users', 'onboarding'
+      ];
+    }
+    
+    // Regular admin sees only their allowed tabs
+    if (profile.is_admin && (profile as any).admin_tab_permissions) {
+      const permissions = (profile as any).admin_tab_permissions as string[];
+      return Array.isArray(permissions) ? permissions : [];
+    }
+    
+    return [];
+  };
+
+  const allowedTabs = getAllowedTabs();
+  const isMasterAdmin = profile?.is_master_admin;
+  const canAccessTab = (tabId: string): boolean => {
+    return isMasterAdmin || allowedTabs.includes(tabId);
+  };
   const [users, setUsers] = useState<User[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [financialStats, setFinancialStats] = useState<FinancialStats | null>(null);
@@ -241,13 +272,18 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
       return;
     }
 
-    if (profile && !profile.is_master_admin) {
-      alert('Access denied: Master admin privileges required');
+    // Check admin access
+    const isMasterAdmin = profile?.is_master_admin;
+    const isAdmin = profile?.is_admin && !isMasterAdmin;
+    const hasAdminAccess = isMasterAdmin || isAdmin;
+
+    if (profile && !hasAdminAccess) {
+      alert('Access denied: Admin privileges required');
       onNavigate('home');
       return;
     }
 
-      if (profile?.is_master_admin) {
+    if (hasAdminAccess) {
       // Always fetch outstanding tasks
       fetchOutstandingTasks();
       
@@ -263,8 +299,6 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           fetchCertifications();
         } else if (activeTab === 'listings') {
           fetchListings();
-        } else if (activeTab === 'social-media') {
-          fetchSocialMediaPosts();
         } else if (activeTab === 'investor-news') {
           fetchInvestorNews();
         } else if (activeTab === 'test-accounts') {
@@ -1658,7 +1692,10 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
     );
   };
 
-  if (!user || !profile || !profile.is_master_admin) {
+  // Check if user has admin access (master admin or regular admin)
+  const hasAdminAccess = isMasterAdmin || (profile?.is_admin && !isMasterAdmin);
+
+  if (!user || !profile || !hasAdminAccess) {
     return null;
   }
 
@@ -1785,7 +1822,11 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                   { id: 'email-broadcast', label: 'Email Broadcast', icon: Mail },
                   { id: 'test-accounts', label: 'Test Accounts', icon: CheckCircle },
                   { id: 'additional-services', label: 'Additional Services', icon: Sparkles },
-                ].map((tab) => {
+                  ...(isMasterAdmin ? [
+                    { id: 'admin-users', label: 'Admin Users', icon: UserCog },
+                    { id: 'onboarding', label: 'Onboarding', icon: Upload },
+                  ] : []),
+                ].filter(tab => canAccessTab(tab.id)).map((tab) => {
                   const Icon = tab.icon;
                   return (
                     <button
@@ -1838,6 +1879,10 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                     { id: 'faqs', label: 'FAQs' },
                     { id: 'email-broadcast', label: 'Email Broadcast' },
                     { id: 'additional-services', label: 'Additional Services' },
+                    ...(isMasterAdmin ? [
+                      { id: 'admin-users', label: 'Admin Users' },
+                      { id: 'onboarding', label: 'Onboarding' },
+                    ] : []),
                   ].find(t => t.id === activeTab)?.label || 'Admin Settings'}
                 </h2>
               </div>
@@ -1848,32 +1893,38 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
         {/* Desktop: Tab Navigation - Scrollable on mobile */}
         <div className="hidden md:block mb-4 sm:mb-6 overflow-x-auto scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
           <div className="flex gap-2 pb-2 min-w-max sm:flex-wrap sm:min-w-0">
-            <TabButton icon={<Activity className="w-4 h-4" />} label="Monitoring" tab="monitoring" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<Users className="w-4 h-4" />} label="Users" tab="users" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<ShoppingCart className="w-4 h-4" />} label="Bookings" tab="bookings" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<DollarSign className="w-4 h-4" />} label="Finances" tab="finances" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<Activity className="w-4 h-4" />} label="Activity" tab="activity" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<Flag className="w-4 h-4" />} label="Moderation" tab="moderation" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<Shield className="w-4 h-4" />} label="Security" tab="security" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<MessageSquare className="w-4 h-4" />} label="Communication" tab="communication" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<BarChart3 className="w-4 h-4" />} label="Analytics" tab="analytics" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<Settings className="w-4 h-4" />} label="Config" tab="configuration" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<Building2 className="w-4 h-4" />} label="Corporate" tab="corporate" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<Tag className="w-4 h-4" />} label="Discounts" tab="discounts" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<Wrench className="w-4 h-4" />} label="Maintenance" tab="maintenance" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<Briefcase className="w-4 h-4" />} label="Vacancies" tab="vacancies" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<Award className="w-4 h-4" />} label="Accreditations" tab="accreditations" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<FileText className="w-4 h-4" />} label="Pending Approvals" tab="pending-approvals" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<DollarSign className="w-4 h-4" />} label="Commission" tab="commission" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<FileText className="w-4 h-4" />} label="Certifications" tab="certifications" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<Package className="w-4 h-4" />} label="Listings" tab="listings" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<Share2 className="w-4 h-4" />} label="Social Media" tab="social-media" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<TrendingUp className="w-4 h-4" />} label="Investor News" tab="investor-news" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<Star className="w-4 h-4" />} label="Testimonials" tab="testimonials" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<HelpCircle className="w-4 h-4" />} label="FAQs" tab="faqs" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<Mail className="w-4 h-4" />} label="Email Broadcast" tab="email-broadcast" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<CheckCircle className="w-4 h-4" />} label="Test Accounts" tab="test-accounts" activeTab={activeTab} onClick={setActiveTab} />
-            <TabButton icon={<Sparkles className="w-4 h-4" />} label="Additional Services" tab="additional-services" activeTab={activeTab} onClick={setActiveTab} />
+            {canAccessTab('monitoring') && <TabButton icon={<Activity className="w-4 h-4" />} label="Monitoring" tab="monitoring" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('users') && <TabButton icon={<Users className="w-4 h-4" />} label="Users" tab="users" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('bookings') && <TabButton icon={<ShoppingCart className="w-4 h-4" />} label="Bookings" tab="bookings" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('finances') && <TabButton icon={<DollarSign className="w-4 h-4" />} label="Finances" tab="finances" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('activity') && <TabButton icon={<Activity className="w-4 h-4" />} label="Activity" tab="activity" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('moderation') && <TabButton icon={<Flag className="w-4 h-4" />} label="Moderation" tab="moderation" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('security') && <TabButton icon={<Shield className="w-4 h-4" />} label="Security" tab="security" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('communication') && <TabButton icon={<MessageSquare className="w-4 h-4" />} label="Communication" tab="communication" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('analytics') && <TabButton icon={<BarChart3 className="w-4 h-4" />} label="Analytics" tab="analytics" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('configuration') && <TabButton icon={<Settings className="w-4 h-4" />} label="Config" tab="configuration" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('corporate') && <TabButton icon={<Building2 className="w-4 h-4" />} label="Corporate" tab="corporate" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('discounts') && <TabButton icon={<Tag className="w-4 h-4" />} label="Discounts" tab="discounts" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('maintenance') && <TabButton icon={<Wrench className="w-4 h-4" />} label="Maintenance" tab="maintenance" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('vacancies') && <TabButton icon={<Briefcase className="w-4 h-4" />} label="Vacancies" tab="vacancies" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('accreditations') && <TabButton icon={<Award className="w-4 h-4" />} label="Accreditations" tab="accreditations" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('pending-approvals') && <TabButton icon={<FileText className="w-4 h-4" />} label="Pending Approvals" tab="pending-approvals" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('commission') && <TabButton icon={<DollarSign className="w-4 h-4" />} label="Commission" tab="commission" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('certifications') && <TabButton icon={<FileText className="w-4 h-4" />} label="Certifications" tab="certifications" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('listings') && <TabButton icon={<Package className="w-4 h-4" />} label="Listings" tab="listings" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('social-media') && <TabButton icon={<Share2 className="w-4 h-4" />} label="Social Media" tab="social-media" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('investor-news') && <TabButton icon={<TrendingUp className="w-4 h-4" />} label="Investor News" tab="investor-news" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('testimonials') && <TabButton icon={<Star className="w-4 h-4" />} label="Testimonials" tab="testimonials" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('faqs') && <TabButton icon={<HelpCircle className="w-4 h-4" />} label="FAQs" tab="faqs" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('email-broadcast') && <TabButton icon={<Mail className="w-4 h-4" />} label="Email Broadcast" tab="email-broadcast" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('test-accounts') && <TabButton icon={<CheckCircle className="w-4 h-4" />} label="Test Accounts" tab="test-accounts" activeTab={activeTab} onClick={setActiveTab} />}
+            {canAccessTab('additional-services') && <TabButton icon={<Sparkles className="w-4 h-4" />} label="Additional Services" tab="additional-services" activeTab={activeTab} onClick={setActiveTab} />}
+            {isMasterAdmin && (
+              <>
+                <TabButton icon={<UserCog className="w-4 h-4" />} label="Admin Users" tab="admin-users" activeTab={activeTab} onClick={setActiveTab} />
+                <TabButton icon={<Upload className="w-4 h-4" />} label="Onboarding" tab="onboarding" activeTab={activeTab} onClick={setActiveTab} />
+              </>
+            )}
           </div>
         </div>
 
@@ -2049,6 +2100,14 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {activeTab === 'additional-services' && (
           <AdditionalServicesSettingsComponent />
+        )}
+
+        {activeTab === 'admin-users' && isMasterAdmin && (
+          <AdminUsersManagementComponent />
+        )}
+
+        {activeTab === 'onboarding' && isMasterAdmin && (
+          <OnboardingComponent />
         )}
 
         {activeTab === 'test-accounts' && (
@@ -4495,6 +4554,516 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           />
         )}
       </div>
+    </div>
+  );
+}
+
+// Admin Users Management Component
+function AdminUsersManagementComponent() {
+  const [adminUsers, setAdminUsers] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [editingUser, setEditingUser] = useState<any>(null);
+  const [saving, setSaving] = useState(false);
+
+  const allTabs = [
+    { id: 'monitoring', label: 'Monitoring' },
+    { id: 'users', label: 'Users' },
+    { id: 'bookings', label: 'Bookings' },
+    { id: 'finances', label: 'Finances' },
+    { id: 'activity', label: 'Activity' },
+    { id: 'moderation', label: 'Moderation' },
+    { id: 'security', label: 'Security' },
+    { id: 'communication', label: 'Communication' },
+    { id: 'analytics', label: 'Analytics' },
+    { id: 'configuration', label: 'Config' },
+    { id: 'corporate', label: 'Corporate' },
+    { id: 'discounts', label: 'Discounts' },
+    { id: 'maintenance', label: 'Maintenance' },
+    { id: 'vacancies', label: 'Vacancies' },
+    { id: 'accreditations', label: 'Accreditations' },
+    { id: 'pending-approvals', label: 'Pending Approvals' },
+    { id: 'commission', label: 'Commission' },
+    { id: 'certifications', label: 'Certifications' },
+    { id: 'listings', label: 'Listings' },
+    { id: 'social-media', label: 'Social Media' },
+    { id: 'investor-news', label: 'Investor News' },
+    { id: 'testimonials', label: 'Testimonials' },
+    { id: 'faqs', label: 'FAQs' },
+    { id: 'email-broadcast', label: 'Email Broadcast' },
+    { id: 'test-accounts', label: 'Test Accounts' },
+    { id: 'additional-services', label: 'Additional Services' },
+  ];
+
+  useEffect(() => {
+    fetchAdminUsers();
+  }, []);
+
+  const fetchAdminUsers = async () => {
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .or('is_admin.eq.true,is_master_admin.eq.true')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setAdminUsers(data || []);
+    } catch (error: any) {
+      console.error('Error fetching admin users:', error);
+      alert('Failed to fetch admin users');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSavePermissions = async (userId: string, permissions: string[]) => {
+    try {
+      setSaving(true);
+      const { error } = await supabase
+        .from('profiles')
+        .update({ admin_tab_permissions: permissions })
+        .eq('id', userId);
+
+      if (error) throw error;
+      await fetchAdminUsers();
+      setEditingUser(null);
+      alert('Permissions updated successfully!');
+    } catch (error: any) {
+      console.error('Error saving permissions:', error);
+      alert('Failed to save permissions');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const filteredUsers = adminUsers.filter(user =>
+    user.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    user.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    user.business_name?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  return (
+    <div>
+      <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 mb-4">
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900">Admin Users Management</h2>
+          <div className="relative flex-1 w-full sm:max-w-xs">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search admin users..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 sm:pl-10 pr-4 py-2 text-sm sm:text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+        </div>
+        <p className="text-xs sm:text-sm text-slate-600">
+          Total Admin Users: {adminUsers.length} | Master Admins: {adminUsers.filter(u => u.is_master_admin).length} | Regular Admins: {adminUsers.filter(u => u.is_admin && !u.is_master_admin).length}
+        </p>
+      </div>
+
+      {loading ? (
+        <div className="text-center py-12">
+          <p className="text-slate-600">Loading admin users...</p>
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:gap-4">
+          {filteredUsers.map(user => {
+            const userPermissions = (user.admin_tab_permissions as string[]) || [];
+            const isEditing = editingUser?.id === user.id;
+
+            return (
+              <div key={user.id} className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
+                      <h3 className="text-base sm:text-lg font-semibold text-slate-900 truncate">
+                        {user.full_name || user.business_name || 'No Name'}
+                      </h3>
+                      {user.is_master_admin && (
+                        <span className="px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800 flex-shrink-0">
+                          Master Admin
+                        </span>
+                      )}
+                      {user.is_admin && !user.is_master_admin && (
+                        <span className="px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 flex-shrink-0">
+                          Admin
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-600 truncate">{user.email}</p>
+                    {user.business_name && (
+                      <p className="text-xs sm:text-sm text-slate-600 truncate">{user.business_name}</p>
+                    )}
+                    {!user.is_master_admin && (
+                      <p className="text-xs text-slate-500 mt-2">
+                        Accessible Tabs: {userPermissions.length > 0 ? userPermissions.join(', ') : 'None'}
+                      </p>
+                    )}
+                  </div>
+                  {!user.is_master_admin && (
+                    <div className="flex gap-2 flex-shrink-0">
+                      <button
+                        onClick={() => setEditingUser(isEditing ? null : user)}
+                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm sm:text-base"
+                      >
+                        {isEditing ? 'Cancel' : 'Edit Permissions'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {isEditing && !user.is_master_admin && (
+                  <div className="mt-4 pt-4 border-t border-slate-200">
+                    <h4 className="text-sm font-semibold text-slate-900 mb-3">Select Accessible Tabs:</h4>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-64 overflow-y-auto border border-slate-200 rounded-lg p-3">
+                      {allTabs.map(tab => {
+                        const isChecked = userPermissions.includes(tab.id);
+                        return (
+                          <label key={tab.id} className="flex items-center gap-2 p-2 hover:bg-slate-50 rounded cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={(e) => {
+                                const newPermissions = e.target.checked
+                                  ? [...userPermissions, tab.id]
+                                  : userPermissions.filter(p => p !== tab.id);
+                                setEditingUser({ ...editingUser, admin_tab_permissions: newPermissions });
+                              }}
+                              className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                            />
+                            <span className="text-sm text-slate-700">{tab.label}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <div className="flex gap-2 mt-4">
+                      <button
+                        onClick={() => handleSavePermissions(user.id, editingUser.admin_tab_permissions || [])}
+                        disabled={saving}
+                        className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
+                      >
+                        {saving ? 'Saving...' : 'Save Permissions'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Onboarding Component
+function OnboardingComponent() {
+  const [selectedAccount, setSelectedAccount] = useState<any>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [accounts, setAccounts] = useState<any[]>([]);
+  const [loadingAccounts, setLoadingAccounts] = useState(false);
+  const [listingRows, setListingRows] = useState([
+    { title: '', description: '', category: '', dailyRate: '', location: '', images: '' },
+    { title: '', description: '', category: '', dailyRate: '', location: '', images: '' },
+  ]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  useEffect(() => {
+    if (searchQuery.length > 2) {
+      searchAccounts();
+    } else {
+      setAccounts([]);
+    }
+  }, [searchQuery]);
+
+  const fetchCategories = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('categories')
+        .select('name')
+        .order('name');
+
+      if (error) throw error;
+      setCategories(data?.map(c => c.name) || []);
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+    }
+  };
+
+  const searchAccounts = async () => {
+    try {
+      setLoadingAccounts(true);
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, email, full_name, business_name, company_name')
+        .or(`email.ilike.%${searchQuery}%,full_name.ilike.%${searchQuery}%,business_name.ilike.%${searchQuery}%,company_name.ilike.%${searchQuery}%`)
+        .limit(10);
+
+      if (error) throw error;
+      setAccounts(data || []);
+    } catch (error) {
+      console.error('Error searching accounts:', error);
+    } finally {
+      setLoadingAccounts(false);
+    }
+  };
+
+  const handleAddRow = () => {
+    setListingRows([...listingRows, { title: '', description: '', category: '', dailyRate: '', location: '', images: '' }]);
+  };
+
+  const handleRemoveRow = (index: number) => {
+    if (listingRows.length > 1) {
+      setListingRows(listingRows.filter((_, i) => i !== index));
+    }
+  };
+
+  const handleRowChange = (index: number, field: string, value: string) => {
+    const newRows = [...listingRows];
+    newRows[index] = { ...newRows[index], [field]: value };
+    setListingRows(newRows);
+  };
+
+  const handleBulkUpload = async () => {
+    if (!selectedAccount) {
+      alert('Please select an account first');
+      return;
+    }
+
+    const validRows = listingRows.filter(row => row.title && row.category && row.dailyRate && row.location);
+    if (validRows.length === 0) {
+      alert('Please fill in at least one complete listing row (Title, Category, Daily Rate, Location)');
+      return;
+    }
+
+    try {
+      setUploading(true);
+      const listingsToInsert = validRows.map(row => ({
+        owner_id: selectedAccount.id,
+        title: row.title,
+        description: row.description || '',
+        category: row.category,
+        daily_rate: parseFloat(row.dailyRate) || 0,
+        location: row.location,
+        images: row.images ? row.images.split(',').map(url => url.trim()).filter(Boolean) : [],
+        status: 'active',
+        is_deleted: false,
+      }));
+
+      const { error } = await supabase
+        .from('listings')
+        .insert(listingsToInsert);
+
+      if (error) throw error;
+
+      alert(`Successfully uploaded ${listingsToInsert.length} listing(s) for ${selectedAccount.email || selectedAccount.full_name || selectedAccount.business_name}`);
+      setListingRows([
+        { title: '', description: '', category: '', dailyRate: '', location: '', images: '' },
+        { title: '', description: '', category: '', dailyRate: '', location: '', images: '' },
+      ]);
+      setSelectedAccount(null);
+      setSearchQuery('');
+    } catch (error: any) {
+      console.error('Error uploading listings:', error);
+      alert(`Failed to upload listings: ${error.message || 'Unknown error'}`);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div>
+      <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+        <h2 className="text-lg sm:text-xl font-bold text-slate-900 mb-4">Bulk Upload Listings</h2>
+        
+        {/* Account Search */}
+        <div className="mb-4">
+          <label className="block text-sm font-medium text-slate-700 mb-2">Search and Select Account</label>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search by email, name, or business name..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 sm:pl-10 pr-4 py-2 text-sm sm:text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+
+          {/* Account Results */}
+          {searchQuery.length > 2 && (
+            <div className="mt-2 border border-slate-200 rounded-lg bg-white shadow-lg max-h-60 overflow-y-auto">
+              {loadingAccounts ? (
+                <div className="p-4 text-center text-sm text-slate-600">Searching...</div>
+              ) : accounts.length === 0 ? (
+                <div className="p-4 text-center text-sm text-slate-600">No accounts found</div>
+              ) : (
+                accounts.map(account => (
+                  <button
+                    key={account.id}
+                    onClick={() => {
+                      setSelectedAccount(account);
+                      setSearchQuery(account.email || account.full_name || account.business_name || account.company_name || '');
+                    }}
+                    className={`w-full text-left p-3 hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-b-0 ${
+                      selectedAccount?.id === account.id ? 'bg-blue-50' : ''
+                    }`}
+                  >
+                    <div className="font-medium text-slate-900">{account.full_name || account.business_name || account.company_name || 'No Name'}</div>
+                    <div className="text-sm text-slate-600">{account.email}</div>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
+
+          {/* Selected Account Display */}
+          {selectedAccount && (
+            <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="font-medium text-slate-900">{selectedAccount.full_name || selectedAccount.business_name || selectedAccount.company_name || 'No Name'}</div>
+                  <div className="text-sm text-slate-600">{selectedAccount.email}</div>
+                </div>
+                <button
+                  onClick={() => {
+                    setSelectedAccount(null);
+                    setSearchQuery('');
+                  }}
+                  className="text-slate-400 hover:text-slate-600"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Listings Table */}
+      {selectedAccount && (
+        <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-bold text-slate-900">Listing Details</h3>
+            <button
+              onClick={handleAddRow}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm sm:text-base flex items-center gap-2"
+            >
+              <X className="w-4 h-4 rotate-45" />
+              Add Row
+            </button>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200">
+                  <th className="text-left p-2 text-xs sm:text-sm font-semibold text-slate-700">Title</th>
+                  <th className="text-left p-2 text-xs sm:text-sm font-semibold text-slate-700">Description</th>
+                  <th className="text-left p-2 text-xs sm:text-sm font-semibold text-slate-700">Category</th>
+                  <th className="text-left p-2 text-xs sm:text-sm font-semibold text-slate-700">Daily Rate</th>
+                  <th className="text-left p-2 text-xs sm:text-sm font-semibold text-slate-700">Location</th>
+                  <th className="text-left p-2 text-xs sm:text-sm font-semibold text-slate-700">Images (comma-separated URLs)</th>
+                  <th className="text-left p-2 text-xs sm:text-sm font-semibold text-slate-700">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {listingRows.map((row, index) => (
+                  <tr key={index} className="border-b border-slate-100">
+                    <td className="p-2">
+                      <input
+                        type="text"
+                        value={row.title}
+                        onChange={(e) => handleRowChange(index, 'title', e.target.value)}
+                        placeholder="Listing title"
+                        className="w-full px-2 py-1 text-xs sm:text-sm border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      />
+                    </td>
+                    <td className="p-2">
+                      <textarea
+                        value={row.description}
+                        onChange={(e) => handleRowChange(index, 'description', e.target.value)}
+                        placeholder="Description"
+                        rows={2}
+                        className="w-full px-2 py-1 text-xs sm:text-sm border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      />
+                    </td>
+                    <td className="p-2">
+                      <select
+                        value={row.category}
+                        onChange={(e) => handleRowChange(index, 'category', e.target.value)}
+                        className="w-full px-2 py-1 text-xs sm:text-sm border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      >
+                        <option value="">Select category</option>
+                        {categories.map(cat => (
+                          <option key={cat} value={cat}>{cat}</option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="p-2">
+                      <input
+                        type="number"
+                        value={row.dailyRate}
+                        onChange={(e) => handleRowChange(index, 'dailyRate', e.target.value)}
+                        placeholder="0.00"
+                        step="0.01"
+                        className="w-full px-2 py-1 text-xs sm:text-sm border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      />
+                    </td>
+                    <td className="p-2">
+                      <input
+                        type="text"
+                        value={row.location}
+                        onChange={(e) => handleRowChange(index, 'location', e.target.value)}
+                        placeholder="Location"
+                        className="w-full px-2 py-1 text-xs sm:text-sm border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      />
+                    </td>
+                    <td className="p-2">
+                      <input
+                        type="text"
+                        value={row.images}
+                        onChange={(e) => handleRowChange(index, 'images', e.target.value)}
+                        placeholder="URL1, URL2, URL3"
+                        className="w-full px-2 py-1 text-xs sm:text-sm border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      />
+                    </td>
+                    <td className="p-2">
+                      {listingRows.length > 1 && (
+                        <button
+                          onClick={() => handleRemoveRow(index)}
+                          className="p-1 text-red-600 hover:text-red-700"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-6 flex justify-end">
+            <button
+              onClick={handleBulkUpload}
+              disabled={uploading || listingRows.filter(r => r.title && r.category && r.dailyRate && r.location).length === 0}
+              className="px-6 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
+            >
+              {uploading ? 'Uploading...' : `Upload ${listingRows.filter(r => r.title && r.category && r.dailyRate && r.location).length} Listing(s)`}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
