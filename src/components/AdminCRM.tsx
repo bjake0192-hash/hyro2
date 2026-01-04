@@ -4759,7 +4759,9 @@ function AdminUsersManagementComponent() {
                           tab.id.toLowerCase().includes(tabSearchQuery.toLowerCase())
                         )
                         .map(tab => {
-                          const isChecked = userPermissions.includes(tab.id);
+                          // Use editingUser's permissions if available, otherwise fall back to userPermissions
+                          const currentPermissions = editingUser?.admin_tab_permissions || userPermissions;
+                          const isChecked = currentPermissions.includes(tab.id);
                           return (
                             <label 
                               key={tab.id} 
@@ -4773,9 +4775,10 @@ function AdminUsersManagementComponent() {
                                 type="checkbox"
                                 checked={isChecked}
                                 onChange={(e) => {
+                                  const currentPerms = editingUser?.admin_tab_permissions || userPermissions;
                                   const newPermissions = e.target.checked
-                                    ? [...userPermissions, tab.id]
-                                    : userPermissions.filter(p => p !== tab.id);
+                                    ? [...currentPerms, tab.id]
+                                    : currentPerms.filter(p => p !== tab.id);
                                   setEditingUser({ ...editingUser, admin_tab_permissions: newPermissions });
                                 }}
                                 className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
@@ -5718,4 +5721,3 @@ function VacancyForm({ vacancy, onSave, onCancel }: VacancyFormProps) {
     </div>
   );
 }
- 
