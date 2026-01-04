@@ -1,21 +1,28 @@
+import { useState } from 'react';
 import { X, Upload, Calendar } from 'lucide-react';
+import ListingSupportQuestionnaire from './ListingSupportQuestionnaire';
 
 type AdditionalServicesModalProps = {
   onClose: () => void;
 };
 
 export default function AdditionalServicesModal({ onClose }: AdditionalServicesModalProps) {
+  const [showListingSupport, setShowListingSupport] = useState(false);
+
   const handleListingSupport = () => {
-    // TODO: Implement listing support action
-    console.log('Listing Support clicked');
-    // Could open a form, navigate to a page, or trigger an email
+    setShowListingSupport(true);
   };
 
   const handleStrategySession = () => {
     // TODO: Implement strategy session booking
     console.log('Book a strategy session clicked');
     // Could open a calendar booking widget, navigate to a page, or trigger an email
+    alert('Strategy session booking coming soon!');
   };
+
+  if (showListingSupport) {
+    return <ListingSupportQuestionnaire onClose={() => setShowListingSupport(false)} />;
+  }
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
