@@ -82,12 +82,6 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
   const [addressLat, setAddressLat] = useState<number | undefined>();
   const [addressLng, setAddressLng] = useState<number | undefined>();
 
-  const [payoutData, setPayoutData] = useState({
-    bank_account_holder: '',
-    bank_name: '',
-    bank_routing_number: '',
-    bank_account_number: '',
-  });
 
   const [emailPreferences, setEmailPreferences] = useState({
     email_booking_confirmations: true,
@@ -167,12 +161,6 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
         state: profile.state || '',
         postal_code: profile.postal_code || '',
         country: profile.country || '',
-      });
-      setPayoutData({
-        bank_account_holder: profile.bank_account_holder || '',
-        bank_name: profile.bank_name || '',
-        bank_routing_number: profile.bank_routing_number || '',
-        bank_account_number: profile.bank_account_number || '',
       });
       setEmailPreferences({
         email_booking_confirmations: profile.email_booking_confirmations ?? true,
@@ -525,27 +513,6 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
     }
   };
 
-  const handleSavePayout = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError('');
-    setSuccess('');
-
-    try {
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update(payoutData)
-        .eq('id', user?.id);
-
-      if (updateError) throw updateError;
-      setSuccess('Payout details updated successfully');
-      setTimeout(() => setSuccess(''), 3000);
-    } catch (err: any) {
-      setError(err.message || 'Failed to update payout details');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleSaveEmailPreferences = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1515,90 +1482,10 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
 
 
             {activeTab === 'payout' && profile?.is_business && (
-              <>
+              <div>
                 {/* Stripe Connect Onboarding */}
-                <div className="mb-6 sm:mb-8">
-                  <VendorStripeOnboarding />
-                </div>
-                
-                <form onSubmit={handleSavePayout} className="space-y-4 sm:space-y-6">
-                  <div className="p-3 sm:p-4 bg-amber-50 border border-amber-200 rounded-lg mb-4 sm:mb-6">
-                    <p className="text-xs sm:text-sm text-amber-800">
-                      <strong>Security Note:</strong> Your banking information is stored securely and encrypted.
-                    </p>
-                  </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Account Holder Name
-                  </label>
-                  <input
-                    type="text"
-                    value={payoutData.bank_account_holder}
-                    onChange={(e) => setPayoutData({ ...payoutData, bank_account_holder: e.target.value })}
-                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
-                    placeholder="John Doe"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Bank Name
-                  </label>
-                  <input
-                    type="text"
-                    value={payoutData.bank_name}
-                    onChange={(e) => setPayoutData({ ...payoutData, bank_name: e.target.value })}
-                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
-                    placeholder="Chase Bank"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Routing Number
-                  </label>
-                  <input
-                    type="text"
-                    value={payoutData.bank_routing_number}
-                    onChange={(e) => setPayoutData({ ...payoutData, bank_routing_number: e.target.value })}
-                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
-                    placeholder="123456789"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Account Number
-                  </label>
-                  <input
-                    type="text"
-                    value={payoutData.bank_account_number}
-                    onChange={(e) => setPayoutData({ ...payoutData, bank_account_number: e.target.value })}
-                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm sm:text-base"
-                    placeholder="1234567890"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full bg-slate-900 text-white py-2.5 sm:py-3 px-4 sm:px-6 rounded-lg font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-sm sm:text-base"
-                >
-                  {loading ? (
-                    <>
-                      <Loader className="w-4 h-4 sm:w-5 sm:h-5 mr-2 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-                      Save Changes
-                    </>
-                  )}
-                </button>
-              </form>
-              </>
+                <VendorStripeOnboarding />
+              </div>
             )}
 
             {activeTab === 'opening-hours' && (profile?.account_type === 'vendor' || profile?.account_type === 'corporate' || profile?.is_corporate_account) && (
