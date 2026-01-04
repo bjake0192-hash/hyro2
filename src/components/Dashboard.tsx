@@ -12,6 +12,7 @@ import MyOrders from './MyOrders';
 import ManualBooking from './ManualBooking';
 import AfterActionReportModal from './AfterActionReportModal';
 import MyFiles from './MyFiles';
+import AdditionalServicesModal from './AdditionalServicesModal';
 import { getDashboardPath } from '../utils/dashboardUtils';
 
 type OutletContextType = {
@@ -66,6 +67,7 @@ export default function Dashboard() {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [bookingForDetails, setBookingForDetails] = useState<BookingWithDetails | null>(null);
   const [manualBookingOpen, setManualBookingOpen] = useState(false);
+  const [additionalServicesOpen, setAdditionalServicesOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [bookingForReport, setBookingForReport] = useState<BookingWithDetails | null>(null);
   const [listingCount, setListingCount] = useState<number | null>(null);
@@ -545,7 +547,7 @@ export default function Dashboard() {
 
         {selectedTab === 'listings' && profile?.is_business && (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
               <div className="bg-gradient-to-r from-blue-500 via-cyan-500 to-sky-400 text-white rounded-xl p-6">
                 <div className="flex flex-col h-full justify-between">
                   <div className="mb-4">
@@ -593,6 +595,22 @@ export default function Dashboard() {
                   >
                     <Wrench className="w-5 h-5 mr-2" />
                     Add Record
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-r from-purple-600 via-pink-600 to-rose-600 text-white rounded-xl p-6">
+                <div className="flex flex-col h-full justify-between">
+                  <div className="mb-4">
+                    <h2 className="text-xl font-bold mb-2">Additional Services</h2>
+                    <p className="text-purple-100 text-sm">Get expert support and strategy</p>
+                  </div>
+                  <button
+                    onClick={() => setAdditionalServicesOpen(true)}
+                    className="bg-white text-purple-700 px-6 py-3 rounded-lg font-bold hover:bg-purple-50 transition-all shadow-lg w-full flex items-center justify-center"
+                  >
+                    <Package className="w-5 h-5 mr-2" />
+                    View Services
                   </button>
                 </div>
               </div>
@@ -765,6 +783,12 @@ export default function Dashboard() {
           onSuccess={() => {
             fetchDashboardData();
           }}
+        />
+      )}
+
+      {additionalServicesOpen && (
+        <AdditionalServicesModal
+          onClose={() => setAdditionalServicesOpen(false)}
         />
       )}
 
