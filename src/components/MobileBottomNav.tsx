@@ -64,6 +64,15 @@ export default function MobileBottomNav() {
       ];
     }
 
+    if (accountType === "admin") {
+      // Admin Account: Home, CRM, Settings
+      return [
+        { icon: Home, label: "Home", path: "/" },
+        { icon: LayoutDashboard, label: "CRM", path: "/admin/crm" },
+        { icon: Settings, label: "Settings", path: "/account-settings" },
+      ];
+    }
+
     if (accountType === "master" || profile?.is_master_admin) {
       // Admin/Master: Home, Dashboard, Admin Settings
       return [
