@@ -4595,6 +4595,8 @@ function AdminUsersManagementComponent() {
     { id: 'email-broadcast', label: 'Email Broadcast' },
     { id: 'test-accounts', label: 'Test Accounts' },
     { id: 'additional-services', label: 'Additional Services' },
+    { id: 'admin-users', label: 'Admin Users' },
+    { id: 'onboarding', label: 'Onboarding' },
   ];
 
   useEffect(() => {
@@ -4759,7 +4761,14 @@ function AdminUsersManagementComponent() {
                         .map(tab => {
                           const isChecked = userPermissions.includes(tab.id);
                           return (
-                            <label key={tab.id} className="flex items-center gap-2 p-2 hover:bg-slate-50 rounded cursor-pointer">
+                            <label 
+                              key={tab.id} 
+                              className={`flex items-center gap-2 p-2 rounded cursor-pointer transition-colors ${
+                                isChecked 
+                                  ? 'bg-blue-100 border-2 border-blue-500 font-semibold' 
+                                  : 'hover:bg-slate-50 border-2 border-transparent'
+                              }`}
+                            >
                               <input
                                 type="checkbox"
                                 checked={isChecked}
@@ -4771,7 +4780,10 @@ function AdminUsersManagementComponent() {
                                 }}
                                 className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
                               />
-                              <span className="text-sm text-slate-700">{tab.label}</span>
+                              <span className={`text-sm ${isChecked ? 'text-blue-900' : 'text-slate-700'}`}>
+                                {tab.label}
+                                {isChecked && <span className="ml-1 text-blue-600">✓</span>}
+                              </span>
                             </label>
                           );
                         })}
@@ -5706,3 +5718,4 @@ function VacancyForm({ vacancy, onSave, onCancel }: VacancyFormProps) {
     </div>
   );
 }
+ 
