@@ -103,6 +103,7 @@ export type Profile = {
   is_corporate_account?: boolean;
   is_master_admin?: boolean;
   is_test_account?: boolean;
+  admin_tab_permissions?: string[];
   account_type?: "master" | "corporate" | "child" | "vendor" | "client";
   parent_account_id?: string;
   logo_url?: string;
