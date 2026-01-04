@@ -14,6 +14,9 @@ type Listing = {
   images: string[];
   average_item_rating?: number;
   total_item_ratings?: number;
+  owner?: {
+    is_test_account?: boolean;
+  };
 };
 
 export default function NearbyListingsCarousel() {
@@ -66,7 +69,7 @@ export default function NearbyListingsCarousel() {
       const userCountry = profile?.country_code ?? country?.code ?? 'GB';
       const { data, error } = await supabase
         .from('listings')
-        .select('id, title, daily_rate, city, country_code, images, average_item_rating, total_item_ratings, latitude, longitude')
+        .select('id, title, daily_rate, city, country_code, images, average_item_rating, total_item_ratings, latitude, longitude, owner:profiles!listings_owner_id_fkey(is_test_account)')
         .eq('status', 'active')
         .eq('country_code', userCountry)
         .eq('is_deleted', false)
@@ -103,7 +106,7 @@ export default function NearbyListingsCarousel() {
       const userCountry = profile?.country_code ?? country?.code ?? 'GB';
       const { data, error } = await supabase
         .from('listings')
-        .select('id, title, daily_rate, city, country_code, images, average_item_rating, total_item_ratings')
+        .select('id, title, daily_rate, city, country_code, images, average_item_rating, total_item_ratings, owner:profiles!listings_owner_id_fkey(is_test_account)')
         .eq('status', 'active')
         .eq('country_code', userCountry)
         .eq('is_deleted', false)
@@ -221,9 +224,14 @@ export default function NearbyListingsCarousel() {
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-slate-400">No image</div>
                     )}
-                    <div className="absolute top-3 right-3 bg-blue-600 text-white px-3 py-1 rounded-full text-sm font-semibold shadow-lg">
+                    <div className="absolute top-3 right-3 bg-blue-600 text-white px-3 py-1 rounded-full text-sm font-semibold shadow-lg z-10">
                       {currencySymbol}{listing.daily_rate}<span className="text-xs font-normal opacity-90">/day incl. VAT</span>
                     </div>
+                    {listing.owner?.is_test_account && (
+                      <div className="absolute bottom-2 right-2 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-semibold shadow-lg z-10">
+                        TEST
+                      </div>
+                    )}
                   </div>
                   <div className="p-4">
                     <h3 className="font-bold text-slate-900 mb-2 line-clamp-2 group-hover:text-blue-600">{listing.title}</h3>
