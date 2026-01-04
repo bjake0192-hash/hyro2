@@ -209,14 +209,25 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
                   </>
                 )}
 
-                <NavLink
-                  to="/"
-                  className={({ isActive }) =>
-                    `text-sm font-medium transition-colors ${isActive ? "text-blue-600 font-semibold" : "text-slate-600 hover:text-blue-600"}`
-                  }
-                >
-                  {t("nav.home", "Home")}
-                </NavLink>
+                {(profile?.account_type === "admin" || profile?.is_admin) ? (
+                  <NavLink
+                    to="/admin/crm"
+                    className={({ isActive }) =>
+                      `text-sm font-medium transition-colors ${isActive ? "text-blue-600 font-semibold" : "text-slate-600 hover:text-blue-600"}`
+                    }
+                  >
+                    CRM
+                  </NavLink>
+                ) : (
+                  <NavLink
+                    to="/"
+                    className={({ isActive }) =>
+                      `text-sm font-medium transition-colors ${isActive ? "text-blue-600 font-semibold" : "text-slate-600 hover:text-blue-600"}`
+                    }
+                  >
+                    {t("nav.home", "Home")}
+                  </NavLink>
+                )}
 
                 {user && (
                   <>
