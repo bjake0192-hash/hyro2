@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Users, DollarSign, ShoppingCart, UserPlus, Search, Edit, Trash2, Save, X, TrendingUp, Calendar, Tag, Activity, Shield, Flag, MessageSquare, BarChart3, Settings, Building2, Wrench, Briefcase, FileText, Mail, Phone, Award, CheckCircle, XCircle, Eye, Package, Share2, LayoutTemplate, Star, HelpCircle, ChevronRight } from 'lucide-react';
+import { Users, DollarSign, ShoppingCart, UserPlus, Search, Edit, Trash2, Save, X, TrendingUp, Calendar, Tag, Activity, Shield, Flag, MessageSquare, BarChart3, Settings, Building2, Wrench, Briefcase, FileText, Mail, Phone, Award, CheckCircle, XCircle, Eye, Package, Share2, LayoutTemplate, Star, HelpCircle, ChevronRight, Sparkles } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import DiscountCodeManager from './DiscountCodeManager';
@@ -99,7 +99,7 @@ type Vacancy = {
 
 export default function AdminCRM({ onNavigate }: AdminCRMProps) {
   const { user, profile } = useAuth();
-  const [activeTab, setActiveTab] = useState<'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings' | 'social-media' | 'investor-news' | 'testimonials' | 'faqs' | 'email-broadcast' | 'test-accounts' | 'list'>(
+  const [activeTab, setActiveTab] = useState<'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings' | 'social-media' | 'investor-news' | 'testimonials' | 'faqs' | 'email-broadcast' | 'test-accounts' | 'additional-services' | 'list'>(
     typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'monitoring'
   );
   const [users, setUsers] = useState<User[]>([]);
@@ -1784,6 +1784,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                   { id: 'faqs', label: 'FAQs', icon: HelpCircle },
                   { id: 'email-broadcast', label: 'Email Broadcast', icon: Mail },
                   { id: 'test-accounts', label: 'Test Accounts', icon: CheckCircle },
+                  { id: 'additional-services', label: 'Additional Services', icon: Sparkles },
                 ].map((tab) => {
                   const Icon = tab.icon;
                   return (
@@ -1836,6 +1837,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                     { id: 'testimonials', label: 'Testimonials' },
                     { id: 'faqs', label: 'FAQs' },
                     { id: 'email-broadcast', label: 'Email Broadcast' },
+                    { id: 'additional-services', label: 'Additional Services' },
                   ].find(t => t.id === activeTab)?.label || 'Admin Settings'}
                 </h2>
               </div>
@@ -1871,6 +1873,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
             <TabButton icon={<HelpCircle className="w-4 h-4" />} label="FAQs" tab="faqs" activeTab={activeTab} onClick={setActiveTab} />
             <TabButton icon={<Mail className="w-4 h-4" />} label="Email Broadcast" tab="email-broadcast" activeTab={activeTab} onClick={setActiveTab} />
             <TabButton icon={<CheckCircle className="w-4 h-4" />} label="Test Accounts" tab="test-accounts" activeTab={activeTab} onClick={setActiveTab} />
+            <TabButton icon={<Sparkles className="w-4 h-4" />} label="Additional Services" tab="additional-services" activeTab={activeTab} onClick={setActiveTab} />
           </div>
         </div>
 
@@ -2042,6 +2045,10 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {activeTab === 'email-broadcast' && (
           <EmailBroadcastManager />
+        )}
+
+        {activeTab === 'additional-services' && (
+          <AdditionalServicesSettingsComponent />
         )}
 
         {activeTab === 'test-accounts' && (
@@ -4487,6 +4494,120 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
             }}
           />
         )}
+      </div>
+    </div>
+  );
+}
+
+// Additional Services Settings Component
+function AdditionalServicesSettingsComponent() {
+  const [pricePerListing, setPricePerListing] = useState<number>(0);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    fetchPricePerListing();
+  }, []);
+
+  const fetchPricePerListing = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('platform_settings')
+        .select('setting_value')
+        .eq('setting_key', 'listing_support_price_per_listing')
+        .single();
+
+      if (error && error.code !== 'PGRST116') {
+        console.error('Error fetching price:', error);
+      }
+
+      if (data?.setting_value) {
+        setPricePerListing(Number(data.setting_value) || 0);
+      } else {
+        setPricePerListing(0);
+      }
+    } catch (error) {
+      console.error('Error fetching price per listing:', error);
+      setPricePerListing(0);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from('platform_settings')
+        .upsert({
+          setting_key: 'listing_support_price_per_listing',
+          setting_value: pricePerListing,
+          description: 'Price per listing for listing support service',
+          updated_by: (await supabase.auth.getUser()).data.user?.id
+        }, {
+          onConflict: 'setting_key'
+        });
+
+      if (error) throw error;
+      alert('Price per listing saved successfully!');
+    } catch (error: any) {
+      console.error('Error saving price:', error);
+      alert('Failed to save price. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div>
+      <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+        <h2 className="text-lg sm:text-xl font-bold text-slate-900 mb-4">Additional Services Configuration</h2>
+        
+        <div className="space-y-6">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              Listing Support - Price Per Listing (£)
+            </label>
+            <p className="text-xs text-slate-500 mb-3">
+              Set the price charged per listing for the listing support service. This will be multiplied by the number of listings the user has.
+            </p>
+            {loading ? (
+              <div className="text-sm text-slate-600">Loading...</div>
+            ) : (
+              <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                <div className="relative flex-1 sm:max-w-xs">
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500">£</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={pricePerListing}
+                    onChange={(e) => setPricePerListing(Math.max(0, parseFloat(e.target.value) || 0))}
+                    className="w-full pl-8 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="0.00"
+                  />
+                </div>
+                <button
+                  onClick={handleSave}
+                  disabled={saving}
+                  className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base whitespace-nowrap"
+                >
+                  {saving ? 'Saving...' : 'Save Price'}
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
+            <h3 className="text-sm font-semibold text-slate-900 mb-2">How it works:</h3>
+            <ul className="text-xs sm:text-sm text-slate-600 space-y-1 list-disc list-inside">
+              <li>Users can request listing support from their dashboard</li>
+              <li>They enter the number of listings they have</li>
+              <li>The total price is calculated as: Number of Listings × Price Per Listing</li>
+              <li>The price is displayed before they submit their request</li>
+            </ul>
+          </div>
+        </div>
       </div>
     </div>
   );
