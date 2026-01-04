@@ -394,7 +394,7 @@ function NearbyCarousel({ items, navigateTo }: NearbyCarouselProps): JSX.Element
 
             >
 
-              <div className="w-full h-52 bg-gray-200">
+              <div className="w-full h-52 bg-gray-200 relative">
 
                 <img
 
@@ -405,6 +405,11 @@ function NearbyCarousel({ items, navigateTo }: NearbyCarouselProps): JSX.Element
                   className="w-full h-full object-cover"
 
                 />
+                {item.owner?.is_test_account && (
+                  <div className="absolute bottom-2 right-2 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-semibold shadow-lg z-10">
+                    TEST
+                  </div>
+                )}
 
               </div>
 
@@ -676,11 +681,16 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
                     <Truck className="w-16 h-16 text-slate-400" />
                   </div>
                 )}
-                <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full shadow-lg">
+                <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full shadow-lg z-10">
                   <span className="text-sm font-bold text-teal-700">
                     £{Number(calculatePriceForListing(item.daily_rate || 0, item.owner, vatPreference)).toFixed(0)}<span className="text-xs text-slate-600 font-normal">/day <span className="text-slate-500">{getVatLabelForListing(item.owner, vatPreference)}</span></span>
                   </span>
                 </div>
+                {item.owner?.is_test_account && (
+                  <div className="absolute bottom-2 right-2 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-semibold shadow-lg z-10">
+                    TEST
+                  </div>
+                )}
               </div>
               <div className="p-4">
                 <h4 className="font-bold text-lg text-slate-900 mb-1 line-clamp-1 group-hover:text-teal-600 transition-colors">
@@ -795,11 +805,16 @@ function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps
                   alt={item.title}
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute top-2 right-2 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-lg shadow-md">
+                <div className="absolute top-2 right-2 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-lg shadow-md z-10">
                   <div className="text-xs font-bold text-teal-700">
                     £{Number(calculatePriceForListing(item.daily_rate || 0, item.owner, vatPreference)).toFixed(0)}<span className="text-slate-500 font-normal">/day <span className="text-slate-400">{getVatLabelForListing(item.owner, vatPreference)}</span></span>
               </div>
                 </div>
+                {item.owner?.is_test_account && (
+                  <div className="absolute bottom-2 right-2 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-semibold shadow-lg z-10">
+                    TEST
+                  </div>
+                )}
               </div>
               <div className="p-4 flex flex-col flex-1">
                 <div className="font-bold text-base text-slate-900 line-clamp-2 mb-1 leading-tight">{item.title}</div>
@@ -1332,7 +1347,8 @@ export default function HomeWrapper(): JSX.Element {
               is_vat_registered,
               is_corporate_account,
               average_vendor_rating,
-              total_vendor_ratings
+              total_vendor_ratings,
+              is_test_account
             )
           `)
 
@@ -1371,7 +1387,8 @@ export default function HomeWrapper(): JSX.Element {
               is_vat_registered,
               is_corporate_account,
               average_vendor_rating,
-              total_vendor_ratings
+              total_vendor_ratings,
+              is_test_account
             )
           `)
 
@@ -1516,7 +1533,8 @@ export default function HomeWrapper(): JSX.Element {
               is_vat_registered,
               is_corporate_account,
               average_vendor_rating,
-              total_vendor_ratings
+              total_vendor_ratings,
+              is_test_account
             )
           `)
 
