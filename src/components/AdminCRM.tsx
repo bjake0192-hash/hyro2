@@ -98,7 +98,21 @@ type Vacancy = {
 };
 
 export default function AdminCRM({ onNavigate }: AdminCRMProps) {
-  const { user, profile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
+  
+  // Debug: Log profile when it changes
+  useEffect(() => {
+    if (profile && (profile.account_type === 'admin' || (profile as any).is_admin)) {
+      console.log('🔍 Admin Profile Debug:', {
+        id: profile.id,
+        account_type: profile.account_type,
+        is_admin: (profile as any).is_admin,
+        admin_tab_permissions: (profile as any).admin_tab_permissions,
+        admin_tab_permissions_type: typeof (profile as any).admin_tab_permissions,
+        admin_tab_permissions_stringified: JSON.stringify((profile as any).admin_tab_permissions)
+      });
+    }
+  }, [profile]);
   // Determine default tab based on user type
   const getDefaultTab = () => {
     if (typeof window !== 'undefined' && window.innerWidth < 768) return 'list';
@@ -130,18 +144,34 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
     
     // Admin account type or regular admin sees only their allowed tabs
     if (profile.account_type === 'admin' || profile.is_admin) {
-      const permissions = (profile as any).admin_tab_permissions;
+      let permissions = (profile as any).admin_tab_permissions;
+      
+      // Handle case where permissions might be stored as JSON string
+      if (typeof permissions === 'string') {
+        try {
+          permissions = JSON.parse(permissions);
+        } catch (e) {
+          console.error('Failed to parse admin_tab_permissions as JSON:', e);
+          permissions = null;
+        }
+      }
+      
       console.log('Admin permissions check:', {
         account_type: profile.account_type,
         is_admin: profile.is_admin,
         admin_tab_permissions: permissions,
         permissionsType: typeof permissions,
-        isArray: Array.isArray(permissions)
+        isArray: Array.isArray(permissions),
+        permissionsLength: Array.isArray(permissions) ? permissions.length : 0,
+        rawPermissions: (profile as any).admin_tab_permissions
       });
+      
       if (permissions && Array.isArray(permissions) && permissions.length > 0) {
+        console.log('Returning permissions:', permissions);
         return permissions;
       }
       // If admin but no permissions set yet, return empty array
+      console.log('No valid permissions found, returning empty array');
       return [];
     }
     
@@ -153,13 +183,13 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
   const canAccessTab = (tabId: string): boolean => {
     if (isMasterAdmin) return true;
     const hasAccess = allowedTabs.includes(tabId);
-    // Debug logging for troubleshooting
-    if (profile && (profile.account_type === 'admin' || (profile as any).is_admin) && !isMasterAdmin) {
+    // Only log when checking actual tabs (not during initial render of all tabs)
+    if (profile && (profile.account_type === 'admin' || (profile as any).is_admin) && !isMasterAdmin && tabId !== 'welcome' && tabId !== 'list') {
       console.log(`canAccessTab check for "${tabId}":`, {
         tabId,
-        allowedTabs,
+        allowedTabs: JSON.stringify(allowedTabs),
         hasAccess,
-        profilePermissions: (profile as any).admin_tab_permissions
+        profilePermissions: JSON.stringify((profile as any).admin_tab_permissions)
       });
     }
     return hasAccess;
@@ -350,13 +380,16 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
     // Redirect admin users away from tabs they don't have access to
     if (hasAdminAccess && !isMasterAdmin) {
       const currentTabAccess = canAccessTab(activeTab);
+      const currentAllowedTabs = getAllowedTabs();
       console.log('Tab access check in useEffect:', {
         activeTab,
         currentTabAccess,
-        allowedTabs: getAllowedTabs(),
-        profilePermissions: profile ? (profile as any).admin_tab_permissions : null,
+        allowedTabs: JSON.stringify(currentAllowedTabs),
+        allowedTabsLength: currentAllowedTabs.length,
+        profilePermissions: JSON.stringify(profile ? (profile as any).admin_tab_permissions : null),
         account_type: profile?.account_type,
-        is_admin: (profile as any)?.is_admin
+        is_admin: (profile as any)?.is_admin,
+        profileId: profile?.id
       });
       
       if (activeTab === 'monitoring' || (activeTab !== 'welcome' && activeTab !== 'list' && !currentTabAccess)) {
@@ -2089,7 +2122,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           <SystemMonitoring />
         )}
 
-        {activeTab === 'users' && canAccessTab('users') && (
+        {activeTab === 'users' && (isMasterAdmin || canAccessTab('users')) && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 mb-4">
