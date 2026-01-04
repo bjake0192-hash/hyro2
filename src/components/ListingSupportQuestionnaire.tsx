@@ -60,38 +60,55 @@ export default function ListingSupportQuestionnaire({ onClose }: ListingSupportQ
 
     setSubmitting(true);
     try {
-      // Create a service request record (or log it if table doesn't exist)
-      // For now, we'll just log it and show success
-      // In production, you would insert into a service_requests table
-      console.log('Service Request:', {
-        user_id: user.id,
-        service_type: 'listing_support',
-        listing_count: listingCount,
-        total_price: listingCount * pricePerListing,
-        status: 'pending',
-      });
+      const { data: { session } } = await supabase.auth.getSession();
+      const access_token = session?.access_token;
 
-      // Try to insert into service_requests table if it exists
-      const { error } = await supabase.from('service_requests').insert({
-        user_id: user.id,
-        service_type: 'listing_support',
-        listing_count: listingCount,
-        total_price: listingCount * pricePerListing,
-        status: 'pending',
-      }).select().single();
-
-      // If table doesn't exist, that's okay - we've logged it
-      if (error && !error.message.includes('relation "service_requests" does not exist')) {
-        throw error;
+      if (!access_token) {
+        throw new Error("Not authenticated");
       }
 
-      // Show success and close
-      alert('Your listing support request has been submitted! We will contact you soon.');
-      onClose();
+      const totalPrice = listingCount * pricePerListing;
+
+      // Create Stripe Checkout Session for one-time payment
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL || 'https://vcxcrconlsrlfmwhrrqf.supabase.co'}/functions/v1/create-checkout-session`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${access_token}`,
+            apikey: import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZjeGNyY29ubHNybGZtd2hycnFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk2NjA4NjEsImV4cCI6MjA3NTIzNjg2MX0.u6kS-hXU8OYH_CU1aVO4jQGG7GQKkM023DYCpBtbrgI',
+          },
+          body: JSON.stringify({
+            amount: totalPrice,
+            description: `Listing Support - ${listingCount} listing${listingCount !== 1 ? 's' : ''}`,
+            metadata: {
+              service_type: 'listing_support',
+              listing_count: listingCount.toString(),
+              user_id: user.id,
+            },
+            success_url: `${window.location.origin}/dashboard?payment=success&service=listing_support&listings=${listingCount}`,
+            cancel_url: `${window.location.origin}/dashboard?payment=cancelled`,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || "Failed to create checkout session");
+      }
+
+      const data = await response.json();
+      
+      if (data.url) {
+        // Redirect to Stripe Checkout
+        window.location.href = data.url;
+      } else {
+        throw new Error("No checkout URL returned");
+      }
     } catch (error: any) {
-      console.error('Error submitting request:', error);
-      alert('Failed to submit request. Please try again.');
-    } finally {
+      console.error("Error creating checkout session:", error);
+      alert(`Failed to proceed to payment: ${error.message || 'Please try again.'}`);
       setSubmitting(false);
     }
   };
@@ -183,7 +200,7 @@ export default function ListingSupportQuestionnaire({ onClose }: ListingSupportQ
 
               <div className="bg-slate-50 rounded-lg p-4">
                 <p className="text-sm text-slate-600">
-                  By proceeding, you agree to our listing support service. Our team will contact you within 24 hours to begin the process.
+                  By proceeding, you will be redirected to Stripe Checkout to complete your payment. Once payment is confirmed, our team will contact you within 24 hours to begin the process.
                 </p>
               </div>
 
@@ -200,7 +217,7 @@ export default function ListingSupportQuestionnaire({ onClose }: ListingSupportQ
                   disabled={submitting || totalPrice === 0}
                   className="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {submitting ? 'Submitting...' : 'Submit Request'}
+                  {submitting ? 'Processing...' : 'Proceed to Payment'}
                 </button>
               </div>
             </div>
