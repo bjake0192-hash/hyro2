@@ -4564,6 +4564,7 @@ function AdminUsersManagementComponent() {
   const [adminUsers, setAdminUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [tabSearchQuery, setTabSearchQuery] = useState('');
   const [editingUser, setEditingUser] = useState<any>(null);
   const [saving, setSaving] = useState(false);
 
@@ -4736,27 +4737,51 @@ function AdminUsersManagementComponent() {
                 {isEditing && !user.is_master_admin && (
                   <div className="mt-4 pt-4 border-t border-slate-200">
                     <h4 className="text-sm font-semibold text-slate-900 mb-3">Select Accessible Tabs:</h4>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-64 overflow-y-auto border border-slate-200 rounded-lg p-3">
-                      {allTabs.map(tab => {
-                        const isChecked = userPermissions.includes(tab.id);
-                        return (
-                          <label key={tab.id} className="flex items-center gap-2 p-2 hover:bg-slate-50 rounded cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              onChange={(e) => {
-                                const newPermissions = e.target.checked
-                                  ? [...userPermissions, tab.id]
-                                  : userPermissions.filter(p => p !== tab.id);
-                                setEditingUser({ ...editingUser, admin_tab_permissions: newPermissions });
-                              }}
-                              className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
-                            />
-                            <span className="text-sm text-slate-700">{tab.label}</span>
-                          </label>
-                        );
-                      })}
+                    <div className="mb-3">
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <input
+                          type="text"
+                          placeholder="Search tabs..."
+                          value={tabSearchQuery}
+                          onChange={(e) => setTabSearchQuery(e.target.value)}
+                          className="w-full pl-9 pr-4 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        />
+                      </div>
                     </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-64 overflow-y-auto border border-slate-200 rounded-lg p-3">
+                      {allTabs
+                        .filter(tab => 
+                          tabSearchQuery === '' || 
+                          tab.label.toLowerCase().includes(tabSearchQuery.toLowerCase()) ||
+                          tab.id.toLowerCase().includes(tabSearchQuery.toLowerCase())
+                        )
+                        .map(tab => {
+                          const isChecked = userPermissions.includes(tab.id);
+                          return (
+                            <label key={tab.id} className="flex items-center gap-2 p-2 hover:bg-slate-50 rounded cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={(e) => {
+                                  const newPermissions = e.target.checked
+                                    ? [...userPermissions, tab.id]
+                                    : userPermissions.filter(p => p !== tab.id);
+                                  setEditingUser({ ...editingUser, admin_tab_permissions: newPermissions });
+                                }}
+                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                              />
+                              <span className="text-sm text-slate-700">{tab.label}</span>
+                            </label>
+                          );
+                        })}
+                    </div>
+                    {tabSearchQuery && allTabs.filter(tab => 
+                      tab.label.toLowerCase().includes(tabSearchQuery.toLowerCase()) ||
+                      tab.id.toLowerCase().includes(tabSearchQuery.toLowerCase())
+                    ).length === 0 && (
+                      <p className="text-sm text-slate-500 mt-2 text-center">No tabs found matching "{tabSearchQuery}"</p>
+                    )}
                     <div className="flex gap-2 mt-4">
                       <button
                         onClick={() => handleSavePermissions(user.id, editingUser.admin_tab_permissions || [])}
@@ -4784,11 +4809,12 @@ function OnboardingComponent() {
   const [accounts, setAccounts] = useState<any[]>([]);
   const [loadingAccounts, setLoadingAccounts] = useState(false);
   const [listingRows, setListingRows] = useState([
-    { title: '', description: '', category: '', dailyRate: '', location: '', images: '' },
-    { title: '', description: '', category: '', dailyRate: '', location: '', images: '' },
+    { title: '', description: '', category: '', dailyRate: '', location: '', images: '', imageFiles: [] as File[] },
+    { title: '', description: '', category: '', dailyRate: '', location: '', images: '', imageFiles: [] as File[] },
   ]);
   const [categories, setCategories] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
     fetchCategories();
@@ -4821,7 +4847,7 @@ function OnboardingComponent() {
       setLoadingAccounts(true);
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, email, full_name, business_name, company_name')
+        .select('id, email, full_name, business_name, company_name, business_address')
         .or(`email.ilike.%${searchQuery}%,full_name.ilike.%${searchQuery}%,business_name.ilike.%${searchQuery}%,company_name.ilike.%${searchQuery}%`)
         .limit(10);
 
@@ -4835,7 +4861,7 @@ function OnboardingComponent() {
   };
 
   const handleAddRow = () => {
-    setListingRows([...listingRows, { title: '', description: '', category: '', dailyRate: '', location: '', images: '' }]);
+    setListingRows([...listingRows, { title: '', description: '', category: '', dailyRate: '', location: '', images: '', imageFiles: [] }]);
   };
 
   const handleRemoveRow = (index: number) => {
@@ -4844,9 +4870,41 @@ function OnboardingComponent() {
     }
   };
 
-  const handleRowChange = (index: number, field: string, value: string) => {
+  const handleRowChange = (index: number, field: string, value: string | File[]) => {
     const newRows = [...listingRows];
-    newRows[index] = { ...newRows[index], [field]: value };
+    if (field === 'imageFiles') {
+      newRows[index] = { ...newRows[index], [field]: value as File[] };
+    } else {
+      newRows[index] = { ...newRows[index], [field]: value as string };
+    }
+    setListingRows(newRows);
+  };
+
+  const handleImageUpload = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    const validFiles = files.filter(file => {
+      const isValidType = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'].includes(file.type);
+      const isValidSize = file.size <= 5242880; // 5MB
+      return isValidType && isValidSize;
+    });
+
+    if (validFiles.length !== files.length) {
+      alert('Some files were rejected. Images must be JPEG, PNG, WebP, or GIF and under 5MB.');
+    }
+
+    if (validFiles.length > 0) {
+      const newRows = [...listingRows];
+      newRows[index] = { ...newRows[index], imageFiles: [...(newRows[index].imageFiles || []), ...validFiles] };
+      setListingRows(newRows);
+    }
+
+    // Reset input
+    if (e.target) e.target.value = '';
+  };
+
+  const removeImageFile = (rowIndex: number, fileIndex: number) => {
+    const newRows = [...listingRows];
+    newRows[rowIndex].imageFiles = newRows[rowIndex].imageFiles.filter((_, i) => i !== fileIndex);
     setListingRows(newRows);
   };
 
@@ -4864,16 +4922,58 @@ function OnboardingComponent() {
 
     try {
       setUploading(true);
-      const listingsToInsert = validRows.map(row => ({
-        owner_id: selectedAccount.id,
-        title: row.title,
-        description: row.description || '',
-        category: row.category,
-        daily_rate: parseFloat(row.dailyRate) || 0,
-        location: row.location,
-        images: row.images ? row.images.split(',').map(url => url.trim()).filter(Boolean) : [],
-        status: 'active',
-        is_deleted: false,
+      
+      // Process each row and upload images
+      const listingsToInsert = await Promise.all(validRows.map(async (row, index) => {
+        let imageUrls: string[] = [];
+        
+        // Upload image files if any
+        if (row.imageFiles && row.imageFiles.length > 0) {
+          setUploadingImages(prev => ({ ...prev, [index]: true }));
+          try {
+            const uploadPromises = row.imageFiles.map(async (file) => {
+              const fileExt = file.name.split('.').pop();
+              const fileName = `${selectedAccount.id}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+
+              const { data, error } = await supabase.storage
+                .from('listing-images')
+                .upload(fileName, file, {
+                  cacheControl: '3600',
+                  upsert: false
+                });
+
+              if (error) throw error;
+
+              const { data: { publicUrl } } = supabase.storage
+                .from('listing-images')
+                .getPublicUrl(fileName);
+
+              return publicUrl;
+            });
+
+            imageUrls = await Promise.all(uploadPromises);
+          } finally {
+            setUploadingImages(prev => ({ ...prev, [index]: false }));
+          }
+        }
+        
+        // Add URL-based images if any
+        if (row.images) {
+          const urlImages = row.images.split(',').map(url => url.trim()).filter(Boolean);
+          imageUrls = [...imageUrls, ...urlImages];
+        }
+
+        return {
+          owner_id: selectedAccount.id,
+          title: row.title,
+          description: row.description || '',
+          category: row.category,
+          daily_rate: parseFloat(row.dailyRate) || 0,
+          location: row.location,
+          images: imageUrls,
+          status: 'active',
+          is_deleted: false,
+        };
       }));
 
       const { error } = await supabase
@@ -4884,8 +4984,8 @@ function OnboardingComponent() {
 
       alert(`Successfully uploaded ${listingsToInsert.length} listing(s) for ${selectedAccount.email || selectedAccount.full_name || selectedAccount.business_name}`);
       setListingRows([
-        { title: '', description: '', category: '', dailyRate: '', location: '', images: '' },
-        { title: '', description: '', category: '', dailyRate: '', location: '', images: '' },
+        { title: '', description: '', category: '', dailyRate: '', location: '', images: '', imageFiles: [] },
+        { title: '', description: '', category: '', dailyRate: '', location: '', images: '', imageFiles: [] },
       ]);
       setSelectedAccount(null);
       setSearchQuery('');
@@ -4894,6 +4994,7 @@ function OnboardingComponent() {
       alert(`Failed to upload listings: ${error.message || 'Unknown error'}`);
     } finally {
       setUploading(false);
+      setUploadingImages({});
     }
   };
 
@@ -4930,6 +5031,14 @@ function OnboardingComponent() {
                     onClick={() => {
                       setSelectedAccount(account);
                       setSearchQuery(account.email || account.full_name || account.business_name || account.company_name || '');
+                      // Autoselect business address for all rows
+                      if (account.business_address) {
+                        const newRows = listingRows.map(row => ({
+                          ...row,
+                          location: account.business_address || row.location
+                        }));
+                        setListingRows(newRows);
+                      }
                     }}
                     className={`w-full text-left p-3 hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-b-0 ${
                       selectedAccount?.id === account.id ? 'bg-blue-50' : ''
@@ -4937,6 +5046,9 @@ function OnboardingComponent() {
                   >
                     <div className="font-medium text-slate-900">{account.full_name || account.business_name || account.company_name || 'No Name'}</div>
                     <div className="text-sm text-slate-600">{account.email}</div>
+                    {account.business_address && (
+                      <div className="text-xs text-slate-500 mt-1">{account.business_address}</div>
+                    )}
                   </button>
                 ))
               )}
@@ -4989,7 +5101,7 @@ function OnboardingComponent() {
                   <th className="text-left p-2 text-xs sm:text-sm font-semibold text-slate-700">Category</th>
                   <th className="text-left p-2 text-xs sm:text-sm font-semibold text-slate-700">Daily Rate</th>
                   <th className="text-left p-2 text-xs sm:text-sm font-semibold text-slate-700">Location</th>
-                  <th className="text-left p-2 text-xs sm:text-sm font-semibold text-slate-700">Images (comma-separated URLs)</th>
+                  <th className="text-left p-2 text-xs sm:text-sm font-semibold text-slate-700">Images (Upload or URLs)</th>
                   <th className="text-left p-2 text-xs sm:text-sm font-semibold text-slate-700">Actions</th>
                 </tr>
               </thead>
@@ -5046,13 +5158,42 @@ function OnboardingComponent() {
                       />
                     </td>
                     <td className="p-2">
-                      <input
-                        type="text"
-                        value={row.images}
-                        onChange={(e) => handleRowChange(index, 'images', e.target.value)}
-                        placeholder="URL1, URL2, URL3"
-                        className="w-full px-2 py-1 text-xs sm:text-sm border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      />
+                      <div className="space-y-2">
+                        <input
+                          type="file"
+                          multiple
+                          accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
+                          onChange={(e) => handleImageUpload(index, e)}
+                          className="w-full px-2 py-1 text-xs sm:text-sm border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        />
+                        {row.imageFiles && row.imageFiles.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {row.imageFiles.map((file, fileIndex) => (
+                              <div key={fileIndex} className="relative group">
+                                <img
+                                  src={URL.createObjectURL(file)}
+                                  alt={`Preview ${fileIndex + 1}`}
+                                  className="w-12 h-12 object-cover rounded border border-slate-300"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => removeImageFile(index, fileIndex)}
+                                  className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        <input
+                          type="text"
+                          value={row.images}
+                          onChange={(e) => handleRowChange(index, 'images', e.target.value)}
+                          placeholder="Or enter URLs (comma-separated)"
+                          className="w-full px-2 py-1 text-xs sm:text-sm border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        />
+                      </div>
                     </td>
                     <td className="p-2">
                       {listingRows.length > 1 && (
