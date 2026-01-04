@@ -54,17 +54,17 @@ export default function ListingCard({ listing, onClick }: ListingCardProps) {
           alt={listing.title}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
         />
-        {listing.owner?.is_test_account && (
-          <div className="absolute top-2 right-2 bg-red-600 text-white px-2 py-1 text-xs font-bold shadow-lg z-10">
-            TEST LISTING
-          </div>
-        )}
         <div className="absolute top-3 right-3 bg-white px-3 py-1 rounded-full shadow-md z-10">
           <span className="text-sm font-bold text-slate-900">
             {currencySymbol}{formatPrice(displayPrice)}
             <span className="text-slate-600 font-normal">/day <span className="text-xs">{getVatLabelForListing(listing.owner, vatPreference)}</span></span>
           </span>
         </div>
+        {listing.owner?.is_test_account && (
+          <div className="absolute bottom-2 right-2 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-semibold shadow-lg z-10">
+            TEST
+          </div>
+        )}
       </div>
 
       <div className="p-4">
