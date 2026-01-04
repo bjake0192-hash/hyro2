@@ -129,9 +129,20 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
     }
     
     // Admin account type or regular admin sees only their allowed tabs
-    if ((profile.account_type === 'admin' || profile.is_admin) && (profile as any).admin_tab_permissions) {
-      const permissions = (profile as any).admin_tab_permissions as string[];
-      return Array.isArray(permissions) ? permissions : [];
+    if (profile.account_type === 'admin' || profile.is_admin) {
+      const permissions = (profile as any).admin_tab_permissions;
+      console.log('Admin permissions check:', {
+        account_type: profile.account_type,
+        is_admin: profile.is_admin,
+        admin_tab_permissions: permissions,
+        permissionsType: typeof permissions,
+        isArray: Array.isArray(permissions)
+      });
+      if (permissions && Array.isArray(permissions) && permissions.length > 0) {
+        return permissions;
+      }
+      // If admin but no permissions set yet, return empty array
+      return [];
     }
     
     return [];
@@ -140,7 +151,18 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
   const allowedTabs = getAllowedTabs();
   const isMasterAdmin = profile?.is_master_admin;
   const canAccessTab = (tabId: string): boolean => {
-    return isMasterAdmin || allowedTabs.includes(tabId);
+    if (isMasterAdmin) return true;
+    const hasAccess = allowedTabs.includes(tabId);
+    // Debug logging for troubleshooting
+    if (profile && (profile.account_type === 'admin' || (profile as any).is_admin) && !isMasterAdmin) {
+      console.log(`canAccessTab check for "${tabId}":`, {
+        tabId,
+        allowedTabs,
+        hasAccess,
+        profilePermissions: (profile as any).admin_tab_permissions
+      });
+    }
+    return hasAccess;
   };
 
   // Define all available tabs for the welcome page
@@ -327,7 +349,18 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
     // Redirect admin users away from tabs they don't have access to
     if (hasAdminAccess && !isMasterAdmin) {
-      if (activeTab === 'monitoring' || (activeTab !== 'welcome' && activeTab !== 'list' && !canAccessTab(activeTab))) {
+      const currentTabAccess = canAccessTab(activeTab);
+      console.log('Tab access check in useEffect:', {
+        activeTab,
+        currentTabAccess,
+        allowedTabs: getAllowedTabs(),
+        profilePermissions: profile ? (profile as any).admin_tab_permissions : null,
+        account_type: profile?.account_type,
+        is_admin: (profile as any)?.is_admin
+      });
+      
+      if (activeTab === 'monitoring' || (activeTab !== 'welcome' && activeTab !== 'list' && !currentTabAccess)) {
+        console.log('Redirecting to welcome page - no access to:', activeTab);
         setActiveTab('welcome');
       }
     }
@@ -4794,15 +4827,15 @@ function AdminUsersManagementComponent() {
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 mb-4">
           <h2 className="text-lg sm:text-xl font-bold text-slate-900">Admin Users Management</h2>
           <div className="flex flex-col sm:flex-row gap-3 flex-1 sm:flex-initial">
-            <div className="relative flex-1 w-full sm:max-w-xs">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search admin users..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 sm:pl-10 pr-4 py-2 text-sm sm:text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              />
+          <div className="relative flex-1 w-full sm:max-w-xs">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search admin users..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 sm:pl-10 pr-4 py-2 text-sm sm:text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
             </div>
             <button
               onClick={() => setShowCreateUser(true)}
@@ -4853,13 +4886,13 @@ function AdminUsersManagementComponent() {
                     )}
                     {!user.is_master_admin && (
                       <>
-                        <p className="text-xs text-slate-500 mt-2">
-                          Accessible Tabs: {userPermissions.length > 0 ? userPermissions.join(', ') : 'None'}
+                      <p className="text-xs text-slate-500 mt-2">
+                        Accessible Tabs: {userPermissions.length > 0 ? userPermissions.join(', ') : 'None'}
                         </p>
                         {user.account_type !== 'admin' && (
                           <p className="text-xs text-amber-600 mt-1">
                             Note: This user will be converted to Admin Account type when permissions are saved
-                          </p>
+                      </p>
                         )}
                       </>
                     )}
@@ -4902,7 +4935,7 @@ function AdminUsersManagementComponent() {
                           // Use editingUser's permissions if available, otherwise fall back to userPermissions
                           const currentPermissions = editingUser?.admin_tab_permissions || userPermissions;
                           const isChecked = currentPermissions.includes(tab.id);
-                          return (
+                        return (
                             <label 
                               key={tab.id} 
                               className={`flex items-center gap-2 p-2 rounded cursor-pointer transition-colors ${
@@ -4911,25 +4944,25 @@ function AdminUsersManagementComponent() {
                                   : 'hover:bg-slate-50 border-2 border-transparent'
                               }`}
                             >
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={(e) => {
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={(e) => {
                                   const currentPerms = editingUser?.admin_tab_permissions || userPermissions;
-                                  const newPermissions = e.target.checked
+                                const newPermissions = e.target.checked
                                     ? [...currentPerms, tab.id]
                                     : currentPerms.filter(p => p !== tab.id);
-                                  setEditingUser({ ...editingUser, admin_tab_permissions: newPermissions });
-                                }}
-                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
-                              />
+                                setEditingUser({ ...editingUser, admin_tab_permissions: newPermissions });
+                              }}
+                              className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                            />
                               <span className={`text-sm ${isChecked ? 'text-blue-900' : 'text-slate-700'}`}>
                                 {tab.label}
                                 {isChecked && <span className="ml-1 text-blue-600">✓</span>}
                               </span>
-                            </label>
-                          );
-                        })}
+                          </label>
+                        );
+                      })}
                     </div>
                     {tabSearchQuery && allTabs.filter(tab => 
                       tab.label.toLowerCase().includes(tabSearchQuery.toLowerCase()) ||
@@ -5357,15 +5390,15 @@ function OnboardingComponent() {
         }
 
         return {
-          owner_id: selectedAccount.id,
-          title: row.title,
-          description: row.description || '',
-          category: row.category,
-          daily_rate: parseFloat(row.dailyRate) || 0,
-          location: row.location,
+        owner_id: selectedAccount.id,
+        title: row.title,
+        description: row.description || '',
+        category: row.category,
+        daily_rate: parseFloat(row.dailyRate) || 0,
+        location: row.location,
           images: imageUrls,
-          status: 'active',
-          is_deleted: false,
+        status: 'active',
+        is_deleted: false,
         };
       }));
 
@@ -5579,13 +5612,13 @@ function OnboardingComponent() {
                             ))}
                           </div>
                         )}
-                        <input
-                          type="text"
-                          value={row.images}
-                          onChange={(e) => handleRowChange(index, 'images', e.target.value)}
+                      <input
+                        type="text"
+                        value={row.images}
+                        onChange={(e) => handleRowChange(index, 'images', e.target.value)}
                           placeholder="Or enter URLs (comma-separated)"
-                          className="w-full px-2 py-1 text-xs sm:text-sm border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        />
+                        className="w-full px-2 py-1 text-xs sm:text-sm border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      />
                       </div>
                     </td>
                     <td className="p-2">
