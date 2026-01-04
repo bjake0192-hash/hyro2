@@ -54,7 +54,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const baseUrl = Deno.env.get("BASE_URL") || "https://usehyro.com";
+    const baseUrl = Deno.env.get("SITE_URL") || "https://usehyro.com";
     const signInLink = `${baseUrl}/signin`;
 
     const newHireEmailText = `
