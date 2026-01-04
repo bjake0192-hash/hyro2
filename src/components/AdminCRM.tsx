@@ -325,9 +325,11 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
       return;
     }
 
-    // Redirect admin users away from monitoring tab (only master admin can access it)
-    if (hasAdminAccess && !isMasterAdmin && activeTab === 'monitoring') {
-      setActiveTab('welcome');
+    // Redirect admin users away from tabs they don't have access to
+    if (hasAdminAccess && !isMasterAdmin) {
+      if (activeTab === 'monitoring' || (activeTab !== 'welcome' && activeTab !== 'list' && !canAccessTab(activeTab))) {
+        setActiveTab('welcome');
+      }
     }
 
     if (hasAdminAccess) {
@@ -2054,7 +2056,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           <SystemMonitoring />
         )}
 
-        {activeTab === 'users' && (
+        {activeTab === 'users' && canAccessTab('users') && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 mb-4">
@@ -2143,7 +2145,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'bookings' && (
+        {activeTab === 'bookings' && canAccessTab('bookings') && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="relative flex-1">
@@ -2194,31 +2196,31 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'finances' && (
+        {activeTab === 'finances' && canAccessTab('finances') && (
           <FinancialOversight />
         )}
 
-        {activeTab === 'activity' && (
+        {activeTab === 'activity' && canAccessTab('activity') && (
           <UserActivityLogs />
         )}
 
-        {activeTab === 'moderation' && (
+        {activeTab === 'moderation' && canAccessTab('moderation') && (
           <ContentModeration />
         )}
 
-        {activeTab === 'security' && (
+        {activeTab === 'security' && canAccessTab('security') && (
           <SecurityCompliance />
         )}
 
-        {activeTab === 'communication' && (
+        {activeTab === 'communication' && canAccessTab('communication') && (
           <CommunicationOversight />
         )}
 
-        {activeTab === 'email-broadcast' && (
+        {activeTab === 'email-broadcast' && canAccessTab('email-broadcast') && (
           <EmailBroadcastManager />
         )}
 
-        {activeTab === 'additional-services' && (
+        {activeTab === 'additional-services' && canAccessTab('additional-services') && (
           <AdditionalServicesSettingsComponent />
         )}
 
@@ -2230,7 +2232,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           <OnboardingComponent />
         )}
 
-        {activeTab === 'test-accounts' && (
+        {activeTab === 'test-accounts' && canAccessTab('test-accounts') && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="relative flex-1 w-full">
@@ -2302,27 +2304,27 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'analytics' && (
+        {activeTab === 'analytics' && canAccessTab('analytics') && (
           <AnalyticsReporting />
         )}
 
-        {activeTab === 'configuration' && (
+        {activeTab === 'configuration' && canAccessTab('configuration') && (
           <PlatformConfiguration />
         )}
 
-        {activeTab === 'corporate' && (
+        {activeTab === 'corporate' && canAccessTab('corporate') && (
           <CorporateAccountManagement />
         )}
 
-        {activeTab === 'discounts' && (
+        {activeTab === 'discounts' && canAccessTab('discounts') && (
           <DiscountCodeManager />
         )}
 
-        {activeTab === 'maintenance' && (
+        {activeTab === 'maintenance' && canAccessTab('maintenance') && (
           <MaintenanceOperations />
         )}
 
-        {activeTab === 'accreditations' && (
+        {activeTab === 'accreditations' && canAccessTab('accreditations') && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
@@ -2418,7 +2420,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'pending-approvals' && (
+        {activeTab === 'pending-approvals' && canAccessTab('pending-approvals') && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <h2 className="text-lg sm:text-xl font-bold text-slate-900">Pending Approvals</h2>
@@ -2578,7 +2580,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'vacancies' && (
+        {activeTab === 'vacancies' && canAccessTab('vacancies') && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
@@ -2690,11 +2692,11 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'commission' && (
+        {activeTab === 'commission' && canAccessTab('commission') && (
           <CommissionManagement />
         )}
 
-        {activeTab === 'certifications' && (
+        {activeTab === 'certifications' && canAccessTab('certifications') && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
@@ -2910,7 +2912,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'listings' && (
+        {activeTab === 'listings' && canAccessTab('listings') && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
@@ -3164,11 +3166,11 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'social-media' && (
+        {activeTab === 'social-media' && canAccessTab('social-media') && (
           <SocialMediaManager />
         )}
 
-        {activeTab === 'investor-news' && (
+        {activeTab === 'investor-news' && canAccessTab('investor-news') && (
           <div>
             {/* Sub-tabs */}
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
@@ -3549,7 +3551,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'testimonials' && (
+        {activeTab === 'testimonials' && canAccessTab('testimonials') && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
@@ -3779,7 +3781,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'faqs' && (
+        {activeTab === 'faqs' && canAccessTab('faqs') && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
