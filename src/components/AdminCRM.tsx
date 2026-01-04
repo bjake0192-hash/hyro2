@@ -50,7 +50,7 @@ type User = {
   is_master_admin: boolean;
   is_business?: boolean;
   is_test_account?: boolean;
-  account_type: 'master' | 'corporate' | 'child' | 'vendor' | 'client';
+  account_type: 'master' | 'admin' | 'corporate' | 'child' | 'vendor' | 'client';
   parent_account_id?: string;
   created_at: string;
 };
@@ -119,8 +119,8 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
       ];
     }
     
-    // Regular admin sees only their allowed tabs
-    if (profile.is_admin && (profile as any).admin_tab_permissions) {
+    // Admin account type or regular admin sees only their allowed tabs
+    if ((profile.account_type === 'admin' || profile.is_admin) && (profile as any).admin_tab_permissions) {
       const permissions = (profile as any).admin_tab_permissions as string[];
       return Array.isArray(permissions) ? permissions : [];
     }
@@ -275,7 +275,8 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
     // Check admin access
     const isMasterAdmin = profile?.is_master_admin;
     const isAdmin = profile?.is_admin && !isMasterAdmin;
-    const hasAdminAccess = isMasterAdmin || isAdmin;
+    const isAdminAccountType = profile?.account_type === 'admin';
+    const hasAdminAccess = isMasterAdmin || isAdmin || isAdminAccountType;
 
     if (profile && !hasAdminAccess) {
       alert('Access denied: Admin privileges required');
@@ -4605,7 +4606,7 @@ function AdminUsersManagementComponent() {
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
-        .or('is_admin.eq.true,is_master_admin.eq.true')
+        .or('is_admin.eq.true,is_master_admin.eq.true,account_type.eq.admin')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -4621,9 +4622,18 @@ function AdminUsersManagementComponent() {
   const handleSavePermissions = async (userId: string, permissions: string[]) => {
     try {
       setSaving(true);
+      // If user doesn't have account_type='admin' yet, set it
+      const userToUpdate = adminUsers.find(u => u.id === userId);
+      const updateData: any = { admin_tab_permissions: permissions };
+      
+      // If this user should be an admin account type, set it
+      if (userToUpdate && userToUpdate.account_type !== 'admin' && !userToUpdate.is_master_admin) {
+        updateData.account_type = 'admin';
+      }
+      
       const { error } = await supabase
         .from('profiles')
-        .update({ admin_tab_permissions: permissions })
+        .update(updateData)
         .eq('id', userId);
 
       if (error) throw error;
@@ -4661,7 +4671,7 @@ function AdminUsersManagementComponent() {
           </div>
         </div>
         <p className="text-xs sm:text-sm text-slate-600">
-          Total Admin Users: {adminUsers.length} | Master Admins: {adminUsers.filter(u => u.is_master_admin).length} | Regular Admins: {adminUsers.filter(u => u.is_admin && !u.is_master_admin).length}
+          Total Admin Users: {adminUsers.length} | Master Admins: {adminUsers.filter(u => u.is_master_admin).length} | Admin Accounts: {adminUsers.filter(u => u.account_type === 'admin').length} | Regular Admins: {adminUsers.filter(u => u.is_admin && !u.is_master_admin && u.account_type !== 'admin').length}
         </p>
       </div>
 
@@ -4688,9 +4698,9 @@ function AdminUsersManagementComponent() {
                           Master Admin
                         </span>
                       )}
-                      {user.is_admin && !user.is_master_admin && (
+                      {(user.is_admin || user.account_type === 'admin') && !user.is_master_admin && (
                         <span className="px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 flex-shrink-0">
-                          Admin
+                          {user.account_type === 'admin' ? 'Admin Account' : 'Admin'}
                         </span>
                       )}
                     </div>
@@ -4699,9 +4709,16 @@ function AdminUsersManagementComponent() {
                       <p className="text-xs sm:text-sm text-slate-600 truncate">{user.business_name}</p>
                     )}
                     {!user.is_master_admin && (
-                      <p className="text-xs text-slate-500 mt-2">
-                        Accessible Tabs: {userPermissions.length > 0 ? userPermissions.join(', ') : 'None'}
-                      </p>
+                      <>
+                        <p className="text-xs text-slate-500 mt-2">
+                          Accessible Tabs: {userPermissions.length > 0 ? userPermissions.join(', ') : 'None'}
+                        </p>
+                        {user.account_type !== 'admin' && (
+                          <p className="text-xs text-amber-600 mt-1">
+                            Note: This user will be converted to Admin Account type when permissions are saved
+                          </p>
+                        )}
+                      </>
                     )}
                   </div>
                   {!user.is_master_admin && (
