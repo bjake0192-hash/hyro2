@@ -12,6 +12,11 @@ export function getDashboardPath(profile: Profile | null | undefined): string {
     return '/admin/crm';
   }
   
+  // Admin account type goes to admin CRM (not dashboard)
+  if (profile.account_type === 'admin') {
+    return '/admin/crm';
+  }
+  
   // Corporate accounts always go to corporate dashboard
   if (profile.account_type === 'corporate' || profile.is_corporate_account) {
     return '/corporate/dashboard';
