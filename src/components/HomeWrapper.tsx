@@ -1696,9 +1696,19 @@ export default function HomeWrapper(): JSX.Element {
 
               <div className="flex-1 w-full md:w-auto">
 
-                <h1 className="text-3xl md:text-6xl font-extrabold tracking-tight text-black drop-shadow-lg leading-tight">
-                  Hyro Anything
-                </h1>
+                <motion.h1 
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, ease: "easeOut" }}
+                  className="text-3xl md:text-6xl font-extrabold leading-tight mb-2"
+                >
+                  <span className="inline-block bg-gradient-to-r from-purple-600 via-purple-500 to-teal-500 bg-clip-text text-transparent tracking-tight">
+                    Hyro
+                  </span>
+                  <span className="inline-block ml-2 md:ml-3 bg-gradient-to-r from-teal-500 via-cyan-500 to-blue-500 bg-clip-text text-transparent tracking-tight">
+                    Anything
+                  </span>
+                </motion.h1>
 
                 <p className="text-sm md:text-xl text-black leading-relaxed mt-2 md:mt-3 font-medium drop-shadow-md">Compare and book Anything, Anywhere, Anytime.</p>
 
