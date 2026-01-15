@@ -21,7 +21,7 @@ import RichTextEditor from './RichTextEditor';
 type AdminCRMProps = {
   onNavigate: (page: string, data?: string) => void;
 };
- 
+
 function TabButton({ icon, label, tab, activeTab, onClick }: { icon: React.ReactNode; label: string; tab: string; activeTab: string; onClick: (tab: any) => void }) {
   return (
     <button
@@ -160,18 +160,26 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
         account_type: profile.account_type,
         is_admin: profile.is_admin,
         admin_tab_permissions: permissions,
+        admin_tab_permissions_stringified: JSON.stringify(permissions),
         permissionsType: typeof permissions,
         isArray: Array.isArray(permissions),
         permissionsLength: Array.isArray(permissions) ? permissions.length : 0,
-        rawPermissions: (profile as any).admin_tab_permissions
+        rawPermissions: (profile as any).admin_tab_permissions,
+        rawPermissions_stringified: JSON.stringify((profile as any).admin_tab_permissions)
       });
       
       if (permissions && Array.isArray(permissions) && permissions.length > 0) {
-        console.log('Returning permissions:', permissions);
-        return permissions;
+        // Ensure all permissions are strings and trim whitespace
+        const normalizedPermissions = permissions.map(p => String(p).trim()).filter(p => p.length > 0);
+        console.log('✅ Returning permissions:', JSON.stringify(normalizedPermissions), 'Length:', normalizedPermissions.length);
+        // Log each permission individually
+        normalizedPermissions.forEach((perm, idx) => {
+          console.log(`  Permission ${idx}:`, perm, 'Type:', typeof perm);
+        });
+        return normalizedPermissions;
       }
       // If admin but no permissions set yet, return empty array
-      console.log('No valid permissions found, returning empty array');
+      console.log('❌ No valid permissions found, returning empty array');
       return [];
     }
     
@@ -182,14 +190,34 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
   const isMasterAdmin = profile?.is_master_admin;
   const canAccessTab = (tabId: string): boolean => {
     if (isMasterAdmin) return true;
-    const hasAccess = allowedTabs.includes(tabId);
+    
+    // Get fresh permissions to avoid stale closure issues
+    const currentAllowedTabs = getAllowedTabs();
+    
+    // Normalize tab IDs for comparison (trim whitespace, handle case)
+    const normalizedTabId = tabId.trim().toLowerCase();
+    const normalizedAllowedTabs = currentAllowedTabs.map(t => String(t).trim().toLowerCase());
+    const hasAccess = normalizedAllowedTabs.includes(normalizedTabId);
+    
     // Only log when checking actual tabs (not during initial render of all tabs)
     if (profile && (profile.account_type === 'admin' || (profile as any).is_admin) && !isMasterAdmin && tabId !== 'welcome' && tabId !== 'list') {
-      console.log(`canAccessTab check for "${tabId}":`, {
+      console.log(`🔍 canAccessTab check for "${tabId}":`, {
         tabId,
-        allowedTabs: JSON.stringify(allowedTabs),
+        normalizedTabId,
+        allowedTabs: JSON.stringify(currentAllowedTabs),
+        allowedTabsArray: currentAllowedTabs,
+        normalizedAllowedTabs: JSON.stringify(normalizedAllowedTabs),
         hasAccess,
-        profilePermissions: JSON.stringify((profile as any).admin_tab_permissions)
+        includesCheck: normalizedAllowedTabs.includes(normalizedTabId),
+        profilePermissions: JSON.stringify((profile as any).admin_tab_permissions),
+        profilePermissionsArray: (profile as any).admin_tab_permissions,
+        // Check each permission individually
+        permissionsCheck: currentAllowedTabs.map(p => ({ 
+          perm: p, 
+          normalizedPerm: String(p).trim().toLowerCase(),
+          matches: String(p).trim().toLowerCase() === normalizedTabId,
+          type: typeof p 
+        }))
       });
     }
     return hasAccess;
@@ -385,11 +413,14 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
         activeTab,
         currentTabAccess,
         allowedTabs: JSON.stringify(currentAllowedTabs),
+        allowedTabsArray: currentAllowedTabs,
         allowedTabsLength: currentAllowedTabs.length,
         profilePermissions: JSON.stringify(profile ? (profile as any).admin_tab_permissions : null),
+        profilePermissionsArray: profile ? (profile as any).admin_tab_permissions : null,
         account_type: profile?.account_type,
         is_admin: (profile as any)?.is_admin,
-        profileId: profile?.id
+        profileId: profile?.id,
+        includesActiveTab: currentAllowedTabs.includes(activeTab)
       });
       
       if (activeTab === 'monitoring' || (activeTab !== 'welcome' && activeTab !== 'list' && !currentTabAccess)) {
@@ -2122,7 +2153,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           <SystemMonitoring />
         )}
 
-        {activeTab === 'users' && (isMasterAdmin || canAccessTab('users')) && (
+        {activeTab === 'users' && (isMasterAdmin || allowedTabs.includes('users') || canAccessTab('users')) && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 mb-4">
@@ -2211,7 +2242,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'bookings' && canAccessTab('bookings') && (
+        {activeTab === 'bookings' && (isMasterAdmin || allowedTabs.includes('bookings') || canAccessTab('bookings')) && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="relative flex-1">
@@ -2262,31 +2293,31 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'finances' && canAccessTab('finances') && (
+        {activeTab === 'finances' && (isMasterAdmin || allowedTabs.includes('finances') || canAccessTab('finances')) && (
           <FinancialOversight />
         )}
 
-        {activeTab === 'activity' && canAccessTab('activity') && (
+        {activeTab === 'activity' && (isMasterAdmin || allowedTabs.includes('activity') || canAccessTab('activity')) && (
           <UserActivityLogs />
         )}
 
-        {activeTab === 'moderation' && canAccessTab('moderation') && (
+        {activeTab === 'moderation' && (isMasterAdmin || allowedTabs.includes('moderation') || canAccessTab('moderation')) && (
           <ContentModeration />
         )}
 
-        {activeTab === 'security' && canAccessTab('security') && (
+        {activeTab === 'security' && (isMasterAdmin || allowedTabs.includes('security') || canAccessTab('security')) && (
           <SecurityCompliance />
         )}
 
-        {activeTab === 'communication' && canAccessTab('communication') && (
+        {activeTab === 'communication' && (isMasterAdmin || allowedTabs.includes('communication') || canAccessTab('communication')) && (
           <CommunicationOversight />
         )}
 
-        {activeTab === 'email-broadcast' && canAccessTab('email-broadcast') && (
+        {activeTab === 'email-broadcast' && (isMasterAdmin || allowedTabs.includes('email-broadcast') || canAccessTab('email-broadcast')) && (
           <EmailBroadcastManager />
         )}
 
-        {activeTab === 'additional-services' && canAccessTab('additional-services') && (
+        {activeTab === 'additional-services' && (isMasterAdmin || allowedTabs.includes('additional-services') || canAccessTab('additional-services')) && (
           <AdditionalServicesSettingsComponent />
         )}
 
@@ -2298,7 +2329,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           <OnboardingComponent />
         )}
 
-        {activeTab === 'test-accounts' && canAccessTab('test-accounts') && (
+        {activeTab === 'test-accounts' && (isMasterAdmin || allowedTabs.includes('test-accounts') || canAccessTab('test-accounts')) && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="relative flex-1 w-full">
@@ -2370,27 +2401,27 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'analytics' && canAccessTab('analytics') && (
+        {activeTab === 'analytics' && (isMasterAdmin || allowedTabs.includes('analytics') || canAccessTab('analytics')) && (
           <AnalyticsReporting />
         )}
 
-        {activeTab === 'configuration' && canAccessTab('configuration') && (
+        {activeTab === 'configuration' && (isMasterAdmin || allowedTabs.includes('configuration') || canAccessTab('configuration')) && (
           <PlatformConfiguration />
         )}
 
-        {activeTab === 'corporate' && canAccessTab('corporate') && (
+        {activeTab === 'corporate' && (isMasterAdmin || allowedTabs.includes('corporate') || canAccessTab('corporate')) && (
           <CorporateAccountManagement />
         )}
 
-        {activeTab === 'discounts' && canAccessTab('discounts') && (
+        {activeTab === 'discounts' && (isMasterAdmin || allowedTabs.includes('discounts') || canAccessTab('discounts')) && (
           <DiscountCodeManager />
         )}
 
-        {activeTab === 'maintenance' && canAccessTab('maintenance') && (
+        {activeTab === 'maintenance' && (isMasterAdmin || allowedTabs.includes('maintenance') || canAccessTab('maintenance')) && (
           <MaintenanceOperations />
         )}
 
-        {activeTab === 'accreditations' && canAccessTab('accreditations') && (
+        {activeTab === 'accreditations' && (isMasterAdmin || allowedTabs.includes('accreditations') || canAccessTab('accreditations')) && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
@@ -2486,7 +2517,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'pending-approvals' && canAccessTab('pending-approvals') && (
+        {activeTab === 'pending-approvals' && (isMasterAdmin || allowedTabs.includes('pending-approvals') || canAccessTab('pending-approvals')) && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <h2 className="text-lg sm:text-xl font-bold text-slate-900">Pending Approvals</h2>
@@ -2646,7 +2677,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'vacancies' && canAccessTab('vacancies') && (
+        {activeTab === 'vacancies' && (isMasterAdmin || allowedTabs.includes('vacancies') || canAccessTab('vacancies')) && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
@@ -2758,11 +2789,11 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'commission' && canAccessTab('commission') && (
+        {activeTab === 'commission' && (isMasterAdmin || allowedTabs.includes('commission') || canAccessTab('commission')) && (
           <CommissionManagement />
         )}
 
-        {activeTab === 'certifications' && canAccessTab('certifications') && (
+        {activeTab === 'certifications' && (isMasterAdmin || allowedTabs.includes('certifications') || canAccessTab('certifications')) && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
@@ -2978,7 +3009,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'listings' && canAccessTab('listings') && (
+        {activeTab === 'listings' && (isMasterAdmin || allowedTabs.includes('listings') || canAccessTab('listings')) && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
@@ -3232,11 +3263,11 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'social-media' && canAccessTab('social-media') && (
+        {activeTab === 'social-media' && (isMasterAdmin || allowedTabs.includes('social-media') || canAccessTab('social-media')) && (
           <SocialMediaManager />
         )}
 
-        {activeTab === 'investor-news' && canAccessTab('investor-news') && (
+        {activeTab === 'investor-news' && (isMasterAdmin || allowedTabs.includes('investor-news') || canAccessTab('investor-news')) && (
           <div>
             {/* Sub-tabs */}
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
@@ -3617,7 +3648,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'testimonials' && canAccessTab('testimonials') && (
+        {activeTab === 'testimonials' && (isMasterAdmin || allowedTabs.includes('testimonials') || canAccessTab('testimonials')) && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
@@ -3847,7 +3878,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
           </div>
         )}
 
-        {activeTab === 'faqs' && canAccessTab('faqs') && (
+        {activeTab === 'faqs' && (isMasterAdmin || allowedTabs.includes('faqs') || canAccessTab('faqs')) && (
           <div>
             <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
