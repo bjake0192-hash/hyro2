@@ -21,7 +21,7 @@ import RichTextEditor from './RichTextEditor';
 type AdminCRMProps = {
   onNavigate: (page: string, data?: string) => void;
 };
-
+ 
 function TabButton({ icon, label, tab, activeTab, onClick }: { icon: React.ReactNode; label: string; tab: string; activeTab: string; onClick: (tab: any) => void }) {
   return (
     <button
