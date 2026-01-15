@@ -1680,8 +1680,8 @@ export default function HomeWrapper(): JSX.Element {
         {/* Background Image with Dark Overlay */}
         <div className="absolute inset-0">
           <img
-            src="https://images.unsplash.com/photo-1581092160562-40aa08e78837?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80"
-            alt="Construction equipment"
+            src="https://images.unsplash.com/photo-1514565131-fce0801e5785?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80"
+            alt="Aerial cityscape at dusk"
             className="w-full h-full object-cover"
           />
           {/* Dark overlay to make content stand out */}
@@ -1696,11 +1696,11 @@ export default function HomeWrapper(): JSX.Element {
 
               <div className="flex-1 w-full md:w-auto">
 
-                <h1 className="text-3xl md:text-6xl font-extrabold tracking-tight text-white drop-shadow-lg leading-tight">
+                <h1 className="text-3xl md:text-6xl font-extrabold tracking-tight text-black drop-shadow-lg leading-tight">
                   Hyro Anything
                 </h1>
 
-                <p className="text-sm md:text-xl text-slate-100 leading-relaxed mt-2 md:mt-3 font-medium drop-shadow-md">Compare and book Anything, Anywhere, Anytime.</p>
+                <p className="text-sm md:text-xl text-black leading-relaxed mt-2 md:mt-3 font-medium drop-shadow-md">Compare and book Anything, Anywhere, Anytime.</p>
 
 
 
