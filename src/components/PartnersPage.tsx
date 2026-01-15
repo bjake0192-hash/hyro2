@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Handshake, ArrowRight, Mail, Building2, Users, TrendingUp, Shield, Zap } from 'lucide-react';
+import { Handshake, ArrowRight, Mail, Building2, Users, TrendingUp, Shield, Zap, CheckCircle2, Globe, Award, Target } from 'lucide-react';
 import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function PartnersPage() {
@@ -31,24 +31,34 @@ export default function PartnersPage() {
 
   const benefits = [
     {
-      icon: <Users className="w-6 h-6" />,
+      icon: Users,
       title: 'Access to Our Client Base',
       description: 'Reach thousands of equipment rental clients actively seeking services.',
     },
     {
-      icon: <TrendingUp className="w-6 h-6" />,
+      icon: TrendingUp,
       title: 'Increased Visibility',
       description: 'Get featured in our partner directory and receive referrals from our platform.',
     },
     {
-      icon: <Shield className="w-6 h-6" />,
+      icon: Shield,
       title: 'Trusted Partnership',
       description: 'Build credibility through association with Hyro\'s trusted brand.',
     },
     {
-      icon: <Zap className="w-6 h-6" />,
+      icon: Zap,
       title: 'Easy Integration',
       description: 'Simple onboarding process with dedicated partner support.',
+    },
+    {
+      icon: Globe,
+      title: 'Market Expansion',
+      description: 'Access new markets and customer segments through our platform.',
+    },
+    {
+      icon: Award,
+      title: 'Recognition',
+      description: 'Get featured as a preferred partner and build your reputation.',
     },
   ];
 
@@ -65,85 +75,151 @@ export default function PartnersPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-cyan-50/30">
-        {/* Hero Section */}
-        <section className="relative overflow-hidden bg-gradient-to-r from-blue-600 via-cyan-600 to-teal-600 text-white">
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 md:py-20 lg:py-24">
-          <div className="text-center max-w-3xl mx-auto">
-            <div className="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 bg-white/20 rounded-2xl mb-4 sm:mb-6 backdrop-blur-sm">
-              <Handshake className="w-7 h-7 sm:w-8 sm:h-8 md:w-10 md:h-10 text-white" />
+    <div className="min-h-screen bg-slate-50">
+      {/* Hero Section */}
+      <section className="relative bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white py-24 sm:py-32 md:py-40 overflow-hidden">
+        {/* Subtle luxury background */}
+        <div className="absolute inset-0">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(120,119,198,0.1),transparent_50%)]"></div>
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(59,130,246,0.08),transparent_50%)]"></div>
+          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
+        </div>
+        <div className="relative max-w-6xl mx-auto px-6 sm:px-8 lg:px-12">
+          <div className="max-w-4xl">
+            <div className="mb-12">
+              <div className="inline-flex items-center gap-3 px-6 py-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-full">
+                <div className="w-1.5 h-1.5 rounded-full bg-amber-400"></div>
+                <span className="text-sm font-medium tracking-[0.1em] uppercase text-slate-300">Partner Opportunity</span>
+              </div>
             </div>
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 sm:mb-6 leading-tight px-2">
-              Partner with Hyro
+            <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-light mb-10 leading-[1.05] tracking-tight text-white">
+              Partner with the Future of
+              <span className="block mt-3 font-normal bg-gradient-to-r from-white via-slate-100 to-white bg-clip-text text-transparent">
+                Equipment Sharing
+              </span>
             </h1>
-            <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-blue-100 mb-6 sm:mb-8 leading-relaxed px-2">
+            <p className="text-lg sm:text-xl md:text-2xl text-slate-400 mb-14 max-w-2xl leading-relaxed font-light tracking-wide">
               Join our network of trusted service providers and grow your business by serving our equipment rental community.
             </p>
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center px-4">
-              <a
-                href="#benefits"
-                className="inline-flex items-center justify-center px-6 sm:px-8 py-3 sm:py-4 bg-white text-blue-600 rounded-lg font-semibold hover:bg-blue-50 transition-all shadow-lg hover:shadow-xl text-sm sm:text-base"
-              >
-                Learn More
-                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 ml-2" />
-              </a>
+            <div className="flex flex-col sm:flex-row items-start gap-4">
               <a
                 href="#contact"
-                className="inline-flex items-center justify-center px-6 sm:px-8 py-3 sm:py-4 bg-blue-700/50 backdrop-blur-sm text-white rounded-lg font-semibold hover:bg-blue-700 transition-all border-2 border-white/30 text-sm sm:text-base"
+                className="group px-8 py-4 bg-white text-slate-950 rounded-lg font-medium text-base hover:bg-slate-100 transition-all duration-500 flex items-center gap-3 tracking-wide"
               >
-                Become a Partner
+                <span>Become a Partner</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-500" />
+              </a>
+              <a
+                href="#benefits"
+                className="px-8 py-4 border border-white/20 text-white rounded-lg font-medium text-base hover:bg-white/5 hover:border-white/30 transition-all duration-500 backdrop-blur-sm tracking-wide"
+              >
+                Learn More
               </a>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Benefits Section */}
-      <section id="benefits" className="py-12 sm:py-16 md:py-20 lg:py-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-8 sm:mb-12 md:mb-16">
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 mb-3 sm:mb-4 px-2">
-              Why Partner with Us?
+      {/* Stats Section - Luxury Presentation */}
+      <section className="py-24 sm:py-32 bg-white relative border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12">
+            <div className="text-center">
+              <div className="inline-flex items-center justify-center w-16 h-16 mb-8">
+                <div className="w-full h-full rounded-full border-2 border-slate-300 flex items-center justify-center">
+                  <Users className="w-7 h-7 text-slate-700" />
+                </div>
+              </div>
+              <div className="text-5xl sm:text-6xl md:text-7xl font-light text-slate-900 mb-3 leading-none tracking-tight">500+</div>
+              <div className="text-xs text-slate-500 font-medium uppercase tracking-[0.15em]">Active Users</div>
+            </div>
+            <div className="text-center">
+              <div className="inline-flex items-center justify-center w-16 h-16 mb-8">
+                <div className="w-full h-full rounded-full border-2 border-slate-300 flex items-center justify-center">
+                  <Building2 className="w-7 h-7 text-slate-700" />
+                </div>
+              </div>
+              <div className="text-5xl sm:text-6xl md:text-7xl font-light text-slate-900 mb-3 leading-none tracking-tight">50+</div>
+              <div className="text-xs text-slate-500 font-medium uppercase tracking-[0.15em]">Vendors</div>
+            </div>
+            <div className="text-center">
+              <div className="inline-flex items-center justify-center w-16 h-16 mb-8">
+                <div className="w-full h-full rounded-full border-2 border-slate-300 flex items-center justify-center">
+                  <Handshake className="w-7 h-7 text-slate-700" />
+                </div>
+              </div>
+              <div className="text-5xl sm:text-6xl md:text-7xl font-light text-slate-900 mb-3 leading-none tracking-tight">25+</div>
+              <div className="text-xs text-slate-500 font-medium uppercase tracking-[0.15em]">Partners</div>
+            </div>
+            <div className="text-center">
+              <div className="inline-flex items-center justify-center w-16 h-16 mb-8">
+                <div className="w-full h-full rounded-full border-2 border-slate-300 flex items-center justify-center">
+                  <CheckCircle2 className="w-7 h-7 text-slate-700" />
+                </div>
+              </div>
+              <div className="text-5xl sm:text-6xl md:text-7xl font-light text-slate-900 mb-3 leading-none tracking-tight">95%</div>
+              <div className="text-xs text-slate-500 font-medium uppercase tracking-[0.15em]">Satisfaction Rate</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Benefits Section - Luxury Grid */}
+      <section id="benefits" className="py-32 sm:py-40 md:py-48 bg-white relative">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
+          <div className="mb-24 md:mb-32 text-center max-w-3xl mx-auto">
+            <div className="inline-flex items-center gap-2 mb-8">
+              <div className="w-px h-6 bg-slate-300"></div>
+              <span className="text-xs font-medium text-slate-500 uppercase tracking-[0.2em]">Partnership Benefits</span>
+              <div className="w-px h-6 bg-slate-300"></div>
+            </div>
+            <h2 className="text-5xl sm:text-6xl md:text-7xl font-light text-slate-900 mb-8 leading-[1.1] tracking-tight">
+              Why Partner with <span className="font-normal">Hyro</span>
             </h2>
-            <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto px-4">
+            <p className="text-lg sm:text-xl text-slate-600 leading-relaxed font-light tracking-wide">
               Join a growing ecosystem of service providers helping equipment rental clients succeed.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 md:gap-8">
-            {benefits.map((benefit, index) => (
-              <div
-                key={index}
-                className="bg-white rounded-xl p-5 sm:p-6 md:p-8 shadow-sm hover:shadow-lg transition-all border border-slate-200 hover:border-blue-300"
-              >
-                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg flex items-center justify-center text-white mb-3 sm:mb-4">
-                  {benefit.icon}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-12">
+            {benefits.map((benefit, index) => {
+              const IconComponent = benefit.icon;
+              return (
+                <div key={index} className="group border-t border-slate-200 pt-12 pb-8 hover:border-slate-300 transition-colors duration-500">
+                  <div className="w-12 h-12 mb-8 flex items-center justify-center">
+                    <div className="w-full h-full rounded-full border border-slate-300 flex items-center justify-center group-hover:border-slate-400 transition-colors">
+                      <IconComponent className="w-6 h-6 text-slate-600" />
+                    </div>
+                  </div>
+                  <h3 className="text-2xl font-light text-slate-900 mb-4 leading-tight tracking-tight">{benefit.title}</h3>
+                  <p className="text-slate-600 leading-relaxed text-base font-light">
+                    {benefit.description}
+                  </p>
                 </div>
-                <h3 className="text-lg sm:text-xl font-semibold text-slate-900 mb-2 sm:mb-3">
-                  {benefit.title}
-                </h3>
-                <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                  {benefit.description}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* How It Works Section */}
-      <section className="py-12 sm:py-16 md:py-20 lg:py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-8 sm:mb-12 md:mb-16">
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 mb-3 sm:mb-4 px-2">
-              How Partnership Works
+      <section className="py-32 sm:py-40 md:py-48 bg-slate-50 relative border-y border-slate-200">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
+          <div className="mb-24 md:mb-32 text-center max-w-3xl mx-auto">
+            <div className="inline-flex items-center gap-2 mb-8">
+              <div className="w-px h-6 bg-slate-300"></div>
+              <span className="text-xs font-medium text-slate-500 uppercase tracking-[0.2em]">Partnership Process</span>
+              <div className="w-px h-6 bg-slate-300"></div>
+            </div>
+            <h2 className="text-5xl sm:text-6xl md:text-7xl font-light text-slate-900 mb-8 leading-[1.1] tracking-tight">
+              How Partnership <span className="font-normal">Works</span>
             </h2>
-            <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto px-4">
+            <p className="text-lg sm:text-xl text-slate-600 leading-relaxed font-light tracking-wide">
               Simple steps to start partnering with Hyro and serving our clients.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 md:gap-12">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-12">
             {[
               {
                 step: '01',
@@ -161,23 +237,12 @@ export default function PartnersPage() {
                 description: 'Once approved, get listed in our partner directory and start receiving referrals.',
               },
             ].map((item, index) => (
-              <div key={index} className="relative">
-                <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-2xl p-5 sm:p-6 md:p-8 border border-blue-100">
-                  <div className="text-4xl sm:text-5xl md:text-6xl font-bold text-blue-200 mb-3 sm:mb-4">
-                    {item.step}
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mb-2 sm:mb-3">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                    {item.description}
-                  </p>
-                </div>
-                {index < 2 && (
-                  <div className="hidden md:block absolute top-1/2 -right-6 transform -translate-y-1/2">
-                    <ArrowRight className="w-8 h-8 text-blue-300" />
-                  </div>
-                )}
+              <div key={index} className="group border-t border-slate-200 pt-12 pb-8 hover:border-slate-300 transition-colors duration-500">
+                <div className="text-6xl md:text-7xl font-light text-slate-300 mb-6 leading-none tracking-tight">{item.step}</div>
+                <h3 className="text-2xl font-light text-slate-900 mb-4 leading-tight tracking-tight">{item.title}</h3>
+                <p className="text-slate-600 leading-relaxed text-base font-light">
+                  {item.description}
+                </p>
               </div>
             ))}
           </div>
@@ -185,22 +250,27 @@ export default function PartnersPage() {
       </section>
 
       {/* Contact Form Section */}
-      <section id="contact" className="py-12 sm:py-16 md:py-20 lg:py-24">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-white rounded-2xl shadow-xl p-5 sm:p-6 md:p-10 lg:p-12 border border-slate-200">
-            <div className="text-center mb-6 sm:mb-8 md:mb-12">
-              <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 mb-3 sm:mb-4">
-                Become a Partner
-              </h2>
-              <p className="text-base sm:text-lg text-slate-600 px-2">
-                Fill out the form below and our partnership team will get in touch with you.
-              </p>
+      <section id="contact" className="py-32 sm:py-40 md:py-48 bg-white relative">
+        <div className="max-w-5xl mx-auto px-6 sm:px-8 lg:px-12">
+          <div className="mb-16 text-center max-w-3xl mx-auto">
+            <div className="inline-flex items-center gap-2 mb-8">
+              <div className="w-px h-6 bg-slate-300"></div>
+              <span className="text-xs font-medium text-slate-500 uppercase tracking-[0.2em]">Get Started</span>
+              <div className="w-px h-6 bg-slate-300"></div>
             </div>
+            <h2 className="text-5xl sm:text-6xl md:text-7xl font-light text-slate-900 mb-8 leading-[1.1] tracking-tight">
+              Become a <span className="font-normal">Partner</span>
+            </h2>
+            <p className="text-lg sm:text-xl text-slate-600 leading-relaxed font-light tracking-wide">
+              Fill out the form below and our partnership team will get in touch with you.
+            </p>
+          </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+          <div className="bg-white border-t border-slate-200 pt-12">
+            <form onSubmit={handleSubmit} className="space-y-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div>
-                  <label htmlFor="companyName" className="block text-sm font-semibold text-slate-700 mb-2">
+                  <label htmlFor="companyName" className="block text-xs font-medium text-slate-500 uppercase tracking-[0.1em] mb-3">
                     Company Name <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -209,13 +279,13 @@ export default function PartnersPage() {
                     required
                     value={formData.companyName}
                     onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
-                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-slate-900 text-sm sm:text-base"
+                    className="w-full px-4 py-3 border-b border-slate-300 focus:border-slate-900 bg-transparent text-slate-900 text-base font-light focus:outline-none transition-colors"
                     placeholder="Your company name"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="contactName" className="block text-sm font-semibold text-slate-700 mb-2">
+                  <label htmlFor="contactName" className="block text-xs font-medium text-slate-500 uppercase tracking-[0.1em] mb-3">
                     Contact Name <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -224,15 +294,15 @@ export default function PartnersPage() {
                     required
                     value={formData.contactName}
                     onChange={(e) => setFormData({ ...formData, contactName: e.target.value })}
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-slate-900"
+                    className="w-full px-4 py-3 border-b border-slate-300 focus:border-slate-900 bg-transparent text-slate-900 text-base font-light focus:outline-none transition-colors"
                     placeholder="Your name"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div>
-                  <label htmlFor="email" className="block text-sm font-semibold text-slate-700 mb-2">
+                  <label htmlFor="email" className="block text-xs font-medium text-slate-500 uppercase tracking-[0.1em] mb-3">
                     Email Address <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -241,13 +311,13 @@ export default function PartnersPage() {
                     required
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-slate-900 text-sm sm:text-base"
+                    className="w-full px-4 py-3 border-b border-slate-300 focus:border-slate-900 bg-transparent text-slate-900 text-base font-light focus:outline-none transition-colors"
                     placeholder="your@email.com"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="phone" className="block text-sm font-semibold text-slate-700 mb-2">
+                  <label htmlFor="phone" className="block text-xs font-medium text-slate-500 uppercase tracking-[0.1em] mb-3">
                     Phone Number
                   </label>
                   <input
@@ -255,14 +325,14 @@ export default function PartnersPage() {
                     id="phone"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-slate-900"
+                    className="w-full px-4 py-3 border-b border-slate-300 focus:border-slate-900 bg-transparent text-slate-900 text-base font-light focus:outline-none transition-colors"
                     placeholder="+44 123 456 7890"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="serviceType" className="block text-sm font-semibold text-slate-700 mb-2">
+                <label htmlFor="serviceType" className="block text-xs font-medium text-slate-500 uppercase tracking-[0.1em] mb-3">
                   Service Type <span className="text-red-500">*</span>
                 </label>
                 <select
@@ -270,7 +340,7 @@ export default function PartnersPage() {
                   required
                   value={formData.serviceType}
                   onChange={(e) => setFormData({ ...formData, serviceType: e.target.value })}
-                  className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-slate-900 bg-white text-sm sm:text-base"
+                  className="w-full px-4 py-3 border-b border-slate-300 focus:border-slate-900 bg-transparent text-slate-900 text-base font-light focus:outline-none transition-colors"
                 >
                   <option value="">Select a service type</option>
                   {serviceTypes.map((type) => (
@@ -282,7 +352,7 @@ export default function PartnersPage() {
               </div>
 
               <div>
-                <label htmlFor="website" className="block text-sm font-semibold text-slate-700 mb-2">
+                <label htmlFor="website" className="block text-xs font-medium text-slate-500 uppercase tracking-[0.1em] mb-3">
                   Website
                 </label>
                 <input
@@ -290,13 +360,13 @@ export default function PartnersPage() {
                   id="website"
                   value={formData.website}
                   onChange={(e) => setFormData({ ...formData, website: e.target.value })}
-                  className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-slate-900 text-sm sm:text-base"
+                  className="w-full px-4 py-3 border-b border-slate-300 focus:border-slate-900 bg-transparent text-slate-900 text-base font-light focus:outline-none transition-colors"
                   placeholder="https://yourwebsite.com"
                 />
               </div>
 
               <div>
-                <label htmlFor="message" className="block text-sm font-semibold text-slate-700 mb-2">
+                <label htmlFor="message" className="block text-xs font-medium text-slate-500 uppercase tracking-[0.1em] mb-3">
                   Tell us about your services <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -305,52 +375,66 @@ export default function PartnersPage() {
                   rows={5}
                   value={formData.message}
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-slate-900 resize-none text-sm sm:text-base"
+                  className="w-full px-4 py-3 border-b border-slate-300 focus:border-slate-900 bg-transparent text-slate-900 resize-none text-base font-light focus:outline-none transition-colors"
                   placeholder="Describe your services and how they can benefit our clients..."
                 />
               </div>
 
-              <button
-                type="submit"
-                className="w-full md:w-auto px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-blue-600 to-cyan-600 text-white rounded-lg font-semibold hover:from-blue-700 hover:to-cyan-700 transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2 text-sm sm:text-base"
-              >
-                Submit Application
-                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
-              </button>
+              <div className="pt-4">
+                <button
+                  type="submit"
+                  className="group px-8 py-4 bg-slate-950 text-white rounded-lg font-medium text-base hover:bg-slate-900 transition-all duration-500 flex items-center gap-3 tracking-wide"
+                >
+                  <span>Submit Application</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-500" />
+                </button>
+              </div>
             </form>
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-12 sm:py-16 md:py-20 lg:py-24 bg-gradient-to-r from-blue-600 to-cyan-600 text-white">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <Building2 className="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-4 sm:mb-6 opacity-90" />
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-3 sm:mb-4 px-2">
-            Ready to Grow Your Business?
+      {/* Contact Section */}
+      <section className="py-32 sm:py-40 md:py-48 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white relative overflow-hidden border-t border-slate-800">
+        <div className="absolute inset-0">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(120,119,198,0.08),transparent_50%)]"></div>
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(59,130,246,0.06),transparent_50%)]"></div>
+          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
+        </div>
+        <div className="relative max-w-5xl mx-auto px-6 sm:px-8 lg:px-12">
+          <div className="mb-12">
+            <div className="inline-flex items-center gap-3 px-6 py-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-full">
+              <div className="w-1.5 h-1.5 rounded-full bg-amber-400"></div>
+              <span className="text-sm font-medium tracking-[0.1em] uppercase text-slate-300">Get in Touch</span>
+            </div>
+          </div>
+          <h2 className="text-5xl sm:text-6xl md:text-7xl font-light mb-10 leading-[1.1] tracking-tight text-white max-w-3xl">
+            Ready to Partner with <span className="font-normal">Hyro?</span>
           </h2>
-          <p className="text-base sm:text-lg md:text-xl text-blue-100 mb-6 sm:mb-8 max-w-2xl mx-auto px-4">
-            Join our partner network today and start connecting with thousands of equipment rental clients.
+          <p className="text-lg sm:text-xl text-slate-400 mb-16 max-w-2xl leading-relaxed font-light tracking-wide">
+            We would welcome the opportunity to discuss how you can be part of Hyro's partner network. Let us explore opportunities together.
           </p>
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center px-4">
-            <a
-              href="#contact"
-              className="inline-flex items-center justify-center px-6 sm:px-8 py-3 sm:py-4 bg-white text-blue-600 rounded-lg font-semibold hover:bg-blue-50 transition-all shadow-lg text-sm sm:text-base"
-            >
-              Apply Now
-              <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 ml-2" />
-            </a>
-            <a
-              href="mailto:partners@usehyro.com"
-              className="inline-flex items-center justify-center px-6 sm:px-8 py-3 sm:py-4 bg-blue-700/50 backdrop-blur-sm text-white rounded-lg font-semibold hover:bg-blue-700 transition-all border-2 border-white/30 text-sm sm:text-base"
-            >
-              <Mail className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-              Email Us
-            </a>
+          <div className="bg-white/5 backdrop-blur-sm border border-white/10 p-10 sm:p-12 md:p-14">
+            <div className="space-y-8 text-left max-w-md">
+              <div className="flex items-start gap-6 group">
+                <div className="flex-shrink-0 w-12 h-12 border border-white/20 rounded-full flex items-center justify-center group-hover:border-white/30 transition-colors">
+                  <Mail className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="font-light text-lg mb-3 text-slate-300 uppercase tracking-[0.1em]">Email</h3>
+                  <a 
+                    href="mailto:partners@usehyro.com" 
+                    className="text-white hover:text-slate-200 transition-colors text-lg font-light break-all inline-flex items-center gap-3 group tracking-wide"
+                  >
+                    partners@usehyro.com
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-500" />
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
     </div>
   );
 }
-
