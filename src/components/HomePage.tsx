@@ -174,7 +174,7 @@ export default function HomePage() {
 
   // Nice hero headline with subtle subtext
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-sky-50">
+    <div className="min-h-screen bg-slate-50">
       {/* Location indicator (top-left) */}
       <div className="absolute top-4 left-4 z-50">
         <LocationIndicator onLocationDetected={(coords) => setUserCoords(coords)} />
@@ -182,16 +182,24 @@ export default function HomePage() {
 
       {/* HERO */}
       <section className="relative overflow-hidden">
-        <div className="absolute -left-20 -top-24 w-96 h-96 bg-white opacity-8 rounded-full blur-3xl transform rotate-12"></div>
-        <div className="absolute right-0 -bottom-24 w-[520px] h-[520px] bg-white opacity-6 rounded-full blur-3xl"></div>
+        {/* Background Image with Dark Overlay */}
+        <div className="absolute inset-0">
+          <img
+            src="https://images.unsplash.com/photo-1581092160562-40aa08e78837?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80"
+            alt="Construction equipment"
+            className="w-full h-full object-cover"
+          />
+          {/* Dark overlay to make text stand out */}
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-900/75 via-slate-800/70 to-slate-900/75"></div>
+        </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7">
-              <h1 className="text-4xl sm:text-5xl font-extrabold text-slate-900 leading-tight">
+              <h1 className="text-4xl sm:text-5xl font-extrabold text-white leading-tight drop-shadow-lg">
                 {t("home.hero.title", "Rent equipment nearby — fast, reliable, local")}
               </h1>
-              <p className="mt-4 text-lg text-slate-600 max-w-2xl">
+              <p className="mt-4 text-lg text-slate-100 max-w-2xl drop-shadow-md">
                 {t(
                   "home.hero.subtitle",
                   "From heavy machinery to vans and tools — find local owners, compare prices and book with confidence."
@@ -366,4 +374,4 @@ export default function HomePage() {
       </section>
     </div>
   );
-} 
+}
