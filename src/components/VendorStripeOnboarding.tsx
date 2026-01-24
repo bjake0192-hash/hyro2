@@ -1,15 +1,60 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
-import { CreditCard, CheckCircle, XCircle, Loader, ExternalLink } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { CreditCard, CheckCircle, XCircle, Loader, ExternalLink, RefreshCw } from 'lucide-react';
 
 export default function VendorStripeOnboarding() {
-  const { profile, user } = useAuth();
+  const { profile, user, refreshProfile } = useAuth();
+  const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [creatingAccount, setCreatingAccount] = useState(false);
   const [accountStatus, setAccountStatus] = useState<string | null>(null);
-  const [onboardingUrl, setOnboardingUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
+
+  // Check account status directly from Stripe API
+  const checkAccountStatus = async () => {
+    if (!profile?.stripe_connect_account_id || !user) return;
+
+    setCheckingStatus(true);
+    try {
+      // Simply refresh the profile - the webhook should have updated it
+      // If webhook hasn't fired yet, we'll refresh to get latest from DB
+      if (refreshProfile) {
+        await refreshProfile();
+      }
+      
+      // Also try to get fresh data from Supabase
+      const { data: freshProfile } = await supabase
+        .from('profiles')
+        .select('stripe_connect_account_status, stripe_connect_onboarding_complete, stripe_connect_charges_enabled, stripe_connect_payouts_enabled')
+        .eq('id', user.id)
+        .single();
+      
+      if (freshProfile) {
+        setAccountStatus(freshProfile.stripe_connect_account_status || 'pending');
+      }
+    } catch (err) {
+      console.error('Error checking account status:', err);
+    } finally {
+      setCheckingStatus(false);
+    }
+  };
+
+  // Check if returning from Stripe onboarding (check URL hash or params)
+  useEffect(() => {
+    // Check if we're on account-settings page (where Stripe returns to)
+    // Refresh profile when component mounts if account exists
+    if (profile?.stripe_connect_account_id) {
+      // Small delay to allow webhook to process if it just fired
+      const timer = setTimeout(() => {
+        checkAccountStatus();
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile?.stripe_connect_account_id]);
 
   useEffect(() => {
     if (profile?.stripe_connect_account_id) {
@@ -101,7 +146,6 @@ export default function VendorStripeOnboarding() {
       }
 
       const data = await response.json();
-      setOnboardingUrl(data.url);
       
       // Redirect to Stripe onboarding
       window.location.href = data.url;
@@ -158,15 +202,27 @@ export default function VendorStripeOnboarding() {
             <p className="text-sm text-slate-600">Manage payments and payouts</p>
           </div>
         </div>
-        {isActive && (
-          <CheckCircle className="w-6 h-6 text-green-600" />
-        )}
-        {isPending && (
-          <Loader className="w-6 h-6 text-yellow-600 animate-spin" />
-        )}
-        {(isRestricted || isRejected) && (
-          <XCircle className="w-6 h-6 text-red-600" />
-        )}
+        <div className="flex items-center gap-2">
+          {hasAccount && (
+            <button
+              onClick={checkAccountStatus}
+              disabled={checkingStatus}
+              className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-50"
+              title="Refresh account status"
+            >
+              <RefreshCw className={`w-5 h-5 ${checkingStatus ? 'animate-spin' : ''}`} />
+            </button>
+          )}
+          {isActive && (
+            <CheckCircle className="w-6 h-6 text-green-600" />
+          )}
+          {isPending && (
+            <Loader className="w-6 h-6 text-yellow-600 animate-spin" />
+          )}
+          {(isRestricted || isRejected) && (
+            <XCircle className="w-6 h-6 text-red-600" />
+          )}
+        </div>
       </div>
 
       {error && (
