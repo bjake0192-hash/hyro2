@@ -126,8 +126,25 @@ export default function VendorStripeOnboarding() {
     return null;
   }
 
-  const isActive = accountStatus === 'active' && profile?.stripe_connect_charges_enabled;
-  const isPending = accountStatus === 'pending' || !profile?.stripe_connect_onboarding_complete;
+  // Check if account exists
+  const hasAccount = !!profile?.stripe_connect_account_id;
+  
+  // Account is active only if account exists, status is active, charges are enabled, and onboarding is complete
+  const isActive = hasAccount && 
+                   accountStatus === 'active' && 
+                   profile?.stripe_connect_charges_enabled && 
+                   profile?.stripe_connect_onboarding_complete;
+  
+  // Account is pending if:
+  // - No account exists, OR
+  // - Status is pending, OR
+  // - Onboarding is not complete, OR
+  // - Charges are not enabled (even if onboarding says complete)
+  const isPending = !hasAccount || 
+                    accountStatus === 'pending' || 
+                    !profile?.stripe_connect_onboarding_complete || 
+                    !profile?.stripe_connect_charges_enabled;
+  
   const isRestricted = accountStatus === 'restricted';
   const isRejected = accountStatus === 'rejected';
 
