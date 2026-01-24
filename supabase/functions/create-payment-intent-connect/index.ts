@@ -1,188 +1,351 @@
-import { createClient } from "@supabase/supabase-js";
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import Stripe from 'npm:stripe@14.21.0'
+import { createClient } from "npm:@supabase/supabase-js@2";
 
-// Load from environment with fallback for production
-// If Bolt doesn't support env vars, these fallbacks will be used
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "https://vcxcrconlsrlfmwhrrqf.supabase.co";
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZjeGNyY29ubHNybGZtd2hycnFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk2NjA4NjEsImV4cCI6MjA3NTIzNjg2MX0.u6kS-hXU8OYH_CU1aVO4jQGG7GQKkM023DYCpBtbrgI";
-
-// Debug: Log what we're getting from environment
-if (import.meta.env.DEV) {
-  console.log("🔍 Environment check:", {
-    VITE_SUPABASE_URL: supabaseUrl ? `✓ Set (${supabaseUrl.substring(0, 30)}...)` : "✗ Missing",
-    VITE_SUPABASE_ANON_KEY: import.meta.env.VITE_SUPABASE_ANON_KEY ? "✓ Set" : "✗ Missing",
-    VITE_SUPABASE_KEY: import.meta.env.VITE_SUPABASE_KEY ? "✓ Set" : "✗ Missing",
-    allEnvKeys: Object.keys(import.meta.env).filter(k => k.startsWith('VITE_'))
-  });
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-Info, Apikey',
 }
 
-// Create Supabase client - use placeholders in dev if missing to allow app to load
-let supabaseClient;
-let isPlaceholderClient = false;
+Deno.serve(async (req: Request) => {
+  console.log('Connect payment intent function called:', {
+    method: req.method,
+    url: req.url,
+    timestamp: new Date().toISOString(),
+  });
 
-// Check if we're using the hardcoded fallback values (production)
-const isUsingFallback = supabaseUrl === "https://vcxcrconlsrlfmwhrrqf.supabase.co" && 
-                        supabaseKey === "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZjeGNyY29ubHNybGZtd2hycnFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk2NjA4NjEsImV4cCI6MjA3NTIzNjg2MX0.u6kS-hXU8OYH_CU1aVO4jQGG7GQKkM023DYCpBtbrgI";
+  if (req.method === 'OPTIONS') {
+    console.log('Handling OPTIONS preflight request');
+    return new Response(null, {
+      status: 200,
+      headers: corsHeaders,
+    })
+  }
 
-if (!supabaseUrl || !supabaseKey || (!isUsingFallback && (supabaseUrl === "https://placeholder.supabase.co" || supabaseKey === "placeholder-key"))) {
-  const errorMsg = `
-    ⚠️ Missing Supabase environment variables!
+  try {
+    // Check for Stripe secret key early
+    const stripeKey = Deno.env.get('STRIPE_SECRET_KEY')
     
-    Please ensure your .env file contains:
-    VITE_SUPABASE_URL=https://your-project.supabase.co
-    VITE_SUPABASE_ANON_KEY=your-anon-key
-    
-    Then restart your dev server with: npm run dev
-  `;
-  console.error(errorMsg);
-  
-  // Always create a placeholder client to allow app to load
-  // This prevents the app from crashing - API calls will fail but UI will render
-  supabaseClient = createClient(
-    supabaseUrl || "https://placeholder.supabase.co",
-    supabaseKey || "placeholder-key",
-    {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
-      },
+    if (!stripeKey) {
+      console.error('STRIPE_SECRET_KEY is not set in environment variables');
+      return new Response(
+        JSON.stringify({ 
+          error: 'Stripe secret key not configured. Please set STRIPE_SECRET_KEY in Supabase Edge Function secrets.',
+          type: 'configuration_error'
+        }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
     }
-  );
-  isPlaceholderClient = true;
-  console.warn("⚠️ Using placeholder Supabase client. Environment variables not loaded!");
-  console.warn("⚠️ Please ensure your .env file is in the project root and restart your dev server with: npm run dev");
-} else {
-  // Create the real client
-  supabaseClient = createClient(supabaseUrl, supabaseKey, {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-    },
-  });
-  if (import.meta.env.DEV) {
-    console.log("✅ Supabase client initialized successfully!");
-    console.log("📍 URL:", supabaseUrl);
+    
+    // Validate key format
+    if (!stripeKey.startsWith('sk_test_') && !stripeKey.startsWith('sk_live_')) {
+      console.error('Invalid Stripe key format:', stripeKey.substring(0, 12) + '...');
+      return new Response(
+        JSON.stringify({ 
+          error: 'Invalid Stripe secret key format. Key must start with sk_test_ or sk_live_',
+          type: 'configuration_error'
+        }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    const stripe = new Stripe(stripeKey, {
+      apiVersion: '2023-10-16',
+    })
+
+    // Initialize Supabase
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const supabase = createClient(supabaseUrl, supabaseKey)
+
+    // Parse request body
+    let requestBody;
+    try {
+      requestBody = await req.json();
+    } catch (parseError: any) {
+      console.error('Failed to parse request body:', parseError);
+      return new Response(
+        JSON.stringify({ error: 'Invalid JSON in request body', details: parseError.message }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    const { bookingId, amount, listingId, ownerId } = requestBody;
+    
+    console.log('Received Connect payment intent request:', {
+      hasBookingId: !!bookingId,
+      hasListingId: !!listingId,
+      hasOwnerId: !!ownerId,
+      amount: amount,
+    });
+
+    if (amount === undefined || amount === null) {
+      return new Response(
+        JSON.stringify({ error: 'Missing required field: amount' }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+    
+    const amountNumber = typeof amount === 'string' ? parseFloat(amount) : Number(amount);
+    
+    if (isNaN(amountNumber) || amountNumber <= 0) {
+      return new Response(
+        JSON.stringify({ error: `Invalid amount: ${amount}. Must be a positive number.` }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    // Get listing owner's profile to find their Stripe Connect account
+    let ownerProfile;
+    if (ownerId) {
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('stripe_connect_account_id, stripe_connect_charges_enabled, stripe_connect_onboarding_complete')
+        .eq('id', ownerId)
+        .single();
+
+      if (profileError) {
+        console.error('Error fetching owner profile:', profileError);
+        return new Response(
+          JSON.stringify({ error: 'Failed to fetch vendor account information' }),
+          {
+            status: 500,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      }
+
+      ownerProfile = profile;
+    } else if (listingId) {
+      // Fallback: get owner from listing
+      const { data: listing, error: listingError } = await supabase
+        .from('listings')
+        .select('owner_id')
+        .eq('id', listingId)
+        .single();
+
+      if (listingError || !listing) {
+        console.error('Error fetching listing:', listingError);
+        return new Response(
+          JSON.stringify({ error: 'Failed to fetch listing information' }),
+          {
+            status: 500,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      }
+
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('stripe_connect_account_id, stripe_connect_charges_enabled, stripe_connect_onboarding_complete')
+        .eq('id', listing.owner_id)
+        .single();
+
+      if (profileError) {
+        console.error('Error fetching owner profile:', profileError);
+        return new Response(
+          JSON.stringify({ error: 'Failed to fetch vendor account information' }),
+          {
+            status: 500,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      }
+
+      ownerProfile = profile;
+    } else {
+      return new Response(
+        JSON.stringify({ error: 'Missing required field: either ownerId or listingId must be provided' }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    // Check if vendor has a connected account
+    if (!ownerProfile?.stripe_connect_account_id) {
+      console.log('Vendor does not have Stripe Connect account, falling back to regular payment');
+      // Fallback to regular payment intent (platform receives full amount)
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(amountNumber),
+        currency: 'gbp',
+        metadata: {
+          bookingId: bookingId || 'pending',
+          listingId: listingId || '',
+          ownerId: ownerId || '',
+        },
+        automatic_payment_methods: {
+          enabled: true,
+        },
+      });
+
+      return new Response(
+        JSON.stringify({ 
+          clientSecret: paymentIntent.client_secret,
+          mode: paymentIntent.livemode ? 'live' : 'test',
+          accountId: stripeKey.split('_')[2]?.substring(0, 8) || 'unknown',
+          isConnect: false,
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    // Check if connected account is ready
+    if (!ownerProfile.stripe_connect_charges_enabled || !ownerProfile.stripe_connect_onboarding_complete) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Vendor Stripe Connect account is not fully set up. Please complete onboarding.',
+          requiresOnboarding: true,
+        }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    // Get listing to calculate commission
+    let commissionRate = 0.15; // Default 15% commission
+    if (listingId) {
+      const { data: listing, error: listingError } = await supabase
+        .from('listings')
+        .select('commission_rate')
+        .eq('id', listingId)
+        .single();
+
+      if (!listingError && listing?.commission_rate) {
+        commissionRate = listing.commission_rate;
+      }
+    }
+
+    // Calculate application fee (platform commission)
+    const amountInPence = Math.round(amountNumber);
+    const applicationFeeAmount = Math.round(amountInPence * commissionRate);
+
+    console.log('Creating Connect payment intent:', {
+      amountInPence,
+      applicationFeeAmount,
+      commissionRate,
+      connectedAccountId: ownerProfile.stripe_connect_account_id,
+    });
+
+    // Create payment intent on behalf of the connected account (destination charge)
+    // This creates the payment on the platform account and transfers to the connected account
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: amountInPence,
+      currency: 'gbp',
+      application_fee_amount: applicationFeeAmount,
+      on_behalf_of: ownerProfile.stripe_connect_account_id,
+      transfer_data: {
+        destination: ownerProfile.stripe_connect_account_id,
+      },
+      metadata: {
+        bookingId: bookingId || 'pending',
+        listingId: listingId || '',
+        ownerId: ownerId || '',
+        commissionRate: commissionRate.toString(),
+      },
+      automatic_payment_methods: {
+        enabled: true,
+      },
+    });
+
+    // Extract account ID from the secret key
+    const secretKeyAccountId = stripeKey.split('_')[2]?.substring(0, 8) || 'unknown';
+    
+    // Log payment intent details for debugging
+    const intentMode = paymentIntent.livemode ? 'live' : 'test';
+    console.log('Connect payment intent created:', {
+      id: paymentIntent.id,
+      clientSecretPrefix: paymentIntent.client_secret?.substring(0, 20) + '...',
+      mode: intentMode,
+      amount: paymentIntent.amount,
+      applicationFeeAmount: paymentIntent.application_fee_amount,
+      currency: paymentIntent.currency,
+      connectedAccountId: ownerProfile.stripe_connect_account_id,
+    });
+
+    return new Response(
+      JSON.stringify({ 
+        clientSecret: paymentIntent.client_secret,
+        mode: intentMode,
+        accountId: secretKeyAccountId,
+        isConnect: true,
+        connectedAccountId: ownerProfile.stripe_connect_account_id,
+      }),
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    )
+  } catch (error: any) {
+    console.error('Connect payment intent creation error:', error);
+    console.error('Error stack:', error?.stack);
+    console.error('Error name:', error?.name);
+    
+    // Extract detailed error information
+    let errorMessage = 'Failed to create payment intent';
+    let errorDetails = null;
+    
+    if (error?.message) {
+      errorMessage = error.message;
+    }
+    
+    // Handle Stripe-specific errors
+    if (error?.type) {
+      errorMessage = `Stripe ${error.type}: ${error.message || errorMessage}`;
+      errorDetails = {
+        type: error.type,
+        code: error.code,
+        param: error.param,
+        decline_code: error.decline_code,
+      };
+    }
+    
+    // Handle network/connection errors
+    if (error?.name === 'TypeError' && error?.message?.includes('fetch')) {
+      errorMessage = 'Network error connecting to Stripe API. Please check your internet connection and try again.';
+      errorDetails = { type: 'network_error' };
+    }
+    
+    // Log full error for debugging
+    console.error('Full error details:', {
+      message: errorMessage,
+      type: error?.type,
+      code: error?.code,
+      statusCode: error?.statusCode,
+      name: error?.name,
+      stack: error?.stack,
+    });
+    
+    return new Response(
+      JSON.stringify({ 
+        error: errorMessage,
+        details: errorDetails,
+        type: error?.type || error?.name || 'unknown',
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    )
   }
-  if (isUsingFallback && !import.meta.env.DEV) {
-    console.log("✅ Using production Supabase configuration");
-  }
-}
-
-// Export the client
-export const supabase = supabaseClient;
-
-// Export a helper to check if we're using a placeholder client
-export const isSupabaseConfigured = () => !isPlaceholderClient;
-
-// ----------------------------
-// TYPES
-// ----------------------------
-
-export type Profile = {
-  id: string;
-  email: string;
-  full_name: string;
-  company_name?: string;
-  phone?: string;
-  location?: string;
-  is_business: boolean;
-  business_name?: string;
-  address_line1?: string;
-  address_line2?: string;
-  city?: string;
-  state?: string;
-  postal_code?: string;
-  country?: string;
-  tax_id?: string;
-  bank_account_holder?: string;
-  bank_account_number?: string;
-  bank_routing_number?: string;
-  bank_name?: string;
-  is_admin?: boolean;
-  is_corporate_account?: boolean;
-  is_master_admin?: boolean;
-  account_type?: "master" | "corporate" | "child" | "vendor" | "client";
-  parent_account_id?: string;
-  logo_url?: string;
-  business_description?: string;
-  address?: string;
-  contact_name?: string;
-  // Stripe Connect fields
-  stripe_connect_account_id?: string | null;
-  stripe_connect_account_status?: string | null;
-  stripe_connect_onboarding_complete?: boolean;
-  stripe_connect_payouts_enabled?: boolean;
-  stripe_connect_charges_enabled?: boolean;
-  // VAT Registration fields
-  is_vat_registered?: boolean;
-  vat_registration_number?: string;
-  company_number?: string;
-  business_address?: string;
-  business_address_lat?: number;
-  business_address_lng?: number;
-  created_at: string;
-  updated_at: string;
-};
-
-export type Listing = {
-  id: string;
-  owner_id: string;
-  title: string;
-  description: string;
-  category: string;
-  daily_rate: number;
-  commission_rate?: number;
-  location: string;
-  latitude?: number;
-  longitude?: number;
-  images: string[];
-  specifications?: {
-    dvla?: {
-      make?: string;
-      model?: string;
-      colour?: string;
-      fuelType?: string;
-      yearOfManufacture?: number;
-      engineCapacity?: number;
-      co2Emissions?: number;
-      vehicleType?: string;
-      [key: string]: any;
-    };
-    [key: string]: any;
-  };
-  status: "active" | "inactive" | "maintenance";
-  delivery_area?: string;
-  tags?: string[];
-  specifications_text?: string;
-  ai_enriched?: boolean;
-  allow_same_day_booking?: boolean;
-  minimum_lead_time_days?: number;
-  is_deleted?: boolean;
-  deleted_at?: string;
-  registration_number?: string;
-  distance?: number;
-  created_at: string;
-  updated_at: string;
-  owner?: {
-    id?: string;
-    account_type?: 'vendor' | 'corporate' | 'client' | 'child' | 'master';
-    is_vat_registered?: boolean;
-    is_corporate_account?: boolean;
-    [key: string]: any;
-  };
-};
-
-export type Booking = {
-  id: string;
-  listing_id: string;
-  renter_id: string;
-  owner_id: string;
-  start_date: string;
-  end_date: string;
-  total_amount: number;
-  status: "pending" | "confirmed" | "active" | "completed" | "cancelled";
-  assigned_to?: string;
-  created_at: string;
-  updated_at: string;
-};
+})
