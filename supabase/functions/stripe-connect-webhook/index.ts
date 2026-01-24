@@ -84,12 +84,21 @@ Deno.serve(async (req: Request) => {
         if (profiles && profiles.length > 0) {
           const profileId = profiles[0].id
           
+          // Determine account status
+          // For Express accounts, onboarding is complete when:
+          // - details_submitted is true (all required info provided)
+          // - charges_enabled is true (account can accept payments)
+          const isOnboardingComplete = account.details_submitted === true && account.charges_enabled === true
+          const accountStatus = isOnboardingComplete ? 'active' : 
+                               account.charges_enabled === false && account.details_submitted === true ? 'restricted' :
+                               'pending'
+          
           // Update profile with account status
           const { error: updateError } = await supabase
             .from('profiles')
             .update({
-              stripe_connect_account_status: account.details_submitted && account.charges_enabled ? 'active' : 'pending',
-              stripe_connect_onboarding_complete: account.details_submitted || false,
+              stripe_connect_account_status: accountStatus,
+              stripe_connect_onboarding_complete: isOnboardingComplete,
               stripe_connect_payouts_enabled: account.payouts_enabled || false,
               stripe_connect_charges_enabled: account.charges_enabled || false,
             })
@@ -98,7 +107,12 @@ Deno.serve(async (req: Request) => {
           if (updateError) {
             console.error('Error updating profile:', updateError)
           } else {
-            console.log(`Updated profile ${profileId} with account status: ${account.details_submitted ? 'active' : 'pending'}`)
+            console.log(`Updated profile ${profileId} with account status: ${accountStatus}`, {
+              details_submitted: account.details_submitted,
+              charges_enabled: account.charges_enabled,
+              payouts_enabled: account.payouts_enabled,
+              onboarding_complete: isOnboardingComplete,
+            })
           }
         }
         break
