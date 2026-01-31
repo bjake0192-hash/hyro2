@@ -619,17 +619,6 @@ export default function Dashboard() {
 
             <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 mb-8">
               <div className="grid grid-cols-2 lg:grid-cols-1 gap-3 sm:gap-4 lg:w-64">
-                <div className="bg-white rounded-xl p-3 sm:p-4 shadow-sm border border-slate-200">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="p-1.5 sm:p-2 bg-green-100 rounded-lg">
-                      <DollarSign className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
-                    </div>
-                  </div>
-                  <div className="text-xl sm:text-2xl font-bold text-slate-900 mb-1">
-                    £{stats.totalIncome.toFixed(2)}
-                  </div>
-                  <div className="text-xs text-slate-600">Total Income</div>
-                </div>
 
                 <div className="bg-white rounded-xl p-3 sm:p-4 shadow-sm border border-slate-200">
                   <div className="flex items-center justify-between mb-2">
