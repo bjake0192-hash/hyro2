@@ -769,7 +769,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
           </div>
           {/* Right side buttons: Assign, Complete, Close */}
           <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 flex-wrap justify-end">
-            {isCorporateAccount && isVendor && !isCompleted && (
+            {isCorporateAccount && isVendor && !isCompleted && !isMaintenance && (
               <button
                 onClick={() => setShowAssignModal(true)}
                 className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-purple-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-purple-600 transition-colors"
@@ -842,7 +842,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {isCorporateAccount && isVendor && !isCompleted && (
+                  {isCorporateAccount && isVendor && !isCompleted && !isMaintenance && (
                     <>
                       <button
                         onClick={() => setShowAssignModal(true)}
