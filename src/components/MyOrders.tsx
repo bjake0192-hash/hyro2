@@ -5,6 +5,7 @@ import { Calendar, DollarSign, MessageCircle, Package, MapPin, Eye, Download, Ch
 import ChatBox from './ChatBox';
 import BrandedLoader from './BrandedLoader';
 import BookingDetails from './BookingDetails';
+import Lightbox from './Lightbox';
 
 type MyOrdersProps = {
   onNavigate: (page: string) => void;
@@ -431,40 +432,66 @@ export default function MyOrders({ onNavigate, bookings: propBookings }: MyOrder
       )}
 
       {detailsOpen && bookingForDetails && (
-        <BookingDetails
-          booking={bookingForDetails}
-          onClose={() => setDetailsOpen(false)}
-          onRefresh={async () => {
-            await fetchMyOrders();
-            const { data: updatedBooking } = await supabase
-              .from('bookings')
-              .select(`
-                *,
-                listing:listings(title, images),
-                owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
-                assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
-              `)
-              .eq('id', bookingForDetails.id)
-              .single();
+        (() => {
+          const isMaintenance = bookingForDetails.payment_status === 'service' || (bookingForDetails as any).is_service || (bookingForDetails as any).type === 'service';
 
-            if (updatedBooking) {
-              setBookingForDetails(updatedBooking as any);
-            }
-          }}
-          onOpenChat={() => {
-            setDetailsOpen(false);
-            handleOpenChat(bookingForDetails);
-          }}
-          onOpenAssignedChat={(userId: string, userName: string) => {
-            setDetailsOpen(false);
-            setChatOpen(true);
-            setSelectedBooking({
-              ...bookingForDetails,
-              owner_id: userId,
-              owner: { full_name: userName },
-            } as BookingWithDetails);
-          }}
-        />
+          if (isMaintenance) {
+            return (
+              <Lightbox
+                open={detailsOpen}
+                onClose={() => setDetailsOpen(false)}
+                title={`Maintenance Details — ${bookingForDetails.listing?.title || 'Booking'}`}
+              >
+                <BookingDetails
+                  booking={bookingForDetails}
+                  onClose={() => setDetailsOpen(false)}
+                  noWrapper={true}
+                  showCancelButton={false}
+                  onRefresh={async () => {
+                    await fetchMyOrders();
+                  }}
+                />
+              </Lightbox>
+            );
+          }
+
+          return (
+            <BookingDetails
+              booking={bookingForDetails}
+              onClose={() => setDetailsOpen(false)}
+              onRefresh={async () => {
+                await fetchMyOrders();
+                const { data: updatedBooking } = await supabase
+                  .from('bookings')
+                  .select(`
+                    *,
+                    listing:listings(title, images),
+                    owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
+                    assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+                  `)
+                  .eq('id', bookingForDetails.id)
+                  .single();
+
+                if (updatedBooking) {
+                  setBookingForDetails(updatedBooking as any);
+                }
+              }}
+              onOpenChat={() => {
+                setDetailsOpen(false);
+                handleOpenChat(bookingForDetails);
+              }}
+              onOpenAssignedChat={(userId: string, userName: string) => {
+                setDetailsOpen(false);
+                setChatOpen(true);
+                setSelectedBooking({
+                  ...bookingForDetails,
+                  owner_id: userId,
+                  owner: { full_name: userName },
+                } as BookingWithDetails);
+              }}
+            />
+          );
+        })()
       )}
     </>
   );
