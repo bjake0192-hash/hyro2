@@ -75,7 +75,6 @@ export default function Checkout() {
           .from("listings")
           .select(`
             *,
-            pickup_address,
             owner:profiles!listings_owner_id_fkey(
               account_type,
               is_vat_registered,
@@ -1051,11 +1050,11 @@ export default function Checkout() {
                       <>
                         <p className="text-slate-500 mb-2 font-medium">Collection Address</p>
                         <p className="font-semibold text-slate-900 mb-3 text-base">
-                          {listing?.pickup_address || (listing as any)?.owner?.business_address || 'Please contact the vendor for collection details'}
+                          {listing?.pickup_available ? 'Details sent to your email' : 'Please contact the vendor for collection details'}
                         </p>
                         <div className="flex items-center gap-2 px-3 py-2 bg-green-50 border border-green-200 rounded-lg mt-3">
                           <CheckCircle className="w-4 h-4 text-green-600 flex-shrink-0" />
-                          <p className="text-sm text-green-700 font-medium">You will collect the equipment from this address</p>
+                          <p className="text-sm text-green-700 font-medium">You will collect the equipment from the vendor's address</p>
                         </div>
                       </>
                     ) : (
