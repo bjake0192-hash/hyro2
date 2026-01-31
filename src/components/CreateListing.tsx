@@ -1039,32 +1039,39 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
       // Use city from Google Places API if available
       townName = city;
     } else {
-      // Fallback: Extract city from address (typically second-to-last part before country)
+      // Fallback: Extract city from address
+      // Strategy: Split by comma, look for the most likely city part
+      // Skip country and postcode/zipcode
       const addressParts = address.split(',').map(part => part.trim());
-      if (addressParts.length > 1) {
-        // For addresses like "123, city road, edgeware, london, uk"
-        // We want "london" (second-to-last), not "uk" (last)
-        // But if only 2 parts, use the first part
-        if (addressParts.length >= 2) {
-          // Try to find city - usually second-to-last, but skip if last part is a country code
-          const lastPart = addressParts[addressParts.length - 1].toUpperCase();
-          const isCountryCode = lastPart.length <= 3 || 
-            ['UK', 'USA', 'US', 'GB', 'GBR'].includes(lastPart);
+      
+      if (addressParts.length > 0) {
+        // Iterate backwards
+        for (let i = addressParts.length - 1; i >= 0; i--) {
+          const part = addressParts[i];
+          const upperPart = part.toUpperCase();
           
-          if (isCountryCode && addressParts.length >= 3) {
-            // Last part is country, so city is second-to-last
-            townName = addressParts[addressParts.length - 2];
-          } else {
-            // Last part might be city, or use second-to-last
-            townName = addressParts.length >= 3 
-              ? addressParts[addressParts.length - 2] 
-              : addressParts[addressParts.length - 1];
-          }
-        } else {
+          // Skip Country
+          const isCountry = ['UK', 'USA', 'US', 'GB', 'GBR', 'UNITED KINGDOM', 'ENGLAND', 'SCOTLAND', 'WALES'].includes(upperPart);
+          if (isCountry) continue;
+          
+          // Skip Postcode/Zipcode (contains numbers, usually short)
+          // UK postcode regex approximation: start with letter, contains number, usually < 8 chars
+          // Simple heuristic: has number and length < 9
+          const hasNumber = /\d/.test(part);
+          const isShort = part.length < 9;
+          const isPostcode = hasNumber && isShort;
+          
+          if (isPostcode) continue;
+          
+          // If we found a part that is neither country nor postcode, assume it's the city
+          townName = part;
+          break;
+        }
+        
+        // Fallback: If we skipped everything (e.g. only had postcodes?), take the first part
+        if (!townName && addressParts.length > 0) {
           townName = addressParts[0];
         }
-      } else {
-        townName = addressParts[0];
       }
     }
     
