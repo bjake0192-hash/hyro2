@@ -98,7 +98,7 @@ export default function VacancyDetail() {
         </div>
         
         {/* Content Overlay */}
-        <div className="relative h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-end pb-8">
+        <div className="relative h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-end pb-12 sm:pb-24">
           <div className="w-full">
             <button
               onClick={() => navigate('/careers')}
@@ -142,7 +142,7 @@ export default function VacancyDetail() {
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 sm:-mt-16">
+      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 sm:-mt-16">
         {/* Quick Info Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
           {vacancy.salary_range && (
