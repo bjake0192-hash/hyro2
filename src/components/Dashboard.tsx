@@ -7,6 +7,7 @@ import StarRating from './StarRating';
 import BrandedLoader from './BrandedLoader';
 import ChatBox from './ChatBox';
 import BookingDetails from './BookingDetails';
+import Lightbox from './Lightbox';
 import BookingCalendar from './BookingCalendar';
 import MyOrders from './MyOrders';
 import ManualBooking from './ManualBooking';
@@ -762,19 +763,51 @@ export default function Dashboard() {
       )}
 
       {detailsOpen && bookingForDetails && (
-        <BookingDetails
-          booking={bookingForDetails}
-          onClose={() => {
-            setDetailsOpen(false);
-            setBookingForDetails(null);
-            bookingForDetailsRef.current = null;
-          }}
-          onOpenChat={() => {
-            setSelectedBooking(bookingForDetails);
-            setChatOpen(true);
-          }}
-          onRefresh={handleRefreshBooking}
-        />
+        (() => {
+          const isMaintenance = bookingForDetails.payment_status === 'service' || (bookingForDetails as any).is_service || (bookingForDetails as any).type === 'service';
+          
+          if (isMaintenance) {
+            return (
+              <Lightbox
+                open={detailsOpen}
+                onClose={() => {
+                  setDetailsOpen(false);
+                  setBookingForDetails(null);
+                  bookingForDetailsRef.current = null;
+                }}
+                title={`Maintenance Details — ${bookingForDetails.listing?.title || 'Booking'}`}
+              >
+                <BookingDetails
+                  booking={bookingForDetails}
+                  onClose={() => {
+                    setDetailsOpen(false);
+                    setBookingForDetails(null);
+                    bookingForDetailsRef.current = null;
+                  }}
+                  noWrapper={true}
+                  showCancelButton={false}
+                  onRefresh={handleRefreshBooking}
+                />
+              </Lightbox>
+            );
+          }
+
+          return (
+            <BookingDetails
+              booking={bookingForDetails}
+              onClose={() => {
+                setDetailsOpen(false);
+                setBookingForDetails(null);
+                bookingForDetailsRef.current = null;
+              }}
+              onOpenChat={() => {
+                setSelectedBooking(bookingForDetails);
+                setChatOpen(true);
+              }}
+              onRefresh={handleRefreshBooking}
+            />
+          );
+        })()
       )}
 
       {manualBookingOpen && (
