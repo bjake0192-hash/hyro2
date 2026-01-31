@@ -776,7 +776,9 @@ export default function CorporateDashboard(): JSX.Element {
       <Lightbox
         open={showBookingDetails}
         onClose={() => setShowBookingDetails(false)}
-        title="Booking Details"
+        title={bookingDetailsBooking && (bookingDetailsBooking.payment_status === 'service' || bookingDetailsBooking.is_service || bookingDetailsBooking.type === 'service') 
+          ? `Maintenance Details — ${bookingDetailsBooking.listing?.title || 'Booking'}` 
+          : "Booking Details"}
         headerAction={
           bookingDetailsBooking && (() => {
             // Check if can mark complete
@@ -850,7 +852,7 @@ export default function CorporateDashboard(): JSX.Element {
                     Chat
                   </button>
                 )}
-                {user?.id === bookingDetailsBooking?.owner_id && 
+                {user?.id === bookingDetailsBooking?.owner_id && !isMaintenance &&
                  (bookingDetailsBooking.status === 'pending' || bookingDetailsBooking.status === 'confirmed') && (
                   <button
                     onClick={() => {
@@ -909,8 +911,12 @@ export default function CorporateDashboard(): JSX.Element {
             // Also refresh the bookings list
             // The existing useEffect will handle fetching updated bookings
           }}
-          showCancelButton={user?.id === bookingDetailsBooking?.owner_id && 
-                           (bookingDetailsBooking?.status === 'pending' || bookingDetailsBooking?.status === 'confirmed')}
+          showCancelButton={
+            bookingDetailsBooking && 
+            !(bookingDetailsBooking.payment_status === 'service' || bookingDetailsBooking.is_service || bookingDetailsBooking.type === 'service') &&
+            user?.id === bookingDetailsBooking?.owner_id && 
+            (bookingDetailsBooking?.status === 'pending' || bookingDetailsBooking?.status === 'confirmed')
+          }
           triggerCancel={triggerCancel}
           triggerComplete={triggerComplete}
         />
