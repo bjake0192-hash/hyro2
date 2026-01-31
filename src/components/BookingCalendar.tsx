@@ -85,8 +85,13 @@ export default function BookingCalendar({ bookings, currentUserId, onViewDetails
   };
 
   const openBookingDetails = (booking: Booking) => {
-    setSelectedBooking(booking);
-    setLightboxStep("details");
+    if (onViewDetails) {
+      onViewDetails(booking);
+      setLightboxStep(null);
+    } else {
+      setSelectedBooking(booking);
+      setLightboxStep("details");
+    }
   };
 
   const dayClick = (day: Date) => {
