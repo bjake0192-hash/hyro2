@@ -191,7 +191,12 @@ export default function MaintenanceRequests({
           onClose={() => setShowDetails(false)}
           title={`Maintenance Details — ${selectedBooking.listing?.title || 'Booking'}`}
         >
-          <BookingDetails booking={selectedBooking as any} onClose={() => setShowDetails(false)} noWrapper={true} />
+          <BookingDetails 
+            booking={selectedBooking as any} 
+            onClose={() => setShowDetails(false)} 
+            noWrapper={true} 
+            showCancelButton={false}
+          />
         </Lightbox>
       )}
     </div>
