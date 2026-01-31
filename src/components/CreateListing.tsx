@@ -1065,6 +1065,16 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
           
           // If we found a part that is neither country nor postcode, assume it's the city
           townName = part;
+          
+          // Extra cleanup: if the city part contains a postcode at the end, strip it
+          // e.g. "London SW1A 2AA" -> "London"
+          const postcodeMatch = townName.match(/\s+[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}$/i);
+          if (postcodeMatch) {
+             townName = townName.substring(0, postcodeMatch.index).trim();
+             // Remove trailing comma if any
+             if (townName.endsWith(',')) townName = townName.slice(0, -1).trim();
+          }
+          
           break;
         }
         
