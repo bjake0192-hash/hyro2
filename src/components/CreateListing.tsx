@@ -597,6 +597,9 @@ export default function CreateListing({ onNavigate, editingId, inModal = false }
           minimumLeadTimeDays: data.minimum_lead_time_days || 0,
           tags: data.tags || [],
           registrationNumber: data.registration_number || '',
+          pickupAvailable: data.pickup_available || false,
+          pickupAddress: data.pickup_address || '',
+          fullAddress: data.pickup_address || '', // Use pickup address as full address if available
         });
         if (data.latitude && data.longitude) {
           setLocationCoords({ lat: data.latitude, lng: data.longitude });
