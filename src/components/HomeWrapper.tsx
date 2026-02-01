@@ -726,38 +726,13 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
 
 function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps): JSX.Element | null {
   const { vatPreference } = useVat();
-  const [index, setIndex] = useState(0);
-  const touchStartX = useRef<number | null>(null);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (scrollContainerRef.current) {
-      const container = scrollContainerRef.current;
-      const scrollToIndex = (idx: number) => {
-        const cardWidth = container.offsetWidth * 0.75; // 75% width for each card
-        const gap = 16; // gap between cards
-        const scrollPosition = idx * (cardWidth + gap);
-        container.scrollTo({ left: scrollPosition, behavior: 'smooth' });
-      };
-      scrollToIndex(index);
-    }
-  }, [index]);
 
   if (!items?.length) return null;
 
-  const prev = () => {
-    setIndex((i) => Math.max(0, i - 1));
-  };
-
-  const next = () => {
-    setIndex((i) => Math.min(items.length - 1, i + 1));
-  };
-
   return (
     <div className="relative w-full">
-      {/* Scrollable container with visible edges */}
+      {/* Scrollable container with native snapping */}
       <div
-        ref={scrollContainerRef}
         className="flex gap-4 overflow-x-auto snap-x snap-mandatory scrollbar-hide pb-4 -mx-4 px-4"
         style={{ 
           scrollbarWidth: 'none', 
@@ -766,42 +741,19 @@ function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps
           scrollPaddingLeft: '16px',
           scrollPaddingRight: '16px'
         }}
-      onTouchStart={(e) => {
-        touchStartX.current = e.touches?.[0]?.clientX ?? null;
-      }}
-      onTouchEnd={(e) => {
-        const endX = e.changedTouches?.[0]?.clientX ?? null;
-        if (touchStartX.current !== null && endX !== null) {
-          const diff = endX - touchStartX.current;
-            if (Math.abs(diff) > 50) {
-            if (diff > 0) prev();
-            else next();
-          }
-        }
-        touchStartX.current = null;
-      }}
-        onScroll={(e) => {
-          const container = e.currentTarget;
-          const cardWidth = container.offsetWidth * 0.75;
-          const gap = 16;
-          const newIndex = Math.round(container.scrollLeft / (cardWidth + gap));
-          if (newIndex !== index && newIndex >= 0 && newIndex < items.length) {
-            setIndex(newIndex);
-          }
-        }}
       >
         {items.slice(0, Math.min(items.length, 10)).map((item, idx) => (
           <div
             key={item.id || idx}
-            className="flex-shrink-0 w-[75%] snap-center"
-              onClick={() => {
-                if (item.id && item.title) {
-                  navigateTo(String(item.id), item.title);
-                } else if (item.id) {
-                  navigateTo(String(item.id), '');
-                }
-              }}
-            >
+            className="flex-shrink-0 w-[80%] snap-center"
+            onClick={() => {
+              if (item.id && item.title) {
+                navigateTo(String(item.id), item.title);
+              } else if (item.id) {
+                navigateTo(String(item.id), '');
+              }
+            }}
+          >
             <div className="bg-white border-2 border-teal-100 rounded-2xl shadow-xl overflow-hidden cursor-pointer select-none flex flex-col transform active:scale-[0.98] transition-transform">
               <div className="w-full h-48 bg-gray-200 relative overflow-hidden">
                 <img
