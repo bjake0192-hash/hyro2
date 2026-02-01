@@ -185,7 +185,10 @@ export const router = createBrowserRouter([
 
       // Marketplace Public
       { path: "search", element: <SearchResults /> },
-      { path: "listings/:listingId", element: <ListingDetail /> }, // PUBLIC listing details
+      { path: "listing/:slug", element: <ListingDetail /> }, // NEW slug-based route
+      { path: "listings/:listingId", element: <ListingDetail /> }, // KEEP for backward compatibility
+      { path: "vacancy/:slug", element: <VacancyDetail /> }, // NEW slug-based route
+      { path: "careers/:vacancyId", element: <VacancyDetail /> }, // KEEP for backward compatibility
       { path: "vendor/:vendorId", element: <VendorProfile /> }, // PUBLIC vendor profiles (supports both UUID and slugified name)
 
       // Legal
