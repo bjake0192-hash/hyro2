@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useNavigate } from "react-router-dom";
+import { createSlug } from '../lib/utils';
 
 import { Search, Calendar, Star, CheckCircle, Truck, CarTaxiFront, HardHat, Settings, Trees, Factory, Music, Droplets, Smartphone, Wheat, Ship, Rocket, Stethoscope, MapPin } from "lucide-react";
 
@@ -234,11 +235,8 @@ function MobileHowItWorksCarousel(): JSX.Element {
 /* ---------------------- Nearby Carousel (single-card) ---------------------- */
 
 interface NearbyCarouselProps {
-
   items: any[];
-
-  navigateTo: (id: string | number) => void;
-
+  navigateTo: (id: string, title: string) => void;
 }
 
 
@@ -383,8 +381,10 @@ function NearbyCarousel({ items, navigateTo }: NearbyCarouselProps): JSX.Element
               role="button"
 
               onClick={() => {
-                if (item.id) {
-                  navigateTo(String(item.id));
+                if (item.id && item.title) {
+                  navigateTo(String(item.id), item.title);
+                } else if (item.id) {
+                  navigateTo(String(item.id), '');
                 } else {
                   console.error('Listing item missing id:', item);
                 }
@@ -451,14 +451,14 @@ function NearbyCarousel({ items, navigateTo }: NearbyCarouselProps): JSX.Element
 
 interface RecentlyAddedCarouselProps {
   items: any[];
-  navigateTo: (id: string | number) => void;
+  navigateTo: (id: string, title: string) => void;
 }
 
 /* ---------------------- Recently Added Carousel (desktop auto-scroll) ---------------------- */
 
 interface DesktopRecentlyAddedCarouselProps {
   items: any[];
-  navigateTo: (id: string | number) => void;
+  navigateTo: (id: string, title: string) => void;
 }
 
 function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAddedCarouselProps): JSX.Element | null {
@@ -661,8 +661,10 @@ function DesktopRecentlyAddedCarousel({ items, navigateTo }: DesktopRecentlyAdde
             key={`${item.id}-${idx}`}
             className="flex-shrink-0 w-80"
             onClick={() => {
-              if (item.id) {
-                navigateTo(String(item.id));
+              if (item.id && item.title) {
+                navigateTo(String(item.id), item.title);
+              } else if (item.id) {
+                navigateTo(String(item.id), '');
               }
             }}
             onMouseEnter={handleCardMouseEnter}
@@ -793,8 +795,10 @@ function RecentlyAddedCarousel({ items, navigateTo }: RecentlyAddedCarouselProps
             key={item.id || idx}
             className="flex-shrink-0 w-[75%] snap-center"
               onClick={() => {
-                if (item.id) {
-                  navigateTo(String(item.id));
+                if (item.id && item.title) {
+                  navigateTo(String(item.id), item.title);
+                } else if (item.id) {
+                  navigateTo(String(item.id), '');
                 }
               }}
             >
@@ -2084,7 +2088,7 @@ export default function HomeWrapper(): JSX.Element {
                 <div className="relative">
   <NearbyCarousel
     items={nearby}
-    navigateTo={(id) => navigate(`/listings/${id}`)}
+    navigateTo={(id, title) => navigate(`/listing/${createSlug(title, id)}`)}
   />
                 </div>
               </div>
@@ -2094,7 +2098,7 @@ export default function HomeWrapper(): JSX.Element {
                 <div className="relative">
   <NearbyCarousel
     items={trending.slice(0, 12)}
-    navigateTo={(id) => navigate(`/listings/${id}`)}
+    navigateTo={(id, title) => navigate(`/listing/${createSlug(title, id)}`)}
   />
                 </div>
               </div>
@@ -2233,7 +2237,7 @@ export default function HomeWrapper(): JSX.Element {
             {recentlyAdded && recentlyAdded.length ? (
               <RecentlyAddedCarousel
                 items={recentlyAdded}
-                navigateTo={(id) => navigate(`/listings/${id}`)}
+                navigateTo={(id, title) => navigate(`/listing/${createSlug(title, id)}`)}
               />
             ) : (
               <div className="bg-white rounded-xl border p-4 shadow-sm space-y-3">
@@ -2249,7 +2253,7 @@ export default function HomeWrapper(): JSX.Element {
           {recentlyAdded && recentlyAdded.length ? (
             <DesktopRecentlyAddedCarousel
               items={recentlyAdded}
-              navigateTo={(id) => navigate(`/listings/${id}`)}
+              navigateTo={(id, title) => navigate(`/listing/${createSlug(title, id)}`)}
             />
           ) : (
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
