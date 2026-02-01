@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { useSearchParams, useNavigate } from 'react-router-dom';
+import { createSlug } from '../lib/utils';
 import {
   Loader,
   Save,
@@ -1096,16 +1097,11 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
                         </p>
                         {(() => {
                           const vendorName = businessData.business_name || profile?.company_name || profile?.business_name || '';
-                          if (vendorName) {
-                            const slugified = vendorName
-                              .toLowerCase()
-                              .trim()
-                              .replace(/[^\w\s-]/g, '')
-                              .replace(/[\s_-]+/g, '-')
-                              .replace(/^-+|-+$/g, '');
+                          if (vendorName && profile?.id) {
+                            const slugified = createSlug(vendorName, profile.id);
                             return (
                               <p className="text-sm font-mono text-slate-900">
-                                https://usehyro.com/{slugified}
+                                https://usehyro.com/vendor/{slugified}
                               </p>
                             );
                           }
