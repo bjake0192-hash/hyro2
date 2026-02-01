@@ -124,38 +124,67 @@ Respond in ${languageNames[language] || 'English'}.`;
       conversationHistory = history || [];
     }
 
-    // Call OpenAI API
-    if (!OPENAI_API_KEY) {
-      // Fallback to knowledge base search if no API key
-      const userMessageLower = message.toLowerCase();
-      
-      // Try to find a relevant topic from the knowledge base
-      // Fetch more items for better matching in fallback mode
+    // Helper for KB-based fallback
+    const getKBFallback = async (userMessage: string, lang: string) => {
+      const userMessageLower = userMessage.toLowerCase();
       const { data: allKnowledge } = await supabase
         .from('ai_knowledge_base')
         .select('topic, content, category')
-        .eq('language', language)
+        .eq('language', lang)
         .eq('is_active', true);
 
-      const relevantKB = allKnowledge?.find((kb: any) => 
-        userMessageLower.includes(kb.topic.toLowerCase()) || 
-        userMessageLower.includes(kb.category.toLowerCase()) ||
-        kb.topic.toLowerCase().includes(userMessageLower)
-      );
+      // Better matching: count keyword overlaps
+      const words = userMessageLower.split(/\s+/).filter(w => w.length > 3);
+      
+      let bestMatch = null;
+      let highestScore = 0;
 
-      if (relevantKB) {
+      if (allKnowledge) {
+        for (const kb of allKnowledge) {
+          let score = 0;
+          const topicLower = kb.topic.toLowerCase();
+          const categoryLower = kb.category.toLowerCase();
+          
+          // Exact matches are best
+          if (userMessageLower.includes(topicLower)) score += 10;
+          if (userMessageLower.includes(categoryLower)) score += 5;
+          
+          // Word overlaps
+          for (const word of words) {
+            if (topicLower.includes(word)) score += 3;
+            if (kb.content.toLowerCase().includes(word)) score += 1;
+          }
+          
+          if (score > highestScore) {
+            highestScore = score;
+            bestMatch = kb;
+          }
+        }
+      }
+
+      if (bestMatch && highestScore > 2) {
+        return bestMatch.content;
+      }
+      return null;
+    };
+
+    // Call OpenAI API
+    if (!OPENAI_API_KEY) {
+      const kbAnswer = await getKBFallback(message, language);
+      
+      if (kbAnswer) {
         // Save to history even in fallback
         if (conversationId) {
           await supabase.from('ai_conversation_history').insert({
             user_id: userId,
             conversation_id: conversationId,
             role: 'assistant',
-            message: relevantKB.content,
+            message: kbAnswer,
           });
         }
 
         return new Response(
-          JSON.stringify({ response: relevantKB.content }),
+          JSON.stringify({ response: kbAnswer }),
           {
             status: 200,
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -165,7 +194,7 @@ Respond in ${languageNames[language] || 'English'}.`;
       
       // If no match in KB, check if we've answered something similar in history
       const previousAnswer = conversationHistory.find((h: any) => 
-        h.role === 'assistant' && h.message.toLowerCase().includes(userMessageLower)
+        h.role === 'assistant' && h.message.toLowerCase().includes(message.toLowerCase())
       );
 
       if (previousAnswer) {
@@ -232,19 +261,29 @@ Respond in ${languageNames[language] || 'English'}.`;
 
     if (!openaiResponse.ok) {
       const errorText = await openaiResponse.text();
-      let errorData;
-      try {
-        errorData = JSON.parse(errorText);
-      } catch {
-        errorData = { error: errorText };
-      }
-      console.error('OpenAI API error:', {
-        status: openaiResponse.status,
-        statusText: openaiResponse.statusText,
-        error: errorData
-      });
+      console.error('OpenAI API error:', openaiResponse.status, errorText);
       
-      // Provide fallback response instead of throwing error
+      // Try KB fallback if OpenAI fails
+      const kbAnswer = await getKBFallback(message, language);
+      if (kbAnswer) {
+        if (conversationId) {
+          await supabase.from('ai_conversation_history').insert({
+            user_id: userId,
+            conversation_id: conversationId,
+            role: 'assistant',
+            message: kbAnswer,
+          });
+        }
+
+        return new Response(
+          JSON.stringify({ response: kbAnswer }),
+          {
+            status: 200,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      }
+
       const fallbackResponses: Record<string, string> = {
         'id': 'Maaf, layanan AI sedang mengalami masalah. Silakan coba lagi nanti atau hubungi dukungan di support@hyro.com.',
         'de': 'Entschuldigung, der AI-Service hat Probleme. Bitte versuchen Sie es später erneut oder kontaktieren Sie den Support unter support@hyro.com.',
