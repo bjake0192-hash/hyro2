@@ -46,9 +46,9 @@ import "react-date-range/dist/theme/default.css";
 // Enhanced icon mapping with realistic royalty-free images
 const CATEGORY_IMAGE_MAP: Record<string, string> = {
   Vehicles: "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=400&h=400&fit=crop",
-  Construction: "https://images.unsplash.com/photo-1504307651254-35680f3343d4?w=400&h=400&fit=crop",
+  Construction: "https://images.unsplash.com/photo-1541888946425-d81bb19480c5?w=400&h=400&fit=crop",
   Tools: "https://images.unsplash.com/photo-1581147036324-c17ac41dfa6c?w=400&h=400&fit=crop",
-  Gardening: "https://images.unsplash.com/photo-1592150621344-c90ef2b07a82?w=400&h=400&fit=crop",
+  Gardening: "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=400&h=400&fit=crop",
   Industrial: "https://images.unsplash.com/photo-1516937941344-00b4e0337589?w=400&h=400&fit=crop",
   Events: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=400&h=400&fit=crop",
   Cleaning: "https://images.unsplash.com/photo-1528740561666-dc2479dc08ab?w=400&h=400&fit=crop",
@@ -64,7 +64,7 @@ const CATEGORY_IMAGE_MAP: Record<string, string> = {
   Trailers: "https://images.unsplash.com/photo-1532635241-17e820acc59f?w=400&h=400&fit=crop",
   "Power Tools": "https://images.unsplash.com/photo-1504148455328-c376907d082c?w=400&h=400&fit=crop",
   "Mini Diggers": "https://images.unsplash.com/photo-1579412691529-0435210143a8?w=400&h=400&fit=crop",
-  "Plant Hire": "https://images.unsplash.com/photo-1581094288338-2314dddb7ecb?w=400&h=400&fit=crop",
+  "Plant Hire": "https://images.unsplash.com/photo-1541888946425-d81bb19480c5?w=400&h=400&fit=crop",
   "Tool Hire": "https://images.unsplash.com/photo-1581147036324-c17ac41dfa6c?w=400&h=400&fit=crop",
   "Access Hire": "https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=400&h=400&fit=crop",
   "Powered Access": "https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=400&h=400&fit=crop",
@@ -73,8 +73,9 @@ const CATEGORY_IMAGE_MAP: Record<string, string> = {
   "Site Welfare": "https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=400&fit=crop",
   "Small Tools": "https://images.unsplash.com/photo-1581147036324-c17ac41dfa6c?w=400&h=400&fit=crop",
   "Landscape": "https://images.unsplash.com/photo-1592150621344-c90ef2b07a82?w=400&h=400&fit=crop",
-  "Plant": "https://images.unsplash.com/photo-1581094288338-2314dddb7ecb?w=400&h=400&fit=crop",
-  "Garden": "https://images.unsplash.com/photo-1592150621344-c90ef2b07a82?w=400&h=400&fit=crop",
+  "Plant": "https://images.unsplash.com/photo-1541888946425-d81bb19480c5?w=400&h=400&fit=crop",
+  "Garden": "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=400&h=400&fit=crop",
+  "Building": "https://images.unsplash.com/photo-1541888946425-d81bb19480c5?w=400&h=400&fit=crop",
 };
 
 
@@ -2073,12 +2074,20 @@ export default function HomeWrapper(): JSX.Element {
             {categories.length
               ? categories.map((c: any) => {
                   // Robust matching: exact case-insensitive, then partial match
-                  const dbName = c.name.toLowerCase();
+                  const dbName = c.name.toLowerCase().trim();
                   const normalizedName = Object.keys(CATEGORY_IMAGE_MAP).find(key => {
                     const mapKey = key.toLowerCase();
-                    return mapKey === dbName || dbName.includes(mapKey) || mapKey.includes(dbName);
+                    // Match if names are same, or if one contains the other (e.g. "Garden" matches "Gardening")
+                    return mapKey === dbName || dbName.includes(mapKey) || mapKey.includes(dbName) ||
+                           (mapKey === 'construction' && (dbName.includes('build') || dbName.includes('construct'))) ||
+                           (mapKey === 'gardening' && (dbName.includes('garden') || dbName.includes('landscape')));
                   });
                   const imageUrl = normalizedName ? CATEGORY_IMAGE_MAP[normalizedName] : null;
+
+                  if (!imageUrl) {
+                    console.warn(`[Category Image] No image found for category: "${c.name}" (normalized: "${dbName}")`);
+                  }
+
                   return (
                     <button
                       key={c.id}
@@ -2094,7 +2103,7 @@ export default function HomeWrapper(): JSX.Element {
                           />
                         ) : (
                           <div className="w-full h-full bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold text-lg">
-                            {c.name[0]}
+                            {c.name ? c.name[0] : '?'}
                           </div>
                         )}
                       </div>
@@ -2138,12 +2147,20 @@ export default function HomeWrapper(): JSX.Element {
             {categories.length
               ? categories.map((c: any) => {
                   // Robust matching: exact case-insensitive, then partial match
-                  const dbName = c.name.toLowerCase();
+                  const dbName = c.name.toLowerCase().trim();
                   const normalizedName = Object.keys(CATEGORY_IMAGE_MAP).find(key => {
                     const mapKey = key.toLowerCase();
-                    return mapKey === dbName || dbName.includes(mapKey) || mapKey.includes(dbName);
+                    // Match if names are same, or if one contains the other (e.g. "Garden" matches "Gardening")
+                    return mapKey === dbName || dbName.includes(mapKey) || mapKey.includes(dbName) ||
+                           (mapKey === 'construction' && (dbName.includes('build') || dbName.includes('construct'))) ||
+                           (mapKey === 'gardening' && (dbName.includes('garden') || dbName.includes('landscape')));
                   });
                   const imageUrl = normalizedName ? CATEGORY_IMAGE_MAP[normalizedName] : null;
+ 
+                    if (!imageUrl) {
+                      console.warn(`[Category Image Desktop] No image found for category: "${c.name}" (normalized: "${dbName}")`);
+                    }
+
                   return (
                     <button
                       key={c.id}
@@ -2159,7 +2176,7 @@ export default function HomeWrapper(): JSX.Element {
                           />
                         ) : (
                           <div className="w-full h-full bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold text-xl">
-                            {c.name[0]}
+                            {c.name ? c.name[0] : '?'}
                           </div>
                         )}
                       </div>
