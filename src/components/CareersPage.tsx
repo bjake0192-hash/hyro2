@@ -5,6 +5,7 @@ import { MapPin, Briefcase, DollarSign, Mail, Clock, Filter, X } from 'lucide-re
 import { usePageTitle } from '../hooks/usePageTitle';
 import ApplicationForm from './ApplicationForm';
 import { Vacancy } from './VacancyDetail';
+import { createSlug } from '../lib/utils';
 
 export default function CareersPage() {
   usePageTitle('Careers');
@@ -171,8 +172,8 @@ export default function CareersPage() {
                     {vacancies.map((vacancy) => (
                     <div
                       key={vacancy.id}
-                      className="bg-white rounded-lg shadow-sm border border-slate-200 p-4 hover:shadow-md transition-shadow flex flex-col cursor-pointer"
-                      onClick={() => navigate(`/careers/${vacancy.id}`)}
+                      onClick={() => navigate(`/vacancy/${createSlug(vacancy.title, vacancy.id)}`)}
+                      className="group bg-white rounded-xl shadow-sm hover:shadow-md transition-all border border-slate-200 hover:border-blue-300 p-6 cursor-pointer"
                     >
                       <h3 className="text-lg font-bold text-slate-900 mb-2 line-clamp-2">{vacancy.title}</h3>
                       
@@ -201,7 +202,7 @@ export default function CareersPage() {
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          navigate(`/careers/${vacancy.id}`);
+                          navigate(`/vacancy/${createSlug(vacancy.title, vacancy.id)}`);
                         }}
                         className="w-full mt-auto px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 text-sm"
                       >
