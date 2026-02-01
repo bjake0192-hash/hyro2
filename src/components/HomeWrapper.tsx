@@ -73,6 +73,8 @@ const CATEGORY_IMAGE_MAP: Record<string, string> = {
   "Site Welfare": "https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=400&fit=crop",
   "Small Tools": "https://images.unsplash.com/photo-1581147036324-c17ac41dfa6c?w=400&h=400&fit=crop",
   "Landscape": "https://images.unsplash.com/photo-1592150621344-c90ef2b07a82?w=400&h=400&fit=crop",
+  "Plant": "https://images.unsplash.com/photo-1581094288338-2314dddb7ecb?w=400&h=400&fit=crop",
+  "Garden": "https://images.unsplash.com/photo-1592150621344-c90ef2b07a82?w=400&h=400&fit=crop",
 };
 
 
@@ -2070,10 +2072,12 @@ export default function HomeWrapper(): JSX.Element {
           <div className="flex gap-3 overflow-x-auto pb-3 -mx-4 px-4 scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
             {categories.length
               ? categories.map((c: any) => {
-                  // Case-insensitive lookup
-                  const normalizedName = Object.keys(CATEGORY_IMAGE_MAP).find(
-                    key => key.toLowerCase() === c.name.toLowerCase()
-                  );
+                  // Robust matching: exact case-insensitive, then partial match
+                  const dbName = c.name.toLowerCase();
+                  const normalizedName = Object.keys(CATEGORY_IMAGE_MAP).find(key => {
+                    const mapKey = key.toLowerCase();
+                    return mapKey === dbName || dbName.includes(mapKey) || mapKey.includes(dbName);
+                  });
                   const imageUrl = normalizedName ? CATEGORY_IMAGE_MAP[normalizedName] : null;
                   return (
                     <button
@@ -2133,10 +2137,12 @@ export default function HomeWrapper(): JSX.Element {
         <div className="hidden md:flex gap-4 overflow-x-auto pb-4 px-4 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100 hover:scrollbar-thumb-slate-400" style={{ scrollbarWidth: 'thin' }}>
             {categories.length
               ? categories.map((c: any) => {
-                  // Case-insensitive lookup
-                  const normalizedName = Object.keys(CATEGORY_IMAGE_MAP).find(
-                    key => key.toLowerCase() === c.name.toLowerCase()
-                  );
+                  // Robust matching: exact case-insensitive, then partial match
+                  const dbName = c.name.toLowerCase();
+                  const normalizedName = Object.keys(CATEGORY_IMAGE_MAP).find(key => {
+                    const mapKey = key.toLowerCase();
+                    return mapKey === dbName || dbName.includes(mapKey) || mapKey.includes(dbName);
+                  });
                   const imageUrl = normalizedName ? CATEGORY_IMAGE_MAP[normalizedName] : null;
                   return (
                     <button
