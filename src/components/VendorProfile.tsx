@@ -151,7 +151,15 @@ export default function VendorProfile() {
         const { data: listingsData, error: listingsError } = await supabase
           .from('listings')
           .select(`
-            id, title, slug, daily_rate, city, country_code, images, average_item_rating, total_item_ratings, category,
+            id, 
+            title, 
+            daily_rate, 
+            location,
+            delivery_area,
+            images, 
+            average_item_rating, 
+            total_item_ratings, 
+            category,
             owner:profiles!listings_owner_id_fkey(
               account_type,
               is_vat_registered,
