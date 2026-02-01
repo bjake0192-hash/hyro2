@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { useLocale } from '../contexts/LocaleContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { createSlug } from '../lib/utils';
 
 type Listing = {
   id: string;
@@ -132,7 +133,8 @@ export default function NearbyListingsCarousel() {
       Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
       Math.sin(dLon / 2) * Math.sin(dLon / 2); // ✅ Fixed missing parenthesis
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return };
+    return R * c;
+  };
 
   const startAutoScroll = () => {
     if (autoScrollRef.current) clearInterval(autoScrollRef.current);
@@ -215,7 +217,7 @@ export default function NearbyListingsCarousel() {
             {listings.map((listing) => (
               <div key={listing.id} className="flex-shrink-0 w-full sm:w-1/2 lg:w-1/3 xl:w-1/4">
                 <button
-                  onClick={() => navigate(`/listings/${listing.id}`)}
+                  onClick={() => navigate(`/listing/${createSlug(listing.title, listing.id)}`)}
                   className="group bg-white rounded-xl shadow-md hover:shadow-xl transition-all transform hover:scale-105 overflow-hidden w-full text-left border-2 border-slate-100 hover:border-blue-300"
                 >
                   <div className="relative h-48 overflow-hidden bg-slate-200">
