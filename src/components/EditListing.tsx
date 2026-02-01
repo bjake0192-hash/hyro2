@@ -7,6 +7,7 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import toast from "react-hot-toast";
 import { X, Tag, ChevronLeft, ChevronRight } from "lucide-react";
+import { createSlug } from '../lib/utils';
 
 type ListingEditable = {
   id: string;
@@ -99,11 +100,20 @@ export default function EditListing() {
 
       if (!session) throw new Error("You must be signed in.");
 
-      const { data, error } = await supabase
-        .from<ListingEditable>("listings")
-        .select("*")
-        .eq("id", listingId)
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(listingId);
+
+      let query = supabase
+        .from("listings")
+        .select("*, slug") // Fetch slug too
         .single();
+
+      if (isUuid) {
+        query = query.eq("id", listingId);
+      } else {
+        query = query.eq("slug", listingId);
+      }
+
+      const { data, error } = await query;
 
       if (error || !data) throw new Error("Listing not found.");
 
@@ -222,7 +232,7 @@ export default function EditListing() {
       if (error) throw error;
 
       toast.success("Listing updated successfully.");
-      navigate(`/listings/${listingId}`);
+      navigate(`/listing/${createSlug(data.title, listingId)}`);
     } catch (err: any) {
       toast.error(err.message || "Failed to save listing.");
     }
