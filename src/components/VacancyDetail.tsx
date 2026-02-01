@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { MapPin, Briefcase, DollarSign, Mail, Clock, ArrowLeft, CheckCircle, Users, TrendingUp, Sparkles } from 'lucide-react';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { getIdFromSlug } from '../lib/utils';
 import ApplicationForm from './ApplicationForm';
 
 export type Vacancy = {
@@ -21,7 +22,8 @@ export type Vacancy = {
 };
 
 export default function VacancyDetail() {
-  const { vacancyId } = useParams<{ vacancyId: string }>();
+  const { vacancyId: paramId, slug } = useParams<{ vacancyId: string; slug: string }>();
+  const vacancyId = paramId || (slug ? getIdFromSlug(slug) : undefined);
   const navigate = useNavigate();
   const [vacancy, setVacancy] = useState<Vacancy | null>(null);
   const [loading, setLoading] = useState(true);
