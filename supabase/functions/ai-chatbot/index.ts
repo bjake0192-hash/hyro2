@@ -101,15 +101,35 @@ Respond in ${languageNames[language] || 'English'}.`;
 
     // Call OpenAI API
     if (!OPENAI_API_KEY) {
-      // Fallback to simple response if no API key - provide basic knowledge base answers
+      // Fallback to knowledge base search if no API key
+      const userMessageLower = message.toLowerCase();
+      
+      // Try to find a relevant topic from the knowledge base we already fetched
+      const relevantKB = knowledgeBase?.find(kb => 
+        userMessageLower.includes(kb.topic.toLowerCase()) || 
+        userMessageLower.includes(kb.category.toLowerCase()) ||
+        kb.topic.toLowerCase().includes(userMessageLower)
+      );
+
+      if (relevantKB) {
+        return new Response(
+          JSON.stringify({ response: relevantKB.content }),
+          {
+            status: 200,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      }
+
+      // If no specific match, provide a more helpful general fallback
       const fallbackResponses: Record<string, string> = {
-        'id': 'Maaf, saya sedang tidak tersedia untuk percakapan lengkap. Namun, Anda dapat menghubungi dukungan kami di support@hyro.com atau telepon 0800-HYRO-HELP untuk bantuan. Kami tersedia Senin-Jumat, 9 pagi-6 sore GMT.',
-        'de': 'Entschuldigung, ich bin derzeit nicht für vollständige Gespräche verfügbar. Sie können jedoch unseren Support unter support@hyro.com kontaktieren oder 0800-HYRO-HELP anrufen. Wir sind Montag-Freitag, 9-18 Uhr GMT verfügbar.',
-        'fr': 'Désolé, je ne suis actuellement pas disponible pour des conversations complètes. Cependant, vous pouvez contacter notre support à support@hyro.com ou appeler le 0800-HYRO-HELP. Nous sommes disponibles du lundi au vendredi, 9h-18h GMT.',
-        'es': 'Lo siento, actualmente no estoy disponible para conversaciones completas. Sin embargo, puede contactar a nuestro soporte en support@hyro.com o llamar al 0800-HYRO-HELP. Estamos disponibles de lunes a viernes, 9am-6pm GMT.',
-        'it': 'Mi dispiace, al momento non sono disponibile per conversazioni complete. Tuttavia, puoi contattare il nostro supporto a support@hyro.com o chiamare 0800-HYRO-HELP. Siamo disponibili dal lunedì al venerdì, 9-18 GMT.',
-        'nl': 'Sorry, ik ben momenteel niet beschikbaar voor volledige gesprekken. U kunt echter contact opnemen met onze ondersteuning op support@hyro.com of bel 0800-HYRO-HELP. We zijn beschikbaar maandag-vrijdag, 9-18 uur GMT.',
-        'en': 'Sorry, I\'m currently unavailable for full conversations. However, you can contact our support at support@hyro.com or call 0800-HYRO-HELP. We\'re available Monday-Friday, 9am-6pm GMT.',
+        'id': 'Maaf, saya sedang tidak tersedia untuk percakapan lengkap saat ini. Anda dapat menanyakan tentang "pemesanan", "daftar", atau "kontak". Anda juga dapat menghubungi dukungan di support@hyro.com.',
+        'de': 'Entschuldigung, ich bin derzeit nicht für vollständige Gespräche verfügbar. Sie können nach "Buchung", "Listing" oder "Kontakt" fragen. Alternativ kontaktieren Sie uns unter support@hyro.com.',
+        'fr': 'Désolé, je ne suis pas disponible pour des conversations complètes pour le moment. Vous pouvez poser des questions sur la "réservation", les "annonces" ou le "contact". Ou contactez support@hyro.com.',
+        'es': 'Lo siento, no estoy disponible para conversaciones completas en este momento. Puede preguntar sobre "reservas", "anuncios" o "contacto". O contacte a support@hyro.com.',
+        'it': 'Mi dispiace, al momento non sono disponibile per conversazioni complete. Puoi chiedere di "prenotazioni", "annunci" o "contatti". Oppure contatta support@hyro.com.',
+        'nl': 'Sorry, ik ben momenteel niet beschikbaar voor volledige gesprekken. U kunt vragen naar "boeken", "vermeldingen" of "contact". Of neem contact op via support@hyro.com.',
+        'en': 'I\'m currently in a simplified mode. You can ask about "booking", "listings", or "contact". For complex issues, please email support@hyro.com or call 0800-HYRO-HELP.',
       };
 
       const fallbackResponse = fallbackResponses[language] || fallbackResponses['en'];
