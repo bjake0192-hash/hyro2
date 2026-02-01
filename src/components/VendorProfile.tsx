@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import ListingCard from './ListingCard';
 import StarRating from './StarRating';
 import { usePageTitle } from '../hooks/usePageTitle';
-import { createSlug } from '../lib/utils';
+import { createSlug, getIdFromSlug } from '../lib/utils';
 
 type VendorProfile = {
   id: string;
@@ -120,87 +120,31 @@ export default function VendorProfile() {
         return;
       }
 
-      // Helper function to slugify a string (matches vendorUrl.ts)
-      const slugify = (text: string): string => {
-        return text
-          .toLowerCase()
-          .trim()
-          .replace(/[^\w\s-]/g, '')
-          .replace(/[\s_-]+/g, '-')
-          .replace(/^-+|-+$/g, '');
-      };
+      // Extract UUID from slug or use vendorId directly if it's already a UUID
+      const actualId = getIdFromSlug(vendorId);
 
-      // Helper function to get vendor name
-      const getVendorName = (profile: any): string | null => {
-        return profile.business_name || profile.company_name || profile.full_name || null;
-      };
-
-      // Check if vendorId is a UUID
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      const isUuid = uuidRegex.test(vendorId);
-
-      let profileData: any = null;
-      let profileError: any = null;
-
-      if (isUuid) {
-        // Direct UUID lookup
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('id, full_name, company_name, business_name, logo_url, location, city, country, created_at, average_vendor_rating, total_vendor_ratings, account_type, is_corporate_account, business_description, subdomain')
-          .eq('id', vendorId)
-          .maybeSingle();
-        profileData = data;
-        profileError = error;
-      } else {
-        // Look up by slugified name - fetch vendors and match by slugified name
-        // Fetch all vendors (we'll filter client-side by slugified name)
-        const { data: allProfiles, error } = await supabase
-          .from('profiles')
-          .select('id, full_name, company_name, business_name, logo_url, location, city, country, created_at, average_vendor_rating, total_vendor_ratings, account_type, is_corporate_account, business_description, subdomain')
-          .in('account_type', ['vendor', 'corporate'])
-          .or('is_corporate_account.eq.true');
-        
-        if (error) {
-          profileError = error;
-        } else if (allProfiles) {
-          // Find the profile that matches the slugified name
-          profileData = allProfiles.find((profile: any) => {
-            const vendorName = getVendorName(profile);
-            if (!vendorName) return false;
-            const slugifiedName = slugify(vendorName);
-            return slugifiedName === vendorId;
-          }) || null;
-        }
-      }
+      // Direct UUID lookup
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('id, full_name, company_name, business_name, logo_url, location, city, country, created_at, average_vendor_rating, total_vendor_ratings, account_type, is_corporate_account, business_description, subdomain')
+        .eq('id', actualId)
+        .maybeSingle();
 
       if (profileError) {
         console.error('Error fetching vendor profile:', profileError);
-        console.error('Error code:', profileError.code);
-        console.error('Error message:', profileError.message);
-        console.error('Error details:', JSON.stringify(profileError, null, 2));
-        
-        // Don't throw - just set vendor to null so we can show the error message
         setVendor(null);
         setLoading(false);
         return;
       }
       
-      console.log('Vendor profile data:', profileData);
       if (!profileData) {
-        console.warn('No vendor profile found for ID:', vendorId);
-        console.warn('This could be due to:');
-        console.warn('1. Invalid vendor ID');
-        console.warn('2. RLS policies blocking access');
-        console.warn('3. Profile does not exist');
+        console.warn('No vendor profile found for ID:', actualId);
         setVendor(null);
         setLoading(false);
         return;
       }
       
       setVendor(profileData);
-
-      // Use the actual vendor ID (UUID) for fetching related data
-      const actualVendorId = profileData.id;
 
       // Fetch listings (don't fail if this errors)
       try {
@@ -215,7 +159,7 @@ export default function VendorProfile() {
               is_test_account
             )
           `)
-          .eq('owner_id', actualVendorId)
+          .eq('owner_id', profileData.id)
           .eq('status', 'active')
           .eq('is_deleted', false)
           .order('created_at', { ascending: false })
@@ -245,7 +189,7 @@ export default function VendorProfile() {
             created_at,
             renter:profiles!bookings_renter_id_fkey(full_name)
           `)
-          .eq('owner_id', actualVendorId)
+          .eq('owner_id', profileData.id)
           .not('vendor_rating', 'is', null)
           .order('created_at', { ascending: false })
           .limit(20);
@@ -275,7 +219,7 @@ export default function VendorProfile() {
               icon_name
             )
           `)
-          .eq('vendor_id', actualVendorId)
+          .eq('vendor_id', profileData.id)
           .eq('status', 'approved');
 
         if (accreditationsError) {
