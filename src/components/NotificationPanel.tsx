@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
-import { X, Bell, Package, DollarSign, MessageCircle, Check } from 'lucide-react';
+import { X, Bell, Package, DollarSign, MessageCircle, Check, Trash2 } from 'lucide-react';
 
 type Notification = {
   id: string;
@@ -100,6 +100,21 @@ export default function NotificationPanel({ onClose, onNavigateToBooking }: Noti
     }
   };
 
+  const clearReadNotifications = async () => {
+    try {
+      const { error } = await supabase
+        .from('notifications')
+        .delete()
+        .eq('user_id', user!.id)
+        .eq('is_read', true);
+
+      if (error) throw error;
+      setNotifications(prev => prev.filter(n => !n.is_read));
+    } catch (error) {
+      console.error('Error clearing read notifications:', error);
+    }
+  };
+
   const getIcon = (type: string) => {
     switch (type) {
       case 'booking':
@@ -122,6 +137,7 @@ export default function NotificationPanel({ onClose, onNavigateToBooking }: Noti
   };
 
   const unreadCount = notifications.filter(n => !n.is_read).length;
+  const readCount = notifications.filter(n => n.is_read).length;
 
   const formatNotificationTime = (timestamp: string) => {
     const date = new Date(timestamp);
@@ -165,6 +181,15 @@ export default function NotificationPanel({ onClose, onNavigateToBooking }: Noti
                 className="text-xs sm:text-sm px-2 sm:px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg transition-colors whitespace-nowrap"
               >
                 Mark all read
+              </button>
+            )}
+            {readCount > 0 && (
+              <button
+                onClick={clearReadNotifications}
+                className="p-1.5 sm:p-2 bg-slate-700 hover:bg-red-600 rounded-lg transition-colors group"
+                title="Clear read notifications"
+              >
+                <Trash2 className="w-4 h-4 sm:w-5 sm:h-5 text-slate-300 group-hover:text-white" />
               </button>
             )}
             <button
