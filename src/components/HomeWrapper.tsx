@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { createSlug } from '../lib/utils';
 
-import { Search, Calendar, Star, CheckCircle, Truck, CarTaxiFront, HardHat, Settings, Trees, Factory, Music, Droplets, Smartphone, Wheat, Ship, Rocket, Stethoscope, MapPin } from "lucide-react";
+import { Search, Calendar, Star, CheckCircle, Truck, MapPin } from "lucide-react";
 
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 
@@ -34,26 +34,8 @@ import {
 } from "framer-motion";
 
 import { DateRange } from "react-date-range";
-
 import "react-date-range/dist/styles.css";
-
 import "react-date-range/dist/theme/default.css";
-
-import {
-
-  ExcavatorIcon,
-
-  VanIcon,
-
-  ScaffoldingIcon,
-
-  GeneratorIcon,
-
-  TrailerIcon,
-
-  PowerToolsIcon,
-
-} from "../components/icons/CategoryIcons";
 
 
 
@@ -61,29 +43,27 @@ import {
 
 
 
-// Enhanced icon mapping with lucide-react icons for better aesthetics
-const CATEGORY_ICON_MAP: Record<string, React.FC<any>> = {
-  Vehicles: CarTaxiFront,
-  Construction: HardHat,
-  Tools: Settings,
-  Gardening: Trees,
-  Industrial: Factory,
-  Events: Music,
-  Cleaning: Droplets,
-  Electronics: Smartphone,
-  Agricultural: Wheat,
-  Marine: Ship,
-  Aerospace: Rocket,
-  Medical: Stethoscope,
-  // Legacy mappings
-  Excavators: ExcavatorIcon,
-  Vans: VanIcon,
-  Scaffolding: ScaffoldingIcon,
-  Generators: GeneratorIcon,
-  Trailers: TrailerIcon,
-  "Power Tools": PowerToolsIcon,
+// Enhanced icon mapping with realistic royalty-free images
+const CATEGORY_IMAGE_MAP: Record<string, string> = {
+  Vehicles: "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=400&h=400&fit=crop",
+  Construction: "https://images.unsplash.com/photo-1504307651254-35680f3343d4?w=400&h=400&fit=crop",
+  Tools: "https://images.unsplash.com/photo-1581147036324-c17ac41dfa6c?w=400&h=400&fit=crop",
+  Gardening: "https://images.unsplash.com/photo-1592150621344-c90ef2b07a82?w=400&h=400&fit=crop",
+  Industrial: "https://images.unsplash.com/photo-1516937941344-00b4e0337589?w=400&h=400&fit=crop",
+  Events: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=400&h=400&fit=crop",
+  Cleaning: "https://images.unsplash.com/photo-1528740561666-dc2479dc08ab?w=400&h=400&fit=crop",
+  Electronics: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=400&h=400&fit=crop",
+  Agricultural: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=400&h=400&fit=crop",
+  Marine: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=400&fit=crop",
+  Aerospace: "https://images.unsplash.com/photo-1517976487492-5750f3195933?w=400&h=400&fit=crop",
+  Medical: "https://images.unsplash.com/photo-1516549655169-df83a0774514?w=400&h=400&fit=crop",
+  Excavators: "https://images.unsplash.com/photo-1579412691529-0435210143a8?w=400&h=400&fit=crop",
+  Vans: "https://images.unsplash.com/photo-1519003722824-19fd64067332?w=400&h=400&fit=crop",
+  Scaffolding: "https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=400&h=400&fit=crop",
+  Generators: "https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=400&fit=crop",
+  Trailers: "https://images.unsplash.com/photo-1532635241-17e820acc59f?w=400&h=400&fit=crop",
+  "Power Tools": "https://images.unsplash.com/photo-1504148455328-c376907d082c?w=400&h=400&fit=crop",
 };
-
 
 
 /** Haversine */
@@ -2080,43 +2060,51 @@ export default function HomeWrapper(): JSX.Element {
           <div className="flex gap-3 overflow-x-auto pb-3 -mx-4 px-4 scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
             {categories.length
               ? categories.map((c: any) => {
-                  const Icon = CATEGORY_ICON_MAP[c.name] || null;
+                  const imageUrl = CATEGORY_IMAGE_MAP[c.name] || null;
                   return (
                     <button
                       key={c.id}
                       onClick={() => navigate(`/search?category=${encodeURIComponent(c.name)}`)}
-                      className="min-w-[110px] flex-shrink-0 flex flex-col items-center p-4 bg-gradient-to-br from-white via-slate-50 to-white border-2 border-slate-200 rounded-2xl shadow-lg active:shadow-md active:scale-[0.96] transition-all transform active:-translate-y-0.5"
+                      className="min-w-[110px] flex-shrink-0 flex flex-col items-center p-4 bg-gradient-to-br from-white via-slate-50 to-white border-2 border-slate-200 rounded-2xl shadow-lg active:shadow-md active:scale-[0.96] transition-all transform active:-translate-y-0.5 group"
                     >
-                      {Icon ? (
-                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2.5 shadow-md">
-                            <Icon className="w-7 h-7 text-indigo-700" strokeWidth={2.5} />
-                          </div>
+                      <div className="w-14 h-14 rounded-xl overflow-hidden mb-2.5 shadow-md group-hover:shadow-lg transition-all relative">
+                        {imageUrl ? (
+                          <img 
+                            src={imageUrl} 
+                            alt={c.name} 
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-125"
+                          />
                         ) : (
-                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2.5 shadow-lg text-lg">
+                          <div className="w-full h-full bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold text-lg">
                             {c.name[0]}
                           </div>
                         )}
+                      </div>
                       <span className="text-xs font-semibold text-slate-700 text-center leading-tight">{c.name}</span>
                     </button>
                   );
                 })
               : ["Vans", "Excavators", "Scaffolding", "Generators", "Mini Diggers", "Trailers"].map((name) => {
-                  const Icon = CATEGORY_ICON_MAP[name];
+                  const imageUrl = CATEGORY_IMAGE_MAP[name] || null;
                   return (
                     <button 
                       key={name} 
                       onClick={() => navigate(`/search?query=${encodeURIComponent(name)}`)} 
-                      className="min-w-[110px] flex-shrink-0 flex flex-col items-center p-4 bg-white border-2 border-slate-200 rounded-2xl shadow-lg active:shadow-md active:scale-[0.96] transition-all transform active:-translate-y-0.5"
+                      className="min-w-[110px] flex-shrink-0 flex flex-col items-center p-4 bg-white border-2 border-slate-200 rounded-2xl shadow-lg active:shadow-md active:scale-[0.96] transition-all transform active:-translate-y-0.5 group"
                     >
-                        {Icon ? (
-                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-2.5 shadow-md">
-                            <Icon className="w-7 h-7 text-indigo-700" strokeWidth={2.5} />
-                          </div>
+                      <div className="w-14 h-14 rounded-xl overflow-hidden mb-2.5 shadow-md group-hover:shadow-lg transition-all relative">
+                        {imageUrl ? (
+                          <img 
+                            src={imageUrl} 
+                            alt={name} 
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-125"
+                          />
                         ) : (
-                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-2.5 shadow-lg text-lg">
+                          <div className="w-full h-full bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold text-lg">
                             {name[0]}
                           </div>
                         )}
+                      </div>
                       <span className="text-xs font-semibold text-slate-700 text-center leading-tight">{name}</span>
                     </button>
                   );
@@ -2131,43 +2119,51 @@ export default function HomeWrapper(): JSX.Element {
         <div className="hidden md:flex gap-4 overflow-x-auto pb-4 px-4 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100 hover:scrollbar-thumb-slate-400" style={{ scrollbarWidth: 'thin' }}>
             {categories.length
               ? categories.map((c: any) => {
-                  const Icon = CATEGORY_ICON_MAP[c.name] || null;
+                  const imageUrl = CATEGORY_IMAGE_MAP[c.name] || null;
                   return (
                     <button
                       key={c.id}
                       onClick={() => navigate(`/search?category=${encodeURIComponent(c.name)}`)}
                       className="min-w-[140px] flex-shrink-0 p-5 bg-gradient-to-br from-white via-slate-50 to-white border-2 border-slate-200 rounded-2xl shadow-md hover:shadow-xl hover:shadow-blue-200/50 hover:-translate-y-1 transition-all flex flex-col items-center group transform"
                     >
-                      {Icon ? (
-                        <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-3 shadow-md group-hover:shadow-lg transition-shadow">
-                          <Icon className="w-8 h-8 text-indigo-700" strokeWidth={2.5} />
-                        </div>
-                      ) : (
-                        <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-3 shadow-lg text-xl">
-                          {c.name[0]}
-                        </div>
-                      )}
+                      <div className="w-16 h-16 rounded-xl overflow-hidden mb-3 shadow-md group-hover:shadow-lg transition-all relative">
+                        {imageUrl ? (
+                          <img 
+                            src={imageUrl} 
+                            alt={c.name} 
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-125"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold text-xl">
+                            {c.name[0]}
+                          </div>
+                        )}
+                      </div>
                       <span className="text-sm font-semibold text-slate-700 text-center">{c.name}</span>
                     </button>
                   );
                 })
               : ["Vans", "Excavators", "Scaffolding", "Generators", "Mini Diggers", "Trailers"].map((name) => {
-                  const Icon = CATEGORY_ICON_MAP[name];
+                  const imageUrl = CATEGORY_IMAGE_MAP[name] || null;
                   return (
                     <button
                       key={name}
                       onClick={() => navigate(`/search?query=${encodeURIComponent(name)}`)}
-                      className="min-w-[140px] flex-shrink-0 p-5 bg-white border-2 border-slate-200 rounded-2xl shadow-md hover:shadow-lg hover:-translate-y-1 transition-all flex flex-col items-center group"
+                      className="min-w-[140px] flex-shrink-0 p-5 bg-white border-2 border-slate-200 rounded-2xl shadow-md hover:shadow-lg hover:-translate-y-1 transition-all flex flex-col items-center group transform"
                     >
-                      {Icon ? (
-                        <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center justify-center mb-3 shadow-md">
-                          <Icon className="w-8 h-8 text-indigo-700" strokeWidth={2.5} />
-                        </div>
-                      ) : (
-                        <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold mb-3 shadow-lg text-xl">
-                          {name[0]}
-                        </div>
-                      )}
+                      <div className="w-16 h-16 rounded-xl overflow-hidden mb-3 shadow-md group-hover:shadow-lg transition-all relative">
+                        {imageUrl ? (
+                          <img 
+                            src={imageUrl} 
+                            alt={name} 
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-125"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-slate-400 to-slate-600 flex items-center justify-center text-white font-bold text-xl">
+                            {name[0]}
+                          </div>
+                        )}
+                      </div>
                       <span className="text-sm font-semibold text-slate-700 text-center">{name}</span>
                     </button>
                   );
