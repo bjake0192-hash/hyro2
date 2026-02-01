@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
+import { createSlug } from '../lib/utils';
 import { Plus, CreditCard as Edit, Trash2, Eye, ChevronDown, ChevronUp, RotateCcw, ArrowLeft } from 'lucide-react';
 import { supabase, Listing } from '../lib/supabase';
 import BrandedLoader from './BrandedLoader';
@@ -318,7 +319,7 @@ export default function MyListings() {
 
                     <div className="flex space-x-2">
                       <button
-                        onClick={() => navigate(`${listing.id}`)}
+                        onClick={() => navigate(`/listing/${createSlug(listing.title, listing.id)}`)}
                         className="flex items-center justify-center px-4 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"
                         title="View listing"
                       >
