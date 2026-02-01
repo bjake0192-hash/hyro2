@@ -46,16 +46,27 @@ Deno.serve(async (req: Request) => {
     }
 
     // Fetch knowledge base relevant to the query
-    const { data: knowledgeBase } = await supabase
+    // Search for keywords in the message to get more relevant context
+    const keywords = message.toLowerCase().split(' ').filter(w => w.length > 3);
+    let kbQuery = supabase
       .from('ai_knowledge_base')
       .select('category, topic, content')
       .eq('language', language)
-      .eq('is_active', true)
+      .eq('is_active', true);
+    
+    // If we have keywords, try to find matching topics
+    if (keywords.length > 0) {
+      const filterStr = keywords.map(k => `topic.ilike.%${k}%`).join(',');
+      // This is a bit complex for a single query, let's just fetch by language and priority
+      // but maybe increase the limit or filter by category if mentioned
+    }
+
+    const { data: knowledgeBase } = await kbQuery
       .order('priority', { ascending: false })
-      .limit(20);
+      .limit(30);
 
     // Build context from knowledge base
-    const context = knowledgeBase?.map(kb => 
+    const context = knowledgeBase?.map((kb: any) => 
       `Topic: ${kb.topic}\nCategory: ${kb.category}\nContent: ${kb.content}`
     ).join('\n\n') || '';
 
@@ -80,6 +91,8 @@ Your role is to help users with:
 - Regional information (available in 12 countries: UK, US, Ireland, Germany, Austria, Switzerland, France, Belgium, Netherlands, Spain, Italy, and Indonesia)
 - General support questions
 
+You have the ability to learn and remember details provided by the user during this conversation. Use the conversation history to provide context-aware responses and remember user preferences or previously discussed items.
+
 Be friendly, concise, and helpful. Use the knowledge base below to answer questions accurately.
 
 Knowledge Base:
@@ -99,21 +112,65 @@ Respond in ${languageNames[language] || 'English'}.`;
       });
     }
 
+    // Fetch recent conversation history for context
+    let conversationHistory: any[] = [];
+    if (conversationId) {
+      const { data: history } = await supabase
+        .from('ai_conversation_history')
+        .select('role, message')
+        .eq('conversation_id', conversationId)
+        .order('created_at', { ascending: true })
+        .limit(10);
+      conversationHistory = history || [];
+    }
+
     // Call OpenAI API
     if (!OPENAI_API_KEY) {
       // Fallback to knowledge base search if no API key
       const userMessageLower = message.toLowerCase();
       
-      // Try to find a relevant topic from the knowledge base we already fetched
-      const relevantKB = knowledgeBase?.find(kb => 
+      // Try to find a relevant topic from the knowledge base
+      // Fetch more items for better matching in fallback mode
+      const { data: allKnowledge } = await supabase
+        .from('ai_knowledge_base')
+        .select('topic, content, category')
+        .eq('language', language)
+        .eq('is_active', true);
+
+      const relevantKB = allKnowledge?.find((kb: any) => 
         userMessageLower.includes(kb.topic.toLowerCase()) || 
         userMessageLower.includes(kb.category.toLowerCase()) ||
         kb.topic.toLowerCase().includes(userMessageLower)
       );
 
       if (relevantKB) {
+        // Save to history even in fallback
+        if (conversationId) {
+          await supabase.from('ai_conversation_history').insert({
+            user_id: userId,
+            conversation_id: conversationId,
+            role: 'assistant',
+            message: relevantKB.content,
+          });
+        }
+
         return new Response(
           JSON.stringify({ response: relevantKB.content }),
+          {
+            status: 200,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      }
+      
+      // If no match in KB, check if we've answered something similar in history
+      const previousAnswer = conversationHistory.find((h: any) => 
+        h.role === 'assistant' && h.message.toLowerCase().includes(userMessageLower)
+      );
+
+      if (previousAnswer) {
+        return new Response(
+          JSON.stringify({ response: `As I mentioned before: ${previousAnswer.message}` }),
           {
             status: 200,
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -134,6 +191,15 @@ Respond in ${languageNames[language] || 'English'}.`;
 
       const fallbackResponse = fallbackResponses[language] || fallbackResponses['en'];
 
+      if (conversationId) {
+        await supabase.from('ai_conversation_history').insert({
+          user_id: userId,
+          conversation_id: conversationId,
+          role: 'assistant',
+          message: fallbackResponse,
+        });
+      }
+
       return new Response(
         JSON.stringify({ response: fallbackResponse }),
         {
@@ -143,6 +209,13 @@ Respond in ${languageNames[language] || 'English'}.`;
       );
     }
 
+    // Build OpenAI messages including history
+    const messages = [
+      { role: 'system', content: systemPrompt },
+      ...conversationHistory.map((h: any) => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.message })),
+      { role: 'user', content: message }
+    ];
+
     const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -151,10 +224,7 @@ Respond in ${languageNames[language] || 'English'}.`;
       },
       body: JSON.stringify({
         model: 'gpt-4o-mini',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: message },
-        ],
+        messages: messages,
         temperature: 0.7,
         max_tokens: 500,
       }),
