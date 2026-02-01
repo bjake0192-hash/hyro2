@@ -149,6 +149,11 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
   /** Role-based dashboard selection */
   const goToDashboardForRole = () => {
     navigate(getDashboardPath(profile));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleNavClick = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
@@ -212,6 +217,7 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
                 {(profile?.account_type === "admin" || profile?.is_admin) ? (
                   <NavLink
                     to="/admin/crm"
+                    onClick={handleNavClick}
                     className={({ isActive }) =>
                       `text-sm font-medium transition-colors ${isActive ? "text-blue-600 font-semibold" : "text-slate-600 hover:text-blue-600"}`
                     }
@@ -221,6 +227,7 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
                 ) : (
                   <NavLink
                     to="/"
+                    onClick={handleNavClick}
                     className={({ isActive }) =>
                       `text-sm font-medium transition-colors ${isActive ? "text-blue-600 font-semibold" : "text-slate-600 hover:text-blue-600"}`
                     }
@@ -234,6 +241,7 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
                     {profile?.account_type === "master" && (
                       <NavLink
                         to="/admin/crm"
+                        onClick={handleNavClick}
                         className={({ isActive }) =>
                           `text-sm font-medium ${isActive ? "text-blue-600 font-semibold" : "text-slate-600 hover:text-blue-600"}`
                         }
@@ -245,6 +253,7 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
                     {profile?.account_type === "corporate" && (
                       <NavLink
                         to="/corporate/dashboard"
+                        onClick={handleNavClick}
                         className={({ isActive }) =>
                           `text-sm font-medium ${isActive ? "text-blue-600 font-semibold" : "text-slate-600 hover:text-blue-600"}`
                         }
@@ -256,6 +265,7 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
                     {profile?.account_type === "child" && (
                       <NavLink
                         to="/child/jobs"
+                        onClick={handleNavClick}
                         className={({ isActive }) =>
                           `text-sm font-medium ${isActive ? "text-blue-600 font-semibold" : "text-slate-600 hover:text-blue-600"}`
                         }
@@ -284,7 +294,7 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
 
             {/* LOGO CENTER */}
             <div className="flex items-center justify-center absolute left-1/2 transform -translate-x-1/2">
-              <Link to="/">
+              <Link to="/" onClick={handleNavClick}>
                 <img
                   src="/logohyro-removebg-preview.png"
                   alt="Hyro"
@@ -302,13 +312,17 @@ console.log("ACCOUNT TYPE:", profile?.account_type);
                   {profile?.account_type === "client" && (
                     <NavLink
                       to="/client/dashboard"
+                      onClick={handleNavClick}
                       className="px-4 py-2 text-sm font-medium text-slate-700 hover:text-blue-600"
                     >
                       Dashboard
                     </NavLink>
                   )}
                   <button
-                    onClick={() => navigate("/account-settings")}
+                    onClick={() => {
+                      navigate("/account-settings");
+                      handleNavClick();
+                    }}
                     className="flex items-center px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg"
                   >
                     <User className="w-4 h-4 mr-2" />
