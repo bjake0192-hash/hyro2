@@ -8,6 +8,7 @@ import { Grid2x2 as Grid, Map as MapIcon, SlidersHorizontal, X } from 'lucide-re
 import { useLocale } from '../contexts/LocaleContext';
 import BrandedLoader from './BrandedLoader';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { createSlug } from '../lib/utils';
 
 // Calculate distance between two coordinates in miles (Haversine formula)
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -637,7 +638,7 @@ export default function SearchResults() {
                   <ListingCard
                     key={listing.id}
                     listing={listing}
-                    onClick={() => navigate(`/listings/${listing.id}`)}
+                    onClick={() => navigate(`/listing/${createSlug(listing.title, listing.id)}`)}
                   />
                 ))}
               </div>
@@ -646,7 +647,14 @@ export default function SearchResults() {
                 <MapView
                   listings={filteredListings}
                   center={center}
-                  onMarkerClick={(listingId) => navigate(`/listings/${listingId}`)}
+                  onMarkerClick={(listingId) => {
+                    const listing = filteredListings.find(l => l.id === listingId);
+                    if (listing) {
+                      navigate(`/listing/${createSlug(listing.title, listing.id)}`);
+                    } else {
+                      navigate(`/listings/${listingId}`);
+                    }
+                  }}
                 />
               </div>
             )}
