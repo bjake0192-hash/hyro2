@@ -90,6 +90,10 @@ export default function MobileBottomNav() {
     return location.pathname === path;
   };
 
+  const handleNavClick = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <>
       {/* Floating Mobile Navigation Bar */}
@@ -122,7 +126,10 @@ export default function MobileBottomNav() {
                 return (
                   <button
                     key={index}
-                    onClick={item.action}
+                    onClick={() => {
+                      item.action!();
+                      handleNavClick();
+                    }}
                     className="flex flex-col items-center justify-center flex-1 h-full py-2 outline-none"
                   >
                     {content}
@@ -134,6 +141,7 @@ export default function MobileBottomNav() {
                 <NavLink
                   key={index}
                   to={item.path}
+                  onClick={handleNavClick}
                   className="flex flex-col items-center justify-center flex-1 h-full py-2 outline-none"
                 >
                   {content}
