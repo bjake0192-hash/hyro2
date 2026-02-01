@@ -11,6 +11,8 @@ import BrandedLoader from './BrandedLoader';
 import StarRating from './StarRating';
 import { usePageTitle } from '../hooks/usePageTitle';
 
+import { getIdFromSlug } from '../lib/utils';
+
 type Booking = {
   start_date: string;
   end_date: string;
@@ -22,7 +24,8 @@ type AvailabilityBlock = {
 };
 
 export default function ListingDetail() {
-  const { listingId } = useParams<{ listingId: string }>();
+  const { listingId: paramId, slug } = useParams<{ listingId: string; slug: string }>();
+  const listingId = paramId || (slug ? getIdFromSlug(slug) : undefined);
   const navigate = useNavigate();
   const { user } = useAuth();
   const { vatPreference } = useVat();
