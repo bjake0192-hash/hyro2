@@ -102,15 +102,15 @@ export default function MobileBottomNav() {
               
               const content = (
                 <>
-                  <div className="relative">
-                    <Icon className={`w-6 h-6 mb-1 transition-all duration-300 ${active ? "text-blue-600 stroke-[2.5]" : "text-slate-500"}`} />
+                  <div className="relative pt-1">
                     {active && (
                       <motion.div 
                         layoutId="nav-indicator"
-                        className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 bg-blue-600 rounded-full"
+                        className="absolute -top-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-blue-600 rounded-full"
                         transition={{ type: "spring", stiffness: 380, damping: 30 }}
                       />
                     )}
+                    <Icon className={`w-6 h-6 mb-1 transition-all duration-300 ${active ? "text-blue-600 stroke-[2.5]" : "text-slate-500"}`} />
                   </div>
                   <span className={`text-[10px] font-medium transition-colors duration-300 ${active ? "text-blue-600 font-bold" : "text-slate-500"}`}>
                     {item.label}
