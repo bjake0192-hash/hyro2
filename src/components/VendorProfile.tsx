@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import ListingCard from './ListingCard';
 import StarRating from './StarRating';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { createSlug } from '../lib/utils';
 
 type VendorProfile = {
   id: string;
@@ -206,7 +207,7 @@ export default function VendorProfile() {
         const { data: listingsData, error: listingsError } = await supabase
           .from('listings')
           .select(`
-            id, title, daily_rate, city, country_code, images, average_item_rating, total_item_ratings, category,
+            id, title, slug, daily_rate, city, country_code, images, average_item_rating, total_item_ratings, category,
             owner:profiles!listings_owner_id_fkey(
               account_type,
               is_vat_registered,
@@ -597,10 +598,10 @@ export default function VendorProfile() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {displayedListings.map((listing) => (
                 <ListingCard
-                  key={listing.id}
-                  listing={listing}
-                  onClick={() => navigate(`/listings/${listing.id}`)}
-                />
+          key={listing.id}
+          listing={listing}
+          onClick={() => navigate(`/listing/${createSlug(listing.title, listing.id)}`)}
+        />
               ))}
             </div>
           ) : (
