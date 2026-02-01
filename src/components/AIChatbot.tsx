@@ -41,21 +41,62 @@ export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOp
       setInternalIsOpen(false);
     }
   };
-  const [conversationId] = useState(() => `conv_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`);
+
+  const handleClearChat = async () => {
+    if (!confirm('Clear this conversation?')) return;
+    
+    // Generate new conversation ID
+    const newId = `conv_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    sessionStorage.setItem('hyro_chat_conv_id', newId);
+    window.location.reload(); // Simple way to reset state
+  };
+  const [conversationId] = useState(() => {
+    const saved = sessionStorage.getItem('hyro_chat_conv_id');
+    if (saved) return saved;
+    const newId = `conv_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    sessionStorage.setItem('hyro_chat_conv_id', newId);
+    return newId;
+  });
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // Load existing messages from DB on mount
   useEffect(() => {
-    const initialMessage = "Hey, I'm Hyro, your friendly assistant that can help you Hyro anything. What can I help with?";
+    const loadHistory = async () => {
+      if (!conversationId) return;
+      
+      const { data: history, error } = await supabase
+        .from('ai_conversation_history')
+        .select('*')
+        .eq('conversation_id', conversationId)
+        .order('created_at', { ascending: true });
 
-    setMessages([{
-      id: '1',
-      text: initialMessage,
-      sender: 'bot',
-      timestamp: new Date(),
-    }]);
-  }, []);
+      if (error) {
+        console.error('Error loading chat history:', error);
+        return;
+      }
+
+      if (history && history.length > 0) {
+        setMessages(history.map((h: any) => ({
+          id: h.id,
+          text: h.message,
+          sender: h.role === 'assistant' ? 'bot' : 'user',
+          timestamp: new Date(h.created_at),
+        })));
+      } else {
+        const initialMessage = "Hey, I'm Hyro, your friendly assistant that can help you Hyro anything. What can I help with?";
+        setMessages([{
+          id: '1',
+          text: initialMessage,
+          sender: 'bot',
+          timestamp: new Date(),
+        }]);
+      }
+    };
+
+    loadHistory();
+  }, [conversationId]);
 
   const normalizedLanguage = language.split('-')[0];
 
@@ -199,7 +240,7 @@ export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOp
       timestamp: new Date(),
     };
 
-    setMessages((prev) => [...prev, userMessage]);
+    setMessages((prev: Message[]) => [...prev, userMessage]);
     setInputText('');
     setLoading(true);
 
@@ -213,7 +254,7 @@ export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOp
         timestamp: new Date(),
       };
 
-      setMessages((prev) => [...prev, botResponse]);
+      setMessages((prev: Message[]) => [...prev, botResponse]);
     } catch (error) {
       console.error('Error sending message:', error);
     } finally {
@@ -254,13 +295,22 @@ export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOp
                 <div className="text-xs text-slate-300">Always here to help</div>
               </div>
             </div>
-            <button
-              onClick={handleClose}
-              className="p-1 hover:bg-slate-800 rounded-lg transition-colors"
-              aria-label="Close chat"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <div className="flex items-center space-x-1">
+              <button
+                onClick={handleClearChat}
+                className="p-1 hover:bg-slate-800 rounded-lg transition-colors text-xs text-slate-400 hover:text-white mr-2"
+                title="Clear Conversation"
+              >
+                Clear
+              </button>
+              <button
+                onClick={handleClose}
+                className="p-1 hover:bg-slate-800 rounded-lg transition-colors"
+                aria-label="Close chat"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
