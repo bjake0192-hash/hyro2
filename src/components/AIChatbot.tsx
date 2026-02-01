@@ -109,7 +109,8 @@ export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOp
   const getAIResponse = async (userMessage: string): Promise<string> => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chatbot`;
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://vcxcrconlsrlfmwhrrqf.supabase.co';
+      const apiUrl = `${supabaseUrl}/functions/v1/ai-chatbot`;
 
       // Normalize language code (id-ID -> id, etc.)
       const normalizedLanguage = language.split('-')[0];
@@ -117,11 +118,8 @@ export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOp
       const headers: HeadersInit = {
         'Content-Type': 'application/json',
         'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${session?.access_token || import.meta.env.VITE_SUPABASE_ANON_KEY}`,
       };
-
-      if (session?.access_token) {
-        headers['Authorization'] = `Bearer ${session.access_token}`;
-      }
 
       const response = await fetch(apiUrl, {
         method: 'POST',
