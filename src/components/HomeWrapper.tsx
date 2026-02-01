@@ -63,6 +63,16 @@ const CATEGORY_IMAGE_MAP: Record<string, string> = {
   Generators: "https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=400&fit=crop",
   Trailers: "https://images.unsplash.com/photo-1532635241-17e820acc59f?w=400&h=400&fit=crop",
   "Power Tools": "https://images.unsplash.com/photo-1504148455328-c376907d082c?w=400&h=400&fit=crop",
+  "Mini Diggers": "https://images.unsplash.com/photo-1579412691529-0435210143a8?w=400&h=400&fit=crop",
+  "Plant Hire": "https://images.unsplash.com/photo-1581094288338-2314dddb7ecb?w=400&h=400&fit=crop",
+  "Tool Hire": "https://images.unsplash.com/photo-1581147036324-c17ac41dfa6c?w=400&h=400&fit=crop",
+  "Access Hire": "https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=400&h=400&fit=crop",
+  "Powered Access": "https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=400&h=400&fit=crop",
+  "Lifting Equipment": "https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=400&fit=crop",
+  "Waste Management": "https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=400&h=400&fit=crop",
+  "Site Welfare": "https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=400&fit=crop",
+  "Small Tools": "https://images.unsplash.com/photo-1581147036324-c17ac41dfa6c?w=400&h=400&fit=crop",
+  "Landscape": "https://images.unsplash.com/photo-1592150621344-c90ef2b07a82?w=400&h=400&fit=crop",
 };
 
 
@@ -2060,7 +2070,11 @@ export default function HomeWrapper(): JSX.Element {
           <div className="flex gap-3 overflow-x-auto pb-3 -mx-4 px-4 scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
             {categories.length
               ? categories.map((c: any) => {
-                  const imageUrl = CATEGORY_IMAGE_MAP[c.name] || null;
+                  // Case-insensitive lookup
+                  const normalizedName = Object.keys(CATEGORY_IMAGE_MAP).find(
+                    key => key.toLowerCase() === c.name.toLowerCase()
+                  );
+                  const imageUrl = normalizedName ? CATEGORY_IMAGE_MAP[normalizedName] : null;
                   return (
                     <button
                       key={c.id}
@@ -2119,7 +2133,11 @@ export default function HomeWrapper(): JSX.Element {
         <div className="hidden md:flex gap-4 overflow-x-auto pb-4 px-4 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100 hover:scrollbar-thumb-slate-400" style={{ scrollbarWidth: 'thin' }}>
             {categories.length
               ? categories.map((c: any) => {
-                  const imageUrl = CATEGORY_IMAGE_MAP[c.name] || null;
+                  // Case-insensitive lookup
+                  const normalizedName = Object.keys(CATEGORY_IMAGE_MAP).find(
+                    key => key.toLowerCase() === c.name.toLowerCase()
+                  );
+                  const imageUrl = normalizedName ? CATEGORY_IMAGE_MAP[normalizedName] : null;
                   return (
                     <button
                       key={c.id}
