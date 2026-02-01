@@ -6,6 +6,7 @@ import Footer from "../components/Footer";
 import ChatBox from "../components/ChatBox";
 import AIChatbot from "../components/AIChatbot";
 import MobileBottomNav from "../components/MobileBottomNav";
+import ScrollToTop from "../components/ScrollToTop";
 
 export default function DashboardLayout() {
   const navigate = useNavigate();
@@ -46,6 +47,7 @@ export default function DashboardLayout() {
 
   return (
     <div className="flex flex-col min-h-screen bg-slate-50">
+      <ScrollToTop />
       <Navbar onOpenChat={handleOpenChat} />
 
       <div className="flex-grow">
