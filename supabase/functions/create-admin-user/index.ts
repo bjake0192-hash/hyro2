@@ -52,16 +52,21 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // Check if user is master admin
+    // Check if user is admin or master admin
     const { data: profile } = await supabaseAdmin
       .from("profiles")
-      .select("is_master_admin")
+      .select("is_master_admin, is_admin, admin_tab_permissions")
       .eq("id", user.id)
       .single();
 
-    if (!profile?.is_master_admin) {
+    const isAdmin = profile?.is_admin || profile?.is_master_admin;
+    const hasUsersPermission = Array.isArray(profile?.admin_tab_permissions) && 
+                              (profile.admin_tab_permissions.includes('users') || 
+                               profile.admin_tab_permissions.includes('monitoring'));
+
+    if (!isAdmin || (!profile?.is_master_admin && !hasUsersPermission)) {
       return new Response(
-        JSON.stringify({ error: "Forbidden: Master admin access required" }),
+        JSON.stringify({ error: "Forbidden: Admin access with 'users' permission required" }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
