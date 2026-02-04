@@ -46,7 +46,8 @@ import "react-date-range/dist/theme/default.css";
 // Enhanced icon mapping with realistic royalty-free images
 const CATEGORY_IMAGE_MAP: Record<string, string> = {
   Vehicles: "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=400&h=400&fit=crop",
-  Construction: "https://images.unsplash.com/photo-1541888946425-d81bb19480c5?w=400&h=400&fit=crop",
+  Construction: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=400&h=400&fit=crop",
+  "Construction Equipment": "https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=400&h=400&fit=crop",
   Tools: "https://images.unsplash.com/photo-1581147036324-c17ac41dfa6c?w=400&h=400&fit=crop",
   Gardening: "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=400&h=400&fit=crop",
   Industrial: "https://images.unsplash.com/photo-1516937941344-00b4e0337589?w=400&h=400&fit=crop",
