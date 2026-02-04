@@ -19,21 +19,35 @@ export default function VendorStripeOnboarding() {
 
     setCheckingStatus(true);
     try {
-      // Simply refresh the profile - the webhook should have updated it
-      // If webhook hasn't fired yet, we'll refresh to get latest from DB
+      // Call edge function to sync status directly from Stripe
+      const { data: sessionData } = await supabase.auth.getSession();
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://vcxcrconlsrlfmwhrrqf.supabase.co';
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+      
+      const response = await fetch(`${supabaseUrl}/functions/v1/sync-stripe-status`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${sessionData.session?.access_token || ''}`,
+          'apikey': anonKey,
+        },
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        if (result.success) {
+          // Success! Now refresh the local profile
+          if (refreshProfile) {
+            await refreshProfile();
+          }
+          setAccountStatus(result.status);
+          return;
+        }
+      }
+
+      // Fallback to basic refresh if function fails or not found
       if (refreshProfile) {
         await refreshProfile();
-      }
-      
-      // Also try to get fresh data from Supabase
-      const { data: freshProfile } = await supabase
-        .from('profiles')
-        .select('stripe_connect_account_status, stripe_connect_onboarding_complete, stripe_connect_charges_enabled, stripe_connect_payouts_enabled')
-        .eq('id', user.id)
-        .single();
-      
-      if (freshProfile) {
-        setAccountStatus(freshProfile.stripe_connect_account_status || 'pending');
       }
     } catch (err) {
       console.error('Error checking account status:', err);
