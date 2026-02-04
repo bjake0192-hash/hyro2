@@ -1163,9 +1163,13 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                     {localBooking.delivery_address ? 'Delivery Address' : 'Pickup Address'}
                   </p>
                   <p className="text-sm font-medium text-slate-900">
-                    {localBooking.delivery_address || localBooking.listing?.pickup_address}
+                    {localBooking.delivery_address 
+                      ? localBooking.delivery_address 
+                      : (isCompleted && isClient 
+                          ? "Booking Completed, Address No Longer Available" 
+                          : localBooking.listing?.pickup_address)}
                   </p>
-                  {!localBooking.delivery_address && localBooking.listing?.pickup_available && localBooking.listing?.pickup_address && (
+                  {!localBooking.delivery_address && localBooking.listing?.pickup_available && localBooking.listing?.pickup_address && !isCompleted && (
                     <p className="text-xs text-green-600 mt-1 flex items-center gap-1">
                       <CheckCircle className="w-3 h-3" />
                       Pickup Available - You can collect the equipment from this address
@@ -1173,7 +1177,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
                   )}
                 </div>
 
-                {hasCoordinates && (
+                {hasCoordinates && !(isCompleted && isClient && !localBooking.delivery_address) && (
                   <div className={`h-48 sm:h-64 rounded-lg overflow-hidden border-2 mb-4 shadow-sm ${isMaintenance ? 'border-amber-200' : 'border-blue-200'}`}>
                     <MapView
                       listings={[]}
