@@ -41,6 +41,11 @@ export default function Footer() {
                   Contact Us
                 </Link>
               </li>
+              <li>
+                <Link to="/helpdesk" className="text-slate-400 hover:text-cyan-400 transition-colors text-sm block">
+                  Help Center
+                </Link>
+              </li>
             </ul>
           </div>
 
