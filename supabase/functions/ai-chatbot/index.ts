@@ -209,13 +209,13 @@ Respond in ${languageNames[language] || 'English'}.`;
 
       // If no specific match, provide a more helpful general fallback
       const fallbackResponses: Record<string, string> = {
-        'id': 'Maaf, saya sedang tidak tersedia untuk percakapan lengkap saat ini. Anda dapat menanyakan tentang "pemesanan", "daftar", atau "kontak". Anda juga dapat menghubungi dukungan di support@hyro.com.',
-        'de': 'Entschuldigung, ich bin derzeit nicht für vollständige Gespräche verfügbar. Sie können nach "Buchung", "Listing" oder "Kontakt" fragen. Alternativ kontaktieren Sie uns unter support@hyro.com.',
-        'fr': 'Désolé, je ne suis pas disponible pour des conversations complètes pour le moment. Vous pouvez poser des questions sur la "réservation", les "annonces" ou le "contact". Ou contactez support@hyro.com.',
-        'es': 'Lo siento, no estoy disponible para conversaciones completas en este momento. Puede preguntar sobre "reservas", "anuncios" o "contacto". O contacte a support@hyro.com.',
-        'it': 'Mi dispiace, al momento non sono disponibile per conversazioni complete. Puoi chiedere di "prenotazioni", "annunci" o "contatti". Oppure contatta support@hyro.com.',
-        'nl': 'Sorry, ik ben momenteel niet beschikbaar voor volledige gesprekken. U kunt vragen naar "boeken", "vermeldingen" of "contact". Of neem contact op via support@hyro.com.',
-        'en': 'I\'m currently in a simplified mode. You can ask about "booking", "listings", or "contact". For complex issues, please email support@hyro.com or call 0800-HYRO-HELP.',
+        'id': 'Maaf, saya sedang tidak tersedia untuk percakapan lengkap saat ini. Anda dapat mengunjungi Pusat Bantuan kami di /helpdesk, atau hubungi dukungan di support@hyro.com.',
+        'de': 'Entschuldigung, ich bin derzeit nicht für vollständige Gespräche verfügbar. Besuchen Sie unser Hilfezentrum unter /helpdesk oder kontaktieren Sie uns unter support@hyro.com.',
+        'fr': 'Désolé, je ne suis pas disponible pour des conversations complètes pour le moment. Visitez notre centre d\'aide sur /helpdesk ou contactez support@hyro.com.',
+        'es': 'Lo siento, no estoy disponible para conversaciones completas en este momento. Visite nuestro centro de ayuda en /helpdesk o contacte a support@hyro.com.',
+        'it': 'Mi dispiace, al momento non sono disponibile per conversazioni complete. Visita il nostro centro assistenza su /helpdesk o contatta support@hyro.com.',
+        'nl': 'Sorry, ik ben momenteel niet beschikbaar voor volledige gesprekken. Bezoek ons helpcentrum op /helpdesk of neem contact op via support@hyro.com.',
+        'en': 'I\'m currently in a simplified mode. You can visit our Help Center at /helpdesk for answers, or contact support at support@hyro.com.',
       };
 
       const fallbackResponse = fallbackResponses[language] || fallbackResponses['en'];
