@@ -1973,6 +1973,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                   ...(isMasterAdmin ? [
                     { id: 'admin-users', label: 'Admin Users', icon: UserCog },
                     { id: 'onboarding', label: 'Onboarding', icon: Upload },
+                    { id: 'helpdesk', label: 'Helpdesk', icon: HelpCircle },
                   ] : []),
                 ].filter(tab => canAccessTab(tab.id)).map((tab) => {
                   const Icon = tab.icon;
@@ -2030,6 +2031,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                     ...(isMasterAdmin ? [
                       { id: 'admin-users', label: 'Admin Users' },
                       { id: 'onboarding', label: 'Onboarding' },
+                      { id: 'helpdesk', label: 'Helpdesk' },
                     ] : []),
                   ].find(t => t.id === activeTab)?.label || 'Admin Settings'}
                 </h2>
@@ -2122,6 +2124,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                       'email-broadcast': <Mail className="w-5 h-5" />,
                       'test-accounts': <CheckCircle className="w-5 h-5" />,
                       'additional-services': <Sparkles className="w-5 h-5" />,
+                      'helpdesk': <HelpCircle className="w-5 h-5" />,
                     };
                     return iconMap[id] || <Activity className="w-5 h-5" />;
                   };
