@@ -2071,6 +2071,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
               <>
                 <TabButton icon={<UserCog className="w-4 h-4" />} label="Admin Users" tab="admin-users" activeTab={activeTab} onClick={setActiveTab} />
                 <TabButton icon={<Upload className="w-4 h-4" />} label="Onboarding" tab="onboarding" activeTab={activeTab} onClick={setActiveTab} />
+                <TabButton icon={<HelpCircle className="w-4 h-4" />} label="Helpdesk" tab="helpdesk" activeTab={activeTab} onClick={setActiveTab} />
               </>
             )}
           </div>
