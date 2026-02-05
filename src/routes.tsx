@@ -19,6 +19,7 @@ import HowItWorksPage from "./components/HowItWorksPage";
 import CareersPage from "./components/CareersPage";
 import VacancyDetail from "./components/VacancyDetail";
 import Contact from "./components/Contact";
+import HelpdeskPage from "./components/HelpdeskPage";
 
 // Auth
 import AuthLayout from "./components/AuthLayout";
@@ -174,6 +175,7 @@ export const router = createBrowserRouter([
       { path: "careers", element: <CareersPage /> },
       { path: "careers/:vacancyId", element: <VacancyDetail /> },
       { path: "contact", element: <Contact /> },
+      { path: "helpdesk", element: <HelpdeskPage /> },
 
       // Auth
       { path: "signin", element: <AuthLayout><SignInPage /></AuthLayout> },
