@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
-import { Search, Plus, Edit, Trash2, Save, X, Book } from 'lucide-react';
+import { Search, Plus, Edit, Trash2, Save, X, Book, CheckSquare, Square, ChevronDown } from 'lucide-react';
 
 type KnowledgeBaseItem = {
   id: number;
@@ -18,6 +18,9 @@ export default function HelpdeskManager() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editingItem, setEditingItem] = useState<KnowledgeBaseItem | null>(null);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [bulkAction, setBulkAction] = useState<'category' | 'status' | null>(null);
+  const [bulkValue, setBulkValue] = useState('');
   
   const [formData, setFormData] = useState({
     category: 'platform',
@@ -89,9 +92,59 @@ export default function HelpdeskManager() {
 
       if (error) throw error;
       await fetchItems();
+      // Remove from selection if deleted
+      setSelectedIds(prev => prev.filter(selectedId => selectedId !== id));
     } catch (error) {
       console.error('Error deleting item:', error);
       alert('Failed to delete item');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (!confirm(`Are you sure you want to delete ${selectedIds.length} items? This cannot be undone.`)) return;
+    
+    setLoading(true);
+    try {
+      const { error } = await supabase
+        .from('ai_knowledge_base')
+        .delete()
+        .in('id', selectedIds);
+
+      if (error) throw error;
+      await fetchItems();
+      setSelectedIds([]);
+    } catch (error) {
+      console.error('Error deleting items:', error);
+      alert('Failed to delete items');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBulkUpdate = async () => {
+    if (!bulkAction || !bulkValue) return;
+    
+    setLoading(true);
+    try {
+      const updateData: any = {};
+      if (bulkAction === 'category') updateData.category = bulkValue;
+      if (bulkAction === 'status') updateData.is_active = bulkValue === 'active';
+
+      const { error } = await supabase
+        .from('ai_knowledge_base')
+        .update(updateData)
+        .in('id', selectedIds);
+
+      if (error) throw error;
+      await fetchItems();
+      setSelectedIds([]);
+      setBulkAction(null);
+      setBulkValue('');
+    } catch (error) {
+      console.error('Error updating items:', error);
+      alert('Failed to update items');
     } finally {
       setLoading(false);
     }
@@ -121,6 +174,20 @@ export default function HelpdeskManager() {
       priority: 10,
       is_active: true
     });
+  };
+
+  const toggleSelection = (id: number) => {
+    setSelectedIds(prev => 
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.length === filteredItems.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(filteredItems.map(item => item.id));
+    }
   };
 
   const filteredItems = items.filter(item => 
@@ -156,14 +223,100 @@ export default function HelpdeskManager() {
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
       </div>
 
+      {selectedIds.length > 0 && (
+        <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex flex-wrap items-center gap-4 animate-in fade-in slide-in-from-top-2">
+          <span className="font-semibold text-blue-900">{selectedIds.length} selected</span>
+          
+          <div className="h-6 w-px bg-blue-200 hidden sm:block"></div>
+          
+          <div className="flex items-center gap-2">
+            <select 
+              value={bulkAction === 'category' ? bulkValue : ''}
+              onChange={(e) => {
+                setBulkAction('category');
+                setBulkValue(e.target.value);
+              }}
+              className="px-3 py-1.5 text-sm border border-blue-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="" disabled>Change Category...</option>
+              {[...new Set(items.map(i => i.category))].map(cat => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+              <option value="new">+ New Category</option>
+            </select>
+            {bulkAction === 'category' && bulkValue === 'new' && (
+               <input
+                type="text"
+                placeholder="Enter new category"
+                className="px-3 py-1.5 text-sm border border-blue-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                onBlur={(e) => setBulkValue(e.target.value)}
+               />
+            )}
+            {bulkAction === 'category' && bulkValue && bulkValue !== 'new' && (
+              <button 
+                onClick={handleBulkUpdate}
+                className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                Apply
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <select 
+              value={bulkAction === 'status' ? bulkValue : ''}
+              onChange={(e) => {
+                setBulkAction('status');
+                setBulkValue(e.target.value);
+              }}
+              className="px-3 py-1.5 text-sm border border-blue-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="" disabled>Change Status...</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+            {bulkAction === 'status' && bulkValue && (
+              <button 
+                onClick={handleBulkUpdate}
+                className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                Apply
+              </button>
+            )}
+          </div>
+
+          <div className="flex-grow sm:text-right">
+            <button
+              onClick={handleBulkDelete}
+              className="px-3 py-1.5 text-sm bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors font-medium"
+            >
+              Delete Selected
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200">
+                <th className="px-6 py-3 w-10">
+                  <button 
+                    onClick={toggleSelectAll}
+                    className="text-slate-400 hover:text-slate-600 transition-colors"
+                  >
+                    {selectedIds.length > 0 && selectedIds.length === filteredItems.length ? (
+                      <CheckSquare className="w-5 h-5 text-blue-600" />
+                    ) : (
+                      <Square className="w-5 h-5" />
+                    )}
+                  </button>
+                </th>
                 <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Category</th>
                 <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Question / Topic</th>
                 <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Answer / Content</th>
+                <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
                 <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Priority</th>
                 <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">Actions</th>
               </tr>
@@ -171,19 +324,31 @@ export default function HelpdeskManager() {
             <tbody className="divide-y divide-slate-200">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-8 text-center text-slate-500">
+                  <td colSpan={7} className="px-6 py-8 text-center text-slate-500">
                     Loading...
                   </td>
                 </tr>
               ) : filteredItems.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-8 text-center text-slate-500">
+                  <td colSpan={7} className="px-6 py-8 text-center text-slate-500">
                     No articles found.
                   </td>
                 </tr>
               ) : (
                 filteredItems.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50">
+                  <tr key={item.id} className={`hover:bg-slate-50 ${selectedIds.includes(item.id) ? 'bg-blue-50/50' : ''}`}>
+                    <td className="px-6 py-4">
+                      <button 
+                        onClick={() => toggleSelection(item.id)}
+                        className="text-slate-400 hover:text-slate-600 transition-colors block"
+                      >
+                        {selectedIds.includes(item.id) ? (
+                          <CheckSquare className="w-5 h-5 text-blue-600" />
+                        ) : (
+                          <Square className="w-5 h-5" />
+                        )}
+                      </button>
+                    </td>
                     <td className="px-6 py-4 text-sm text-slate-600 whitespace-nowrap capitalize">
                       {item.category}
                     </td>
@@ -192,6 +357,15 @@ export default function HelpdeskManager() {
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-600 max-w-md truncate">
                       {item.content}
+                    </td>
+                    <td className="px-6 py-4 text-sm">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        item.is_active 
+                          ? 'bg-green-100 text-green-700' 
+                          : 'bg-slate-100 text-slate-600'
+                      }`}>
+                        {item.is_active ? 'Active' : 'Inactive'}
+                      </span>
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-600">
                       {item.priority}
