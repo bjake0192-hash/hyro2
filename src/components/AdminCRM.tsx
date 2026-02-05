@@ -16,6 +16,7 @@ import MaintenanceOperations from './admin/MaintenanceOperations';
 import CommissionManagement from './admin/CommissionManagement';
 import SocialMediaManager from './admin/SocialMediaManager';
 import EmailBroadcastManager from './admin/EmailBroadcastManager';
+import HelpdeskManager from './admin/HelpdeskManager';
 import RichTextEditor from './RichTextEditor';
 
 type AdminCRMProps = {
@@ -122,7 +123,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
     return 'monitoring';
   };
 
-  const [activeTab, setActiveTab] = useState<'welcome' | 'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings' | 'social-media' | 'investor-news' | 'testimonials' | 'faqs' | 'email-broadcast' | 'test-accounts' | 'additional-services' | 'admin-users' | 'onboarding' | 'list'>(
+  const [activeTab, setActiveTab] = useState<'welcome' | 'monitoring' | 'users' | 'bookings' | 'finances' | 'discounts' | 'activity' | 'moderation' | 'security' | 'communication' | 'analytics' | 'configuration' | 'corporate' | 'maintenance' | 'vacancies' | 'accreditations' | 'pending-approvals' | 'commission' | 'certifications' | 'listings' | 'social-media' | 'investor-news' | 'testimonials' | 'faqs' | 'email-broadcast' | 'test-accounts' | 'additional-services' | 'admin-users' | 'onboarding' | 'helpdesk' | 'list'>(
     getDefaultTab()
   );
 
@@ -138,7 +139,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
         'corporate', 'maintenance', 'vacancies', 'accreditations', 'pending-approvals', 
         'commission', 'certifications', 'listings', 'social-media', 'investor-news', 
         'testimonials', 'faqs', 'email-broadcast', 'test-accounts', 'additional-services',
-        'admin-users', 'onboarding'
+        'admin-users', 'onboarding', 'helpdesk'
       ];
     }
     
@@ -253,6 +254,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
     { id: 'additional-services', label: 'Additional Services' },
     { id: 'admin-users', label: 'Admin Users' },
     { id: 'onboarding', label: 'Onboarding' },
+    { id: 'helpdesk', label: 'Helpdesk' },
   ];
   const [users, setUsers] = useState<User[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -2327,6 +2329,10 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         {activeTab === 'onboarding' && isMasterAdmin && (
           <OnboardingComponent />
+        )}
+
+        {activeTab === 'helpdesk' && (isMasterAdmin || allowedTabs.includes('helpdesk') || canAccessTab('helpdesk')) && (
+          <HelpdeskManager />
         )}
 
         {activeTab === 'test-accounts' && (isMasterAdmin || allowedTabs.includes('test-accounts') || canAccessTab('test-accounts')) && (
