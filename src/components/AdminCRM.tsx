@@ -253,9 +253,9 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
     { id: 'test-accounts', label: 'Test Accounts' },
     { id: 'additional-services', label: 'Additional Services' },
     { id: 'admin-users', label: 'Admin Users' },
-    { id: 'onboarding', label: 'Onboarding' },
-    { id: 'helpdesk', label: 'Helpdesk' },
-  ];
+      { id: 'onboarding', label: 'Onboarding' },
+      { id: 'helpdesk', label: 'Helpdesk' },
+    ];
   const [users, setUsers] = useState<User[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [financialStats, setFinancialStats] = useState<FinancialStats | null>(null);
@@ -436,7 +436,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
       fetchOutstandingTasks();
       
       // Fetch tab-specific data
-      if (activeTab === 'users' || activeTab === 'bookings' || activeTab === 'finances' || activeTab === 'vacancies' || activeTab === 'accreditations' || activeTab === 'pending-approvals' || activeTab === 'certifications' || activeTab === 'listings' || activeTab === 'social-media' || activeTab === 'investor-news' || activeTab === 'test-accounts') {
+      if (activeTab === 'users' || activeTab === 'bookings' || activeTab === 'finances' || activeTab === 'vacancies' || activeTab === 'accreditations' || activeTab === 'pending-approvals' || activeTab === 'certifications' || activeTab === 'listings' || activeTab === 'social-media' || activeTab === 'investor-news' || activeTab === 'test-accounts' || activeTab === 'helpdesk') {
         if (activeTab === 'pending-approvals') {
           fetchPendingApprovals();
           fetchPendingInsuranceCertificates();
