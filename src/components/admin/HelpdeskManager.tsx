@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
-import { Search, Plus, Edit, Trash2, Save, X, Book, CheckSquare, Square, ChevronDown } from 'lucide-react';
+import { Search, Plus, Edit, Trash2, Save, X, Book, CheckSquare, Square, ChevronDown, Filter } from 'lucide-react';
 
 type KnowledgeBaseItem = {
   id: number;
@@ -21,6 +21,11 @@ export default function HelpdeskManager() {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [bulkAction, setBulkAction] = useState<'category' | 'status' | null>(null);
   const [bulkValue, setBulkValue] = useState('');
+  
+  // Filters
+  const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
+  const [filterCategory, setFilterCategory] = useState<string>('all');
+  const [filterLanguage, setFilterLanguage] = useState<string>('all');
   
   const [formData, setFormData] = useState({
     category: 'platform',
@@ -190,11 +195,27 @@ export default function HelpdeskManager() {
     }
   };
 
-  const filteredItems = items.filter(item => 
-    item.topic.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    item.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    item.category.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredItems = items.filter(item => {
+    const matchesSearch = item.topic.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.category.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    const matchesStatus = filterStatus === 'all' 
+      ? true 
+      : filterStatus === 'active' ? item.is_active : !item.is_active;
+
+    const matchesCategory = filterCategory === 'all' 
+      ? true 
+      : item.category === filterCategory;
+
+    const matchesLanguage = filterLanguage === 'all'
+      ? true
+      : item.language === filterLanguage;
+
+    return matchesSearch && matchesStatus && matchesCategory && matchesLanguage;
+  });
+
+  const uniqueCategories = [...new Set(items.map(item => item.category))].sort();
 
   return (
     <div className="space-y-6">
@@ -212,15 +233,64 @@ export default function HelpdeskManager() {
         </button>
       </div>
 
-      <div className="relative">
-        <input
-          type="text"
-          placeholder="Search articles..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-        />
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+      <div className="flex flex-col sm:flex-row gap-4">
+        <div className="relative flex-1">
+          <input
+            type="text"
+            placeholder="Search articles..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <div className="relative">
+            <select
+              value={filterCategory}
+              onChange={(e) => setFilterCategory(e.target.value)}
+              className="appearance-none pl-3 pr-8 py-2 border border-slate-300 rounded-lg bg-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer min-w-[140px]"
+            >
+              <option value="all">All Categories</option>
+              {uniqueCategories.map(category => (
+                <option key={category} value={category}>{category}</option>
+              ))}
+            </select>
+            <Filter className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5 pointer-events-none" />
+          </div>
+
+          <div className="relative">
+            <select
+              value={filterLanguage}
+              onChange={(e) => setFilterLanguage(e.target.value)}
+              className="appearance-none pl-3 pr-8 py-2 border border-slate-300 rounded-lg bg-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer min-w-[140px]"
+            >
+              <option value="all">All Languages</option>
+              <option value="en">English</option>
+              <option value="id">Indonesian</option>
+              <option value="de">German</option>
+              <option value="fr">French</option>
+              <option value="es">Spanish</option>
+              <option value="it">Italian</option>
+              <option value="nl">Dutch</option>
+            </select>
+            <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5 pointer-events-none" />
+          </div>
+
+          <div className="relative">
+            <select
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value as any)}
+              className="appearance-none pl-3 pr-8 py-2 border border-slate-300 rounded-lg bg-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer min-w-[120px]"
+            >
+              <option value="all">All Status</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+            <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5 pointer-events-none" />
+          </div>
+        </div>
       </div>
 
       {selectedIds.length > 0 && (
@@ -331,7 +401,7 @@ export default function HelpdeskManager() {
               ) : filteredItems.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-8 text-center text-slate-500">
-                    No articles found.
+                    No articles found matching your filters.
                   </td>
                 </tr>
               ) : (
