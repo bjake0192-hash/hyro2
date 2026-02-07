@@ -22,7 +22,12 @@ export function getVendorProfileUrl(vendor: {
   business_name?: string | null; 
   company_name?: string | null;
   full_name?: string | null;
+  slug?: string | null;
 }): string {
+  if (vendor.slug) {
+    return `/vendor/${vendor.slug}`;
+  }
+
   const vendorName = getVendorName(vendor);
   if (vendorName) {
     return `/vendor/${createSlug(vendorName, vendor.id)}`;
