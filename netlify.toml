@@ -1,11 +1,10 @@
 [build]
-publish = "dist"
-command = "npx vite build"
+publish = "out"
+command = "npx next build"
 
 [build.environment]
 NODE_VERSION = "18"
 
-# Static files - serve directly
 [[redirects]]
 from = "/favicon.ico"
 to = "/favicon.ico"
@@ -31,7 +30,6 @@ from = "/favicon/*"
 to = "/favicon/:splat"
 status = 200
 
-# SPA Fallback - All other routes serve index.html
 [[redirects]]
 from = "/*"
 to = "/index.html"
