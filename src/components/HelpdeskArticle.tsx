@@ -19,11 +19,35 @@ export default function HelpdeskArticle() {
   const [article, setArticle] = useState<KnowledgeBaseItem | null>(null);
   const [relatedArticles, setRelatedArticles] = useState<KnowledgeBaseItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [feedback, setFeedback] = useState<'helpful' | 'not-helpful' | null>(null);
   const contactSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetchArticle();
+    // Reset feedback when article changes
+    setFeedback(null);
   }, [slug]);
+
+  const handleFeedback = async (isHelpful: boolean) => {
+    if (!article || feedback) return;
+
+    try {
+      setFeedback(isHelpful ? 'helpful' : 'not-helpful');
+      
+      const { error } = await supabase
+        .from('ai_knowledge_base_feedback')
+        .insert({
+          article_id: article.id,
+          is_helpful: isHelpful,
+        });
+
+      if (error) throw error;
+    } catch (error) {
+      console.error('Error submitting feedback:', error);
+      // Revert state if error
+      setFeedback(null);
+    }
+  };
 
   const fetchArticle = async () => {
     try {
@@ -148,23 +172,62 @@ export default function HelpdeskArticle() {
               {/* Feedback Section */}
               <div className="mt-12 pt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-6">
                 <div className="flex items-center gap-4">
-                  <span className="text-sm font-medium text-slate-500">Was this article helpful?</span>
+                  <span className="text-sm font-medium text-slate-500">
+                    {feedback ? 'Thank you for your feedback!' : 'Was this article helpful?'}
+                  </span>
                   <div className="flex gap-2">
-                    <button className="p-2 hover:bg-slate-50 rounded-full text-slate-400 hover:text-green-600 transition-colors">
-                      <ThumbsUp className="w-5 h-5" />
+                    <button 
+                      onClick={() => handleFeedback(true)}
+                      disabled={feedback !== null}
+                      className={`p-2 rounded-full transition-colors ${
+                        feedback === 'helpful' 
+                          ? 'bg-green-100 text-green-600' 
+                          : feedback === null
+                            ? 'hover:bg-slate-50 text-slate-400 hover:text-green-600'
+                            : 'text-slate-300'
+                      }`}
+                    >
+                      <ThumbsUp className={`w-5 h-5 ${feedback === 'helpful' ? 'fill-current' : ''}`} />
                     </button>
-                    <button className="p-2 hover:bg-slate-50 rounded-full text-slate-400 hover:text-red-600 transition-colors">
-                      <ThumbsDown className="w-5 h-5" />
+                    <button 
+                      onClick={() => handleFeedback(false)}
+                      disabled={feedback !== null}
+                      className={`p-2 rounded-full transition-colors ${
+                        feedback === 'not-helpful' 
+                          ? 'bg-red-100 text-red-600' 
+                          : feedback === null
+                            ? 'hover:bg-slate-50 text-slate-400 hover:text-red-600'
+                            : 'text-slate-300'
+                      }`}
+                    >
+                      <ThumbsDown className={`w-5 h-5 ${feedback === 'not-helpful' ? 'fill-current' : ''}`} />
                     </button>
                   </div>
                 </div>
                 
                 <div className="flex gap-3">
-                  <button className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                  <button 
+                    onClick={() => {
+                      if (navigator.share) {
+                        navigator.share({
+                          title: article.topic,
+                          text: `Check out this help article: ${article.topic}`,
+                          url: window.location.href,
+                        }).catch(console.error);
+                      } else {
+                        navigator.clipboard.writeText(window.location.href);
+                        alert('Link copied to clipboard!');
+                      }
+                    }}
+                    className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors"
+                  >
                     <Share2 className="w-4 h-4" />
                     Share
                   </button>
-                  <button className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                  <button 
+                    onClick={() => window.print()}
+                    className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors"
+                  >
                     <Printer className="w-4 h-4" />
                     Print
                   </button>
