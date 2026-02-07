@@ -7,6 +7,7 @@ type KnowledgeBaseItem = {
   category: string;
   topic: string;
   content: string;
+  image_url?: string;
   language: string;
   priority: number;
   is_active: boolean;
@@ -31,6 +32,7 @@ export default function HelpdeskManager() {
     category: 'platform',
     topic: '',
     content: '',
+    image_url: '',
     language: 'en',
     priority: 10,
     is_active: true
@@ -161,6 +163,7 @@ export default function HelpdeskManager() {
       category: item.category,
       topic: item.topic,
       content: item.content,
+      image_url: item.image_url || '',
       language: item.language,
       priority: item.priority,
       is_active: item.is_active
@@ -175,6 +178,7 @@ export default function HelpdeskManager() {
       category: 'platform',
       topic: '',
       content: '',
+      image_url: '',
       language: 'en',
       priority: 10,
       is_active: true
@@ -526,6 +530,17 @@ export default function HelpdeskManager() {
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 h-40"
                   placeholder="Provide a detailed answer..."
                   required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Image URL (Optional)</label>
+                <input
+                  type="text"
+                  value={formData.image_url}
+                  onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  placeholder="https://example.com/image.jpg"
                 />
               </div>
 
