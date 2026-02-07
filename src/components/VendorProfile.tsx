@@ -122,13 +122,21 @@ export default function VendorProfile() {
 
       // Extract UUID from slug or use vendorId directly if it's already a UUID
       const actualId = getIdFromSlug(vendorId);
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(actualId);
 
-      // Direct UUID lookup
-      const { data: profileData, error: profileError } = await supabase
+      // Prepare query
+      let query = supabase
         .from('profiles')
-        .select('id, full_name, company_name, business_name, logo_url, location, city, country, created_at, average_vendor_rating, total_vendor_ratings, account_type, is_corporate_account, business_description, subdomain')
-        .eq('id', actualId)
-        .maybeSingle();
+        .select('id, full_name, company_name, business_name, logo_url, location, city, country, created_at, average_vendor_rating, total_vendor_ratings, account_type, is_corporate_account, business_description, subdomain, slug');
+
+      // Direct UUID lookup or Slug lookup
+      if (isUuid) {
+        query = query.eq('id', actualId);
+      } else {
+        query = query.eq('slug', vendorId);
+      }
+
+      const { data: profileData, error: profileError } = await query.maybeSingle();
 
       if (profileError) {
         console.error('Error fetching vendor profile:', profileError);
