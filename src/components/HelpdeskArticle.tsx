@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { ChevronLeft, MessageCircle, Phone, Mail, Calendar, Clock, ArrowRight } from 'lucide-react';
+import { ChevronLeft, MessageCircle, Phone, Mail, Calendar, Clock, ArrowRight, ThumbsUp, ThumbsDown, Share2, Printer } from 'lucide-react';
 import { createSlug } from '../lib/utils';
 
 type KnowledgeBaseItem = {
@@ -24,7 +24,7 @@ export default function HelpdeskArticle() {
   useEffect(() => {
     fetchArticle();
   }, [slug]);
- 
+
   const fetchArticle = async () => {
     try {
       setLoading(true);
@@ -86,47 +86,90 @@ export default function HelpdeskArticle() {
   if (!article) return null;
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
       <main className="flex-grow pb-12">
         {/* Header/Breadcrumbs */}
-        <div className="bg-white border-b border-slate-200">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="bg-slate-900 text-white pt-24 pb-32 relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-600/20 to-purple-600/20 z-0"></div>
+          <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 z-0"></div>
+          
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             <Link 
               to="/helpdesk" 
-              className="inline-flex items-center text-sm text-slate-500 hover:text-blue-600 transition-colors mb-4"
+              className="inline-flex items-center text-sm text-slate-300 hover:text-white transition-colors mb-6 group"
             >
-              <ChevronLeft className="w-4 h-4 mr-1" />
+              <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center mr-3 group-hover:bg-white/20 transition-all">
+                <ChevronLeft className="w-4 h-4" />
+              </div>
               Back to Help Center
             </Link>
-            <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
-              <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full text-xs font-medium uppercase tracking-wide">
+            
+            <div className="flex items-center gap-3 text-sm text-slate-300 mb-6">
+              <span className="bg-blue-500/20 border border-blue-400/20 text-blue-200 px-3 py-1 rounded-full text-xs font-medium uppercase tracking-wide">
                 {formatCategory(article.category)}
               </span>
+              {article.updated_at && (
+                <span className="flex items-center gap-1.5 text-slate-400">
+                  <Clock className="w-3.5 h-3.5" />
+                  Updated {new Date(article.updated_at).toLocaleDateString()}
+                </span>
+              )}
             </div>
-            <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
+            
+            <h1 className="text-3xl md:text-5xl font-bold text-white mb-6 leading-tight">
               {article.topic}
             </h1>
           </div>
         </div>
 
         {/* Article Content */}
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden p-8 md:p-12 mb-12">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 -mt-20 relative z-20">
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden mb-12">
             {article.image_url && (
-              <div className="mb-8 rounded-xl overflow-hidden shadow-md">
+              <div className="w-full h-64 md:h-96 overflow-hidden relative">
                 <img 
                   src={article.image_url} 
                   alt={article.topic}
-                  className="w-full h-auto object-cover max-h-[400px]"
+                  className="w-full h-full object-cover"
                 />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
               </div>
             )}
-            <div className="prose prose-lg prose-slate max-w-none">
-              {article.content.split('\n').map((paragraph, idx) => (
-                <p key={idx} className="mb-4 text-slate-700 leading-relaxed">
-                  {paragraph}
-                </p>
-              ))}
+            
+            <div className="p-8 md:p-12">
+              <div className="prose prose-lg prose-slate max-w-none prose-headings:text-slate-900 prose-headings:font-bold prose-p:text-slate-600 prose-p:leading-relaxed prose-a:text-blue-600 prose-a:no-underline hover:prose-a:underline prose-img:rounded-xl">
+                {article.content.split('\n').map((paragraph, idx) => (
+                  <p key={idx} className="mb-4">
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+
+              {/* Feedback Section */}
+              <div className="mt-12 pt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-6">
+                <div className="flex items-center gap-4">
+                  <span className="text-sm font-medium text-slate-500">Was this article helpful?</span>
+                  <div className="flex gap-2">
+                    <button className="p-2 hover:bg-slate-50 rounded-full text-slate-400 hover:text-green-600 transition-colors">
+                      <ThumbsUp className="w-5 h-5" />
+                    </button>
+                    <button className="p-2 hover:bg-slate-50 rounded-full text-slate-400 hover:text-red-600 transition-colors">
+                      <ThumbsDown className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
+                
+                <div className="flex gap-3">
+                  <button className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                    <Share2 className="w-4 h-4" />
+                    Share
+                  </button>
+                  <button className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                    <Printer className="w-4 h-4" />
+                    Print
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
