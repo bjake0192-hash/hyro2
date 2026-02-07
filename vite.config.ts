@@ -35,7 +35,7 @@ export default defineConfig({
         ]
       },
       workbox: {
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // Increased to 4MB
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // 4MB
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
         runtimeCaching: [
           {
@@ -101,7 +101,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom', 'react-router-dom', 'framer-motion'],
-          ui: ['@radix-ui/react-slot', 'lucide-react', 'clsx', 'tailwind-merge'],
+          ui: ['lucide-react', 'clsx', 'tailwind-merge'],
           supabase: ['@supabase/supabase-js'],
         },
       },
