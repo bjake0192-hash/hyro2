@@ -35,6 +35,7 @@ export default defineConfig({
         ]
       },
       workbox: {
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // Increased to 4MB
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
         runtimeCaching: [
           {
@@ -80,7 +81,7 @@ export default defineConfig({
         ]
       },
       devOptions: {
-        enabled: false // Disable in dev mode for faster development
+        enabled: false
       }
     })
   ],
@@ -89,18 +90,21 @@ export default defineConfig({
       "@": path.resolve(__dirname, "src"),
     }
   },
-  server: {
-    // Vite automatically handles SPA routing in dev mode
-    // No additional configuration needed
-  },
-  preview: {
-    // Preview server configuration
-    // The _redirects file handles routing for production
-  },
+  server: {},
+  preview: {},
   build: {
-    // Ensure proper build output
     outDir: 'dist',
     assetsDir: 'assets',
     sourcemap: false,
+    chunkSizeWarningLimit: 1000,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom', 'react-router-dom', 'framer-motion'],
+          ui: ['@radix-ui/react-slot', 'lucide-react', 'clsx', 'tailwind-merge'],
+          supabase: ['@supabase/supabase-js'],
+        },
+      },
+    },
   },
 });
