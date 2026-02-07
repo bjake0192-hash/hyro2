@@ -1673,57 +1673,36 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
   const handleCreateUser = async () => {
     try {
-      // Note: supabase.auth.admin methods require service role key
-      // This will only work if called from an Edge Function with service role
-      // For now, we'll use the regular signUp method which creates the user
-      // and let the database trigger create the profile
+      setLoading(true);
       
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: newUser.email,
-        password: newUser.password,
-        options: {
-          data: {
-            full_name: newUser.full_name,
-            business_name: newUser.business_name,
-            phone: newUser.phone,
-            is_admin: newUser.is_admin,
-          }
+      const { data, error } = await supabase.functions.invoke('create-user', {
+        body: {
+          email: newUser.email,
+          password: newUser.password,
+          full_name: newUser.full_name,
+          business_name: newUser.business_name,
+          phone: newUser.phone,
+          is_admin: newUser.is_admin,
         }
       });
 
-      if (authError) {
-        console.error('Auth error:', authError);
-        throw new Error(authError.message || 'Failed to create user account');
+      if (error) {
+        throw new Error(error.message || 'Failed to call create-user function');
       }
 
-      if (!authData?.user) {
-        throw new Error('User account was not created');
-      }
-
-      // Update profile with additional fields
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update({
-          full_name: newUser.full_name,
-          business_name: newUser.business_name || null,
-          phone: newUser.phone || null,
-          is_admin: newUser.is_admin,
-        })
-        .eq('id', authData.user.id);
-
-      if (profileError) {
-        console.error('Profile error:', profileError);
-        // Don't throw - profile might be created by trigger
-        console.warn('Profile update failed, but user was created. Profile may be updated by database trigger.');
+      if (data?.error) {
+        throw new Error(data.error);
       }
 
       setShowCreateUser(false);
       setNewUser({ email: '', password: '', full_name: '', business_name: '', phone: '', is_admin: false });
       fetchUsers();
-      alert('User created successfully! They will need to verify their email.');
+      alert('User created successfully!');
     } catch (error: any) {
       console.error('Error creating user:', error);
-      alert(`Failed to create user: ${error?.message || 'Unknown error'}\n\nNote: User creation requires proper authentication setup.`);
+      alert(`Failed to create user: ${error?.message || 'Unknown error'}`);
+    } finally {
+      setLoading(false);
     }
   };
 
