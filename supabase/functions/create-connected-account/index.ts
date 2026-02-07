@@ -92,8 +92,8 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}))
     const { email, country, businessType } = body
 
-    // Create Stripe Connect Express account
-    const account = await stripe.accounts.create({
+    // Create Stripe Connect Express account with autofill data
+    const accountParams: any = {
       type: 'express',
       country: country || 'GB',
       email: email || profile.email,
@@ -102,11 +102,39 @@ Deno.serve(async (req: Request) => {
         transfers: { requested: true },
       },
       business_type: businessType || 'individual',
+      business_profile: {
+        name: profile.business_name || profile.company_name || profile.full_name,
+        product_description: 'Equipment rental services',
+        url: `https://usehyro.com/vendor/${profile.id}`, // Fallback URL
+      },
       metadata: {
         user_id: user.id,
         profile_id: profile.id,
       },
-    })
+    };
+
+    // Add company or individual details based on type
+    if (businessType === 'company') {
+      accountParams.company = {
+        name: profile.business_name || profile.company_name,
+        phone: profile.phone,
+      };
+    } else {
+      // Default to individual
+      const fullName = profile.full_name || '';
+      const nameParts = fullName.split(' ');
+      const firstName = nameParts[0];
+      const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : undefined;
+
+      accountParams.individual = {
+        email: profile.email,
+        first_name: firstName,
+        last_name: lastName,
+        phone: profile.phone,
+      };
+    }
+
+    const account = await stripe.accounts.create(accountParams);
 
     // Update profile with account ID
     const { error: updateError } = await supabase
