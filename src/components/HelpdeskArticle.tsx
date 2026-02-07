@@ -9,6 +9,7 @@ type KnowledgeBaseItem = {
   category: string;
   topic: string;
   content: string;
+  image_url?: string;
   updated_at?: string;
 };
 
@@ -111,6 +112,15 @@ export default function HelpdeskArticle() {
         {/* Article Content */}
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden p-8 md:p-12 mb-12">
+            {article.image_url && (
+              <div className="mb-8 rounded-xl overflow-hidden shadow-md">
+                <img 
+                  src={article.image_url} 
+                  alt={article.topic}
+                  className="w-full h-auto object-cover max-h-[400px]"
+                />
+              </div>
+            )}
             <div className="prose prose-lg prose-slate max-w-none">
               {article.content.split('\n').map((paragraph, idx) => (
                 <p key={idx} className="mb-4 text-slate-700 leading-relaxed">
