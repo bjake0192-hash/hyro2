@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { X, Send, Bot, HeadphonesIcon } from 'lucide-react';
+import { X, Send, Bot, HeadphonesIcon, MessageCircleQuestion } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useLocale } from '../contexts/LocaleContext';
+import ReactMarkdown from 'react-markdown';
 
 type Message = {
   id: string;
@@ -273,12 +274,12 @@ export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOp
     <>
       {!isOpen && !hideFloatingButton && (
         <button
-          onClick={handleOpen}
-          className="hidden md:flex fixed bottom-6 right-6 bg-slate-900 text-white p-4 rounded-full shadow-lg hover:bg-slate-800 transition-all hover:scale-110 z-50"
-          aria-label="Open chat"
-        >
-          <HeadphonesIcon className="w-6 h-6" />
-        </button>
+            onClick={handleOpen}
+            className="hidden md:flex fixed bottom-6 right-6 bg-slate-900 text-white p-4 rounded-full shadow-lg hover:bg-slate-800 transition-all hover:scale-110 z-50"
+            aria-label="Open chat"
+          >
+            <MessageCircleQuestion className="w-6 h-6" />
+          </button>
       )}
 
       {isOpen && (
@@ -352,7 +353,20 @@ export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOp
                         : 'bg-slate-100 text-slate-900'
                     }`}
                   >
-                    <p className="text-sm leading-relaxed">{message.text}</p>
+                    <div className="prose prose-sm prose-slate max-w-none dark:prose-invert">
+                      <ReactMarkdown
+                        components={{
+                          p: ({node, ...props}) => <p className="mb-2 last:mb-0 leading-relaxed" {...props} />,
+                          a: ({node, ...props}) => <a className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer" {...props} />,
+                          ul: ({node, ...props}) => <ul className="list-disc pl-4 mb-2 space-y-1" {...props} />,
+                          ol: ({node, ...props}) => <ol className="list-decimal pl-4 mb-2 space-y-1" {...props} />,
+                          li: ({node, ...props}) => <li className="mb-1" {...props} />,
+                          strong: ({node, ...props}) => <strong className="font-semibold" {...props} />,
+                        }}
+                      >
+                        {message.text}
+                      </ReactMarkdown>
+                    </div>
                     <p
                       className={`text-xs mt-1 ${
                         message.sender === 'user' ? 'text-slate-300' : 'text-slate-500'
