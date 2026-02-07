@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { Search, ChevronDown, ChevronUp, Book, MessageCircle, Phone, Mail, ArrowRight } from 'lucide-react';
+import { Search, ChevronDown, ChevronUp, Book, MessageCircle, Phone, Mail, ArrowRight, HelpCircle, FileText, LayoutGrid, List } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createSlug } from '../lib/utils';
 
@@ -16,7 +16,7 @@ export default function HelpdeskPage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [expandedItems, setExpandedItems] = useState<number[]>([]);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   useEffect(() => {
     fetchKnowledgeBase();
@@ -50,12 +50,6 @@ export default function HelpdeskPage() {
     return matchesSearch && matchesCategory;
   });
 
-  const toggleExpand = (id: number) => {
-    setExpandedItems(prev => 
-      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
-    );
-  };
-
   const groupedItems = filteredItems.reduce((acc, item) => {
     if (!acc[item.category]) {
       acc[item.category] = [];
@@ -72,136 +66,242 @@ export default function HelpdeskPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
       <main className="flex-grow">
         {/* Hero Section */}
-        <div className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <h1 className="text-4xl md:text-5xl font-bold mb-6">How can we help you?</h1>
-            <p className="text-blue-100 text-lg mb-10 max-w-2xl mx-auto">
-              Browse our help topics below or search for answers to your questions about booking, listing, and managing equipment.
+        <div className="relative bg-slate-900 text-white overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-600/20 to-purple-600/20 z-0"></div>
+          <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1557804506-669a67965ba0?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80')] opacity-10 bg-cover bg-center mix-blend-overlay z-0"></div>
+          
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 text-center">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-500/10 border border-blue-400/20 text-blue-300 text-sm font-medium mb-8 animate-fade-in-up">
+              <HelpCircle className="w-4 h-4" />
+              <span>Help Center & Knowledge Base</span>
+            </div>
+            
+            <h1 className="text-4xl md:text-6xl font-bold mb-6 tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-300">
+              How can we help you today?
+            </h1>
+            
+            <p className="text-slate-300 text-lg md:text-xl mb-12 max-w-2xl mx-auto leading-relaxed">
+              Search our extensive knowledge base for answers to your questions about booking, listing, and managing equipment.
             </p>
             
-            <div className="max-w-2xl mx-auto relative group">
-              <input
-                type="text"
-                placeholder="Search for answers..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-12 pr-4 py-4 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-500/30 shadow-lg transition-all group-hover:shadow-xl"
-              />
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5 group-hover:text-blue-600 transition-colors" />
+            <div className="max-w-3xl mx-auto relative group">
+              <div className="absolute inset-0 bg-blue-500/20 blur-xl rounded-2xl group-hover:bg-blue-500/30 transition-all duration-500"></div>
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Search for answers (e.g. 'how to list item', 'payments')..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-14 pr-6 py-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:bg-white/15 shadow-2xl transition-all text-lg"
+                />
+                <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-300 w-6 h-6 group-hover:text-white transition-colors" />
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Categories & Content */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        {/* Content Section */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 -mt-10 relative z-20">
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-12">
-              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mb-4"></div>
-              <p className="text-slate-500">Loading help topics...</p>
+            <div className="bg-white rounded-3xl shadow-xl p-12 text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+              <p className="text-slate-500 text-lg">Loading knowledge base...</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-              {/* Sidebar Categories */}
-              <div className="hidden lg:block space-y-2">
-                <h3 className="font-semibold text-slate-900 mb-4 px-3 text-lg">Categories</h3>
-                {categories.map(category => (
-                  <button
-                    key={category}
-                    onClick={() => setSelectedCategory(category)}
-                    className={`w-full text-left px-4 py-3 rounded-lg transition-all duration-200 capitalize ${
-                      selectedCategory === category 
-                        ? 'bg-blue-50 text-blue-700 font-semibold shadow-sm translate-x-1' 
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    }`}
-                  >
-                    {category === 'all' ? 'All Topics' : formatCategory(category)}
-                  </button>
-                ))}
-              </div>
-
-              {/* Mobile Category Select */}
-              <div className="lg:hidden mb-8">
-                <label className="block text-sm font-medium text-slate-700 mb-2">Browse by Category</label>
-                <div className="relative">
-                  <select
-                    value={selectedCategory}
-                    onChange={(e) => setSelectedCategory(e.target.value)}
-                    className="w-full p-3 pl-4 pr-10 border border-slate-300 rounded-xl bg-white text-slate-900 appearance-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                  >
-                    {categories.map(category => (
-                      <option key={category} value={category}>
-                        {category === 'all' ? 'All Topics' : formatCategory(category)}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 w-5 h-5 pointer-events-none" />
-                </div>
-              </div>
-
-              {/* Q&A List */}
-              <div className="lg:col-span-3 space-y-8">
-                {Object.entries(groupedItems).length === 0 ? (
-                  <div className="text-center py-16 bg-white rounded-2xl shadow-sm border border-slate-200">
-                    <div className="bg-slate-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
-                      <Book className="w-10 h-10 text-slate-400" />
+            <div className="bg-white rounded-3xl shadow-xl border border-slate-100 min-h-[600px] overflow-hidden">
+              <div className="flex flex-col lg:flex-row h-full">
+                
+                {/* Sidebar Navigation */}
+                <div className="lg:w-80 bg-slate-50 border-b lg:border-b-0 lg:border-r border-slate-100 p-6 lg:p-8">
+                  <div className="sticky top-8">
+                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-6">Categories</h3>
+                    
+                    <div className="space-y-2">
+                      {categories.map(category => (
+                        <button
+                          key={category}
+                          onClick={() => setSelectedCategory(category)}
+                          className={`w-full text-left px-4 py-3 rounded-xl transition-all duration-300 flex items-center justify-between group ${
+                            selectedCategory === category 
+                              ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20 scale-[1.02]' 
+                              : 'text-slate-600 hover:bg-white hover:shadow-md hover:text-slate-900'
+                          }`}
+                        >
+                          <span className="font-medium capitalize">
+                            {category === 'all' ? 'All Topics' : formatCategory(category)}
+                          </span>
+                          {selectedCategory === category && (
+                            <ChevronUp className="w-4 h-4 rotate-90" />
+                          )}
+                        </button>
+                      ))}
                     </div>
-                    <h3 className="text-xl font-semibold text-slate-900 mb-2">No results found</h3>
-                    <p className="text-slate-500 max-w-md mx-auto">We couldn't find any articles matching your search. Try different keywords or browse all categories.</p>
+
+                    <div className="mt-12 pt-8 border-t border-slate-200">
+                      <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Quick Links</h3>
+                      <div className="space-y-3">
+                        <a href="/contact" className="flex items-center gap-3 text-slate-600 hover:text-blue-600 transition-colors text-sm font-medium">
+                          <MessageCircle className="w-4 h-4" />
+                          Contact Support
+                        </a>
+                        <a href="/terms" className="flex items-center gap-3 text-slate-600 hover:text-blue-600 transition-colors text-sm font-medium">
+                          <FileText className="w-4 h-4" />
+                          Terms of Service
+                        </a>
+                      </div>
+                    </div>
                   </div>
-                ) : (
-                  Object.entries(groupedItems).map(([category, items]) => (
-                    <div key={category} className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                      <div className="px-6 py-4 bg-slate-50/50 border-b border-slate-100">
-                        <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                          <span className="w-1.5 h-6 bg-blue-500 rounded-full"></span>
-                          {formatCategory(category)}
-                        </h2>
-                      </div>
-                      <div className="divide-y divide-slate-100">
-                        {items.map(item => (
-                          <div key={item.id} className="group transition-colors hover:bg-slate-50/50">
-                            <Link
-                              to={`/helpdesk/${createSlug(item.topic)}`}
-                              className="w-full px-6 py-5 flex items-center justify-between text-left focus:outline-none"
-                            >
-                              <span className="font-medium text-slate-900 text-lg pr-4 group-hover:text-blue-700 transition-colors">
-                                {item.topic}
-                              </span>
-                              <ArrowRight className="w-5 h-5 text-slate-300 group-hover:text-blue-600 group-hover:translate-x-1 transition-all" />
-                            </Link>
-                          </div>
-                        ))}
-                      </div>
+                </div>
+
+                {/* Main Content Area */}
+                <div className="flex-1 p-6 lg:p-10 bg-white">
+                  {/* Toolbar */}
+                  <div className="flex items-center justify-between mb-8 pb-6 border-b border-slate-100">
+                    <div>
+                      <h2 className="text-2xl font-bold text-slate-900 capitalize">
+                        {selectedCategory === 'all' ? 'All Knowledge Base Topics' : formatCategory(selectedCategory)}
+                      </h2>
+                      <p className="text-slate-500 mt-1">
+                        Showing {filteredItems.length} article{filteredItems.length !== 1 ? 's' : ''}
+                      </p>
                     </div>
-                  ))
-                )}
+                    
+                    <div className="flex bg-slate-100 p-1 rounded-lg">
+                      <button
+                        onClick={() => setViewMode('grid')}
+                        className={`p-2 rounded-md transition-all ${
+                          viewMode === 'grid' 
+                            ? 'bg-white text-blue-600 shadow-sm' 
+                            : 'text-slate-500 hover:text-slate-700'
+                        }`}
+                      >
+                        <LayoutGrid className="w-5 h-5" />
+                      </button>
+                      <button
+                        onClick={() => setViewMode('list')}
+                        className={`p-2 rounded-md transition-all ${
+                          viewMode === 'list' 
+                            ? 'bg-white text-blue-600 shadow-sm' 
+                            : 'text-slate-500 hover:text-slate-700'
+                        }`}
+                      >
+                        <List className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {Object.entries(groupedItems).length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-20 text-center">
+                      <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mb-6">
+                        <Search className="w-10 h-10 text-slate-300" />
+                      </div>
+                      <h3 className="text-xl font-bold text-slate-900 mb-2">No articles found</h3>
+                      <p className="text-slate-500 max-w-md">
+                        We couldn't find any articles matching "{searchQuery}". Try using different keywords or browse by category.
+                      </p>
+                      <button 
+                        onClick={() => {
+                          setSearchQuery('');
+                          setSelectedCategory('all');
+                        }}
+                        className="mt-6 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                      >
+                        Clear Search
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-10">
+                      {Object.entries(groupedItems).map(([category, items]) => (
+                        <div key={category} className="animate-fade-in">
+                          <div className="flex items-center gap-3 mb-6">
+                            <span className="w-8 h-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full"></span>
+                            <h3 className="text-lg font-bold text-slate-900 uppercase tracking-wide">
+                              {formatCategory(category)}
+                            </h3>
+                          </div>
+
+                          <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 gap-4' : 'space-y-3'}>
+                            {items.map(item => (
+                              <Link
+                                key={item.id}
+                                to={`/helpdesk/${createSlug(item.topic)}`}
+                                className={`group block bg-slate-50 hover:bg-white border border-slate-100 hover:border-blue-100 rounded-2xl transition-all duration-300 ${
+                                  viewMode === 'grid' 
+                                    ? 'p-6 hover:shadow-lg hover:-translate-y-1' 
+                                    : 'p-4 flex items-center justify-between hover:shadow-md'
+                                }`}
+                              >
+                                <div className={viewMode === 'grid' ? 'space-y-3' : 'flex-1 pr-4'}>
+                                  <h4 className={`font-semibold text-slate-900 group-hover:text-blue-600 transition-colors ${
+                                    viewMode === 'grid' ? 'text-lg' : 'text-base'
+                                  }`}>
+                                    {item.topic}
+                                  </h4>
+                                  {viewMode === 'grid' && (
+                                    <p className="text-slate-500 text-sm line-clamp-2 leading-relaxed">
+                                      {item.content}
+                                    </p>
+                                  )}
+                                </div>
+                                <div className={`flex items-center text-blue-600 font-medium text-sm ${
+                                  viewMode === 'grid' ? 'mt-4' : 'flex-shrink-0'
+                                }`}>
+                                  <span className={viewMode === 'grid' ? '' : 'hidden sm:inline mr-2'}>Read Article</span>
+                                  <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-all">
+                                    <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                                  </div>
+                                </div>
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           )}
         </div>
 
         {/* Contact Support */}
-        <div className="bg-slate-100 py-12 mt-12 border-t border-slate-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <h2 className="text-2xl font-bold text-slate-900 mb-8">Still need help?</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-3xl mx-auto">
-              <a href="mailto:support@hyro.com" className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
-                <Mail className="w-8 h-8 text-blue-600 mx-auto mb-4" />
-                <h3 className="font-semibold text-slate-900 mb-2">Email Support</h3>
-                <p className="text-slate-600 text-sm">support@hyro.com</p>
+        <div className="bg-slate-900 py-20 mt-20 relative overflow-hidden">
+          <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+            <h2 className="text-3xl font-bold text-white mb-4">Still can't find what you're looking for?</h2>
+            <p className="text-slate-400 mb-12 max-w-2xl mx-auto">
+              Our support team is available 24/7 to assist you with any questions or issues you may have.
+            </p>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+              <a href="mailto:support@hyro.com" className="group bg-white/5 backdrop-blur-sm border border-white/10 p-8 rounded-2xl hover:bg-white/10 hover:border-white/20 transition-all duration-300">
+                <div className="w-14 h-14 bg-blue-600/20 rounded-xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300">
+                  <Mail className="w-7 h-7 text-blue-400" />
+                </div>
+                <h3 className="text-xl font-bold text-white mb-2">Email Support</h3>
+                <p className="text-slate-400 text-sm mb-4">For detailed inquiries</p>
+                <span className="text-blue-400 font-medium group-hover:text-blue-300 transition-colors">support@hyro.com</span>
               </a>
-              <a href="tel:0800-HYRO-HELP" className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
-                <Phone className="w-8 h-8 text-blue-600 mx-auto mb-4" />
-                <h3 className="font-semibold text-slate-900 mb-2">Phone Support</h3>
-                <p className="text-slate-600 text-sm">0800-HYRO-HELP</p>
+
+              <a href="tel:0800-HYRO-HELP" className="group bg-white/5 backdrop-blur-sm border border-white/10 p-8 rounded-2xl hover:bg-white/10 hover:border-white/20 transition-all duration-300">
+                <div className="w-14 h-14 bg-purple-600/20 rounded-xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300">
+                  <Phone className="w-7 h-7 text-purple-400" />
+                </div>
+                <h3 className="text-xl font-bold text-white mb-2">Phone Support</h3>
+                <p className="text-slate-400 text-sm mb-4">Mon-Fri, 9am-6pm</p>
+                <span className="text-purple-400 font-medium group-hover:text-purple-300 transition-colors">0800-HYRO-HELP</span>
               </a>
-              <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
-                <MessageCircle className="w-8 h-8 text-blue-600 mx-auto mb-4" />
-                <h3 className="font-semibold text-slate-900 mb-2">Live Chat</h3>
-                <p className="text-slate-600 text-sm">Available via the chatbot</p>
+
+              <div className="group bg-white/5 backdrop-blur-sm border border-white/10 p-8 rounded-2xl hover:bg-white/10 hover:border-white/20 transition-all duration-300 cursor-pointer">
+                <div className="w-14 h-14 bg-emerald-600/20 rounded-xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300">
+                  <MessageCircle className="w-7 h-7 text-emerald-400" />
+                </div>
+                <h3 className="text-xl font-bold text-white mb-2">Live Chat</h3>
+                <p className="text-slate-400 text-sm mb-4">Instant answers via AI</p>
+                <span className="text-emerald-400 font-medium group-hover:text-emerald-300 transition-colors">Available 24/7</span>
               </div>
             </div>
           </div>
