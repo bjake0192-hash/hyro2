@@ -24,7 +24,7 @@ export default function HelpdeskArticle() {
   useEffect(() => {
     fetchArticle();
   }, [slug]);
-
+ 
   const fetchArticle = async () => {
     try {
       setLoading(true);
