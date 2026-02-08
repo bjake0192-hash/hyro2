@@ -113,7 +113,7 @@ export default function HelpdeskArticle() {
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
       <main className="flex-grow pb-12">
         {/* Header/Breadcrumbs */}
-        <div className="bg-slate-900 text-white pt-24 pb-32 relative overflow-hidden">
+        <div className="bg-slate-900 text-white pt-20 pb-24 md:pt-24 md:pb-32 relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-blue-600/20 to-purple-600/20 z-0"></div>
           <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 z-0"></div>
           
@@ -128,29 +128,29 @@ export default function HelpdeskArticle() {
               Back to Help Center
             </Link>
             
-            <div className="flex items-center gap-3 text-sm text-slate-300 mb-6">
+            <div className="flex flex-wrap items-center gap-3 text-sm text-slate-300 mb-4 md:mb-6">
               <span className="bg-blue-500/20 border border-blue-400/20 text-blue-200 px-3 py-1 rounded-full text-xs font-medium uppercase tracking-wide">
                 {formatCategory(article.category)}
               </span>
               {article.updated_at && (
-                <span className="flex items-center gap-1.5 text-slate-400">
+                <span className="flex items-center gap-1.5 text-slate-400 text-xs md:text-sm">
                   <Clock className="w-3.5 h-3.5" />
                   Updated {new Date(article.updated_at).toLocaleDateString()}
                 </span>
               )}
             </div>
             
-            <h1 className="text-3xl md:text-5xl font-bold text-white mb-6 leading-tight">
+            <h1 className="text-2xl md:text-4xl lg:text-5xl font-bold text-white mb-6 leading-tight">
               {article.topic}
             </h1>
           </div>
         </div>
 
         {/* Article Content */}
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 -mt-20 relative z-20">
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden mb-12">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 md:-mt-20 relative z-20">
+          <div className="bg-white rounded-xl md:rounded-2xl shadow-xl border border-slate-100 overflow-hidden mb-8 md:mb-12">
             {article.image_url && (
-              <div className="w-full h-64 md:h-96 overflow-hidden relative">
+              <div className="w-full h-48 sm:h-64 md:h-96 overflow-hidden relative">
                 <img 
                   src={article.image_url} 
                   alt={article.topic}
@@ -160,8 +160,8 @@ export default function HelpdeskArticle() {
               </div>
             )}
             
-            <div className="p-8 md:p-12">
-              <div className="prose prose-lg prose-slate max-w-none prose-headings:text-slate-900 prose-headings:font-bold prose-p:text-slate-600 prose-p:leading-relaxed prose-a:text-blue-600 prose-a:no-underline hover:prose-a:underline prose-img:rounded-xl">
+            <div className="p-6 md:p-12">
+              <div className="prose prose-base md:prose-lg prose-slate max-w-none prose-headings:text-slate-900 prose-headings:font-bold prose-p:text-slate-600 prose-p:leading-relaxed prose-a:text-blue-600 prose-a:no-underline hover:prose-a:underline prose-img:rounded-xl">
                 {article.content.split('\n').map((paragraph, idx) => (
                   <p key={idx} className="mb-4">
                     {paragraph}
@@ -170,7 +170,7 @@ export default function HelpdeskArticle() {
               </div>
 
               {/* Feedback Section */}
-              <div className="mt-12 pt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-6">
+              <div className="mt-8 md:mt-12 pt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-6">
                 <div className="flex items-center gap-4">
                   <span className="text-sm font-medium text-slate-500">
                     {feedback ? 'Thank you for your feedback!' : 'Was this article helpful?'}
