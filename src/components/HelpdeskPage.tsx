@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { Search, ChevronDown, ChevronUp, Book, MessageCircle, Phone, Mail, ArrowRight, HelpCircle, FileText, LayoutGrid, List } from 'lucide-react';
+import { Search, ChevronDown, ChevronUp, Book, MessageCircle, Phone, Mail, ArrowRight, HelpCircle, FileText, LayoutGrid, List, Menu, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createSlug } from '../lib/utils';
 
@@ -17,6 +17,7 @@ export default function HelpdeskPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   useEffect(() => {
     fetchKnowledgeBase();
@@ -114,8 +115,8 @@ export default function HelpdeskPage() {
             <div className="bg-white rounded-3xl shadow-xl border border-slate-100 min-h-[600px] overflow-hidden">
               <div className="flex flex-col lg:flex-row h-full">
                 
-                {/* Sidebar Navigation */}
-                <div className="lg:w-80 bg-slate-50 border-b lg:border-b-0 lg:border-r border-slate-100 p-6 lg:p-8">
+                {/* Sidebar Navigation - Desktop */}
+                <div className="hidden lg:block lg:w-80 bg-slate-50 border-b lg:border-b-0 lg:border-r border-slate-100 p-6 lg:p-8">
                   <div className="sticky top-8">
                     <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-6">Categories</h3>
                     
@@ -156,10 +157,71 @@ export default function HelpdeskPage() {
                   </div>
                 </div>
 
+                {/* Mobile Filter Toggle */}
+                <div className="lg:hidden p-4 border-b border-slate-100 bg-white sticky top-0 z-10 flex justify-between items-center shadow-sm">
+                   <button 
+                     onClick={() => setShowMobileFilters(!showMobileFilters)}
+                     className="flex items-center gap-2 px-4 py-2 bg-slate-100 rounded-lg text-slate-700 font-medium text-sm"
+                   >
+                     {showMobileFilters ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+                     {selectedCategory === 'all' ? 'All Categories' : formatCategory(selectedCategory)}
+                   </button>
+                   
+                   <div className="flex bg-slate-100 p-1 rounded-lg">
+                      <button
+                        onClick={() => setViewMode('grid')}
+                        className={`p-2 rounded-md transition-all ${
+                          viewMode === 'grid' 
+                            ? 'bg-white text-blue-600 shadow-sm' 
+                            : 'text-slate-500 hover:text-slate-700'
+                        }`}
+                      >
+                        <LayoutGrid className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => setViewMode('list')}
+                        className={`p-2 rounded-md transition-all ${
+                          viewMode === 'list' 
+                            ? 'bg-white text-blue-600 shadow-sm' 
+                            : 'text-slate-500 hover:text-slate-700'
+                        }`}
+                      >
+                        <List className="w-4 h-4" />
+                      </button>
+                    </div>
+                </div>
+
+                {/* Mobile Sidebar - Slide down */}
+                {showMobileFilters && (
+                  <div className="lg:hidden bg-slate-50 border-b border-slate-200 p-4 animate-fade-in">
+                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Select Category</h3>
+                    <div className="grid grid-cols-2 gap-2">
+                      {categories.map(category => (
+                        <button
+                          key={category}
+                          onClick={() => {
+                            setSelectedCategory(category);
+                            setShowMobileFilters(false);
+                          }}
+                          className={`w-full text-left px-4 py-3 rounded-lg text-sm transition-all ${
+                            selectedCategory === category 
+                              ? 'bg-blue-600 text-white shadow-md' 
+                              : 'bg-white text-slate-600 border border-slate-200'
+                          }`}
+                        >
+                          <span className="font-medium capitalize truncate block">
+                            {category === 'all' ? 'All Topics' : formatCategory(category)}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Main Content Area */}
-                <div className="flex-1 p-6 lg:p-10 bg-white">
+                <div className="flex-1 p-4 md:p-6 lg:p-10 bg-white">
                   {/* Toolbar */}
-                  <div className="flex items-center justify-between mb-8 pb-6 border-b border-slate-100">
+                  <div className="hidden lg:flex items-center justify-between mb-8 pb-6 border-b border-slate-100">
                     <div>
                       <h2 className="text-2xl font-bold text-slate-900 capitalize">
                         {selectedCategory === 'all' ? 'All Knowledge Base Topics' : formatCategory(selectedCategory)}
