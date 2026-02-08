@@ -290,6 +290,46 @@ export default function SearchResults() {
         });
       }
 
+      // Apply availability filtering if dates are provided
+      if (startDate && endDate && finalListings.length > 0) {
+        console.log(`[SearchResults fetchListings] Filtering by availability: ${startDate} to ${endDate}`);
+        
+        const listingIds = finalListings.map(l => l.id);
+        
+        // Parallel fetch for efficiency
+        const [bookingsResult, blocksResult] = await Promise.all([
+          supabase
+            .from('bookings')
+            .select('listing_id')
+            .in('listing_id', listingIds)
+            .neq('status', 'cancelled')
+            // Check for overlap: (StartA <= EndB) and (EndA >= StartB)
+            .lte('start_date', endDate)
+            .gte('end_date', startDate),
+          supabase
+            .from('availability_blocks')
+            .select('listing_id')
+            .in('listing_id', listingIds)
+            .lte('start_date', endDate)
+            .gte('end_date', startDate)
+        ]);
+
+        const busyListingIds = new Set<string>();
+        
+        if (bookingsResult.data) {
+          bookingsResult.data.forEach(b => busyListingIds.add(b.listing_id));
+        }
+        
+        if (blocksResult.data) {
+          blocksResult.data.forEach(b => busyListingIds.add(b.listing_id));
+        }
+        
+        if (busyListingIds.size > 0) {
+          console.log(`[SearchResults fetchListings] Excluding ${busyListingIds.size} unavailable listings`);
+          finalListings = finalListings.filter(l => !busyListingIds.has(l.id));
+        }
+      }
+
       console.log(`[SearchResults fetchListings] Setting ${finalListings.length} listings, searchCenter is:`, currentSearchCenter);
       setListings(finalListings);
       
