@@ -3,7 +3,7 @@
  * Uses vendor name (business_name or company_name) to generate URLs
  */
 
-import { createSlug } from '../lib/utils';
+import { createSlug, slugify } from '../lib/utils';
 
 /**
  * Get the vendor name for URL generation
@@ -14,8 +14,8 @@ function getVendorName(vendor: { business_name?: string | null; company_name?: s
 
 /**
  * Get the vendor profile URL
- * Uses slugified vendor name (business_name or company_name) + ID
- * Format: /vendor/vendorname-uuid
+ * Uses slugified vendor name (business_name or company_name)
+ * Format: /vendor/vendorname
  */
 export function getVendorProfileUrl(vendor: { 
   id: string; 
@@ -30,7 +30,7 @@ export function getVendorProfileUrl(vendor: {
 
   const vendorName = getVendorName(vendor);
   if (vendorName) {
-    return `/vendor/${createSlug(vendorName, vendor.id)}`;
+    return `/vendor/${slugify(vendorName)}`;
   }
   // Fallback to ID if no name available
   return `/vendor/${vendor.id}`;
