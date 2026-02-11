@@ -209,13 +209,13 @@ Respond in ${languageNames[language] || 'English'}.`;
 
       // If no specific match, provide a more helpful general fallback
       const fallbackResponses: Record<string, string> = {
-        'id': 'Maaf, saya sedang tidak tersedia untuk percakapan lengkap saat ini. Anda dapat mengunjungi Pusat Bantuan kami di /helpdesk, atau hubungi dukungan di support@hyro.com.',
-        'de': 'Entschuldigung, ich bin derzeit nicht für vollständige Gespräche verfügbar. Besuchen Sie unser Hilfezentrum unter /helpdesk oder kontaktieren Sie uns unter support@hyro.com.',
-        'fr': 'Désolé, je ne suis pas disponible pour des conversations complètes pour le moment. Visitez notre centre d\'aide sur /helpdesk ou contactez support@hyro.com.',
-        'es': 'Lo siento, no estoy disponible para conversaciones completas en este momento. Visite nuestro centro de ayuda en /helpdesk o contacte a support@hyro.com.',
-        'it': 'Mi dispiace, al momento non sono disponibile per conversazioni complete. Visita il nostro centro assistenza su /helpdesk o contatta support@hyro.com.',
-        'nl': 'Sorry, ik ben momenteel niet beschikbaar voor volledige gesprekken. Bezoek ons helpcentrum op /helpdesk of neem contact op via support@hyro.com.',
-        'en': 'I\'m currently in a simplified mode. You can visit our Help Center at /helpdesk for answers, or contact support at support@hyro.com.',
+        'id': 'Maaf, saya sedang tidak tersedia untuk percakapan lengkap saat ini. Anda dapat mengunjungi Pusat Bantuan kami di /helpdesk, atau hubungi dukungan di support@usehyro.com.',
+        'de': 'Entschuldigung, ich bin derzeit nicht für vollständige Gespräche verfügbar. Besuchen Sie unser Hilfezentrum unter /helpdesk oder kontaktieren Sie uns unter support@usehyro.com.',
+        'fr': 'Désolé, je ne suis pas disponible pour des conversations complètes pour le moment. Visitez notre centre d\'aide sur /helpdesk ou contactez support@usehyro.com.',
+        'es': 'Lo siento, no estoy disponible para conversaciones completas en este momento. Visite nuestro centro de ayuda en /helpdesk o contacte a support@usehyro.com.',
+        'it': 'Mi dispiace, al momento non sono disponibile per conversazioni complete. Visita il nostro centro assistenza su /helpdesk o contatta support@usehyro.com.',
+        'nl': 'Sorry, ik ben momenteel niet beschikbaar voor volledige gesprekken. Bezoek ons helpcentrum op /helpdesk of neem contact op via support@usehyro.com.',
+        'en': 'I\'m currently in a simplified mode. You can visit our Help Center at /helpdesk for answers, or contact support at support@usehyro.com.',
       };
 
       const fallbackResponse = fallbackResponses[language] || fallbackResponses['en'];
@@ -285,13 +285,13 @@ Respond in ${languageNames[language] || 'English'}.`;
       }
 
       const fallbackResponses: Record<string, string> = {
-        'id': 'Maaf, layanan AI sedang mengalami masalah. Silakan coba lagi nanti atau hubungi dukungan di support@hyro.com.',
-        'de': 'Entschuldigung, der AI-Service hat Probleme. Bitte versuchen Sie es später erneut oder kontaktieren Sie den Support unter support@hyro.com.',
-        'fr': 'Désolé, le service IA rencontre des problèmes. Veuillez réessayer plus tard ou contacter le support à support@hyro.com.',
-        'es': 'Lo siento, el servicio de IA está teniendo problemas. Por favor, intente más tarde o contacte al soporte en support@hyro.com.',
-        'it': 'Mi dispiace, il servizio IA sta riscontrando problemi. Si prega di riprovare più tardi o contattare il supporto a support@hyro.com.',
-        'nl': 'Sorry, de AI-service heeft problemen. Probeer het later opnieuw of neem contact op met ondersteuning op support@hyro.com.',
-        'en': 'Sorry, the AI service is experiencing issues. Please try again later or contact support at support@hyro.com.',
+        'id': 'Maaf, layanan AI sedang mengalami masalah. Silakan coba lagi nanti atau hubungi dukungan di support@usehyro.com.',
+        'de': 'Entschuldigung, der AI-Service hat Probleme. Bitte versuchen Sie es später erneut oder kontaktieren Sie den Support unter support@usehyro.com.',
+        'fr': 'Désolé, le service IA rencontre des problèmes. Veuillez réessayer plus tard ou contacter le support à support@usehyro.com.',
+        'es': 'Lo siento, el servicio de IA está teniendo problemas. Por favor, intente más tarde o contacte al soporte en support@usehyro.com.',
+        'it': 'Mi dispiace, il servizio IA sta riscontrando problemi. Si prega di riprovare più tardi o contattare il supporto a support@usehyro.com.',
+        'nl': 'Sorry, de AI-service heeft problemen. Probeer het later opnieuw of neem contact op met ondersteuning op support@usehyro.com.',
+        'en': 'Sorry, the AI service is experiencing issues. Please try again later or contact support at support@usehyro.com.',
       };
 
       const fallbackResponse = fallbackResponses[language] || fallbackResponses['en'];
@@ -330,13 +330,13 @@ Respond in ${languageNames[language] || 'English'}.`;
     
     // Provide user-friendly error response instead of technical details
     const errorResponses: Record<string, string> = {
-      'id': 'Maaf, terjadi kesalahan saat memproses pesan Anda. Silakan coba lagi atau hubungi dukungan di support@hyro.com.',
-      'de': 'Entschuldigung, beim Verarbeiten Ihrer Nachricht ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut oder kontaktieren Sie den Support unter support@hyro.com.',
-      'fr': 'Désolé, une erreur s\'est produite lors du traitement de votre message. Veuillez réessayer ou contacter le support à support@hyro.com.',
-      'es': 'Lo siento, ocurrió un error al procesar su mensaje. Por favor, intente de nuevo o contacte al soporte en support@hyro.com.',
-      'it': 'Mi dispiace, si è verificato un errore durante l\'elaborazione del messaggio. Si prega di riprovare o contattare il supporto a support@hyro.com.',
-      'nl': 'Sorry, er is een fout opgetreden bij het verwerken van uw bericht. Probeer het opnieuw of neem contact op met ondersteuning op support@hyro.com.',
-      'en': 'Sorry, an error occurred while processing your message. Please try again or contact support at support@hyro.com.',
+      'id': 'Maaf, terjadi kesalahan saat memproses pesan Anda. Silakan coba lagi atau hubungi dukungan di support@usehyro.com.',
+      'de': 'Entschuldigung, beim Verarbeiten Ihrer Nachricht ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut oder kontaktieren Sie den Support unter support@usehyro.com.',
+      'fr': 'Désolé, une erreur s\'est produite lors du traitement de votre message. Veuillez réessayer ou contacter le support à support@usehyro.com.',
+      'es': 'Lo siento, ocurrió un error al procesar su mensaje. Por favor, intente de nuevo o contacte al soporte en support@usehyro.com.',
+      'it': 'Mi dispiace, si è verificato un errore durante l\'elaborazione del messaggio. Si prega di riprovare o contattare il supporto a support@usehyro.com.',
+      'nl': 'Sorry, er is een fout opgetreden bij het verwerken van uw bericht. Probeer het opnieuw of neem contact op met ondersteuning op support@usehyro.com.',
+      'en': 'Sorry, an error occurred while processing your message. Please try again or contact support at support@usehyro.com.',
     };
 
     const errorResponse = errorResponses[requestLanguage] || errorResponses['en'];

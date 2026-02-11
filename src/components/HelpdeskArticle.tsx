@@ -291,7 +291,7 @@ export default function HelpdeskArticle() {
                 </div>
                 <h3 className="font-semibold text-slate-900 mb-2 text-lg">Email Support</h3>
                 <p className="text-slate-600 mb-4">Best for detailed inquiries</p>
-                <span className="text-blue-600 font-medium">support@hyro.com</span>
+                <span className="text-blue-600 font-medium">support@usehyro.com</span>
               </a>
               
               <a href="tel:0800-HYRO-HELP" className="bg-white p-8 rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow group">

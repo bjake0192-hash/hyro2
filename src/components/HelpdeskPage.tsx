@@ -345,7 +345,7 @@ export default function HelpdeskPage() {
                 </div>
                 <h3 className="text-xl font-bold text-white mb-2">Email Support</h3>
                 <p className="text-slate-400 text-sm mb-4">For detailed inquiries</p>
-                <span className="text-blue-400 font-medium group-hover:text-blue-300 transition-colors">support@hyro.com</span>
+                <span className="text-blue-400 font-medium group-hover:text-blue-300 transition-colors">support@usehyro.com</span>
               </a>
 
               <a href="tel:0800-HYRO-HELP" className="group bg-white/5 backdrop-blur-sm border border-white/10 p-8 rounded-2xl hover:bg-white/10 hover:border-white/20 transition-all duration-300">

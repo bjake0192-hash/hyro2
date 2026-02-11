@@ -180,7 +180,7 @@ INSERT INTO ai_knowledge_base (category, topic, content, language, priority) VAL
 
 -- Contact/Support
 ('chatbot_faq', 'contact_support', 'Contact support at support@usehyro.com or call 0800-HYRO-HELP (0800-4976-4357). Available Monday to Friday, 9am-6pm GMT.', 'en', 90),
-('chatbot_faq', 'contact_support', 'Hubungi dukungan di support@hyro.com atau telepon 0800-HYRO-HELP (0800-4976-4357). Tersedia Senin hingga Jumat, 9am-6pm GMT.', 'id', 90),
+('chatbot_faq', 'contact_support', 'Hubungi dukungan di support@usehyro.com atau telepon 0800-HYRO-HELP (0800-4976-4357). Tersedia Senin hingga Jumat, 9am-6pm GMT.', 'id', 90),
 
 -- Equipment data for AI enrichment
 ('equipment_data', 'construction_brands', '["JCB", "Caterpillar", "CAT", "Komatsu", "Volvo", "Hitachi", "Doosan", "Hyundai", "Liebherr", "Terex", "Case", "New Holland", "Bobcat"]', 'en', 60),

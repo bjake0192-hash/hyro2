@@ -160,8 +160,8 @@ export default function BrandedErrorElement() {
               <li>Clear your browser cache and cookies</li>
               <li>Check your internet connection</li>
               <li>Contact our support team at{' '}
-                <a href="mailto:support@hyro.com" className="text-blue-600 hover:text-blue-700 underline">
-                  support@hyro.com
+                <a href="mailto:support@usehyro.com" className="text-blue-600 hover:text-blue-700 underline">
+                  support@usehyro.com
                 </a>
               </li>
             </ul>
