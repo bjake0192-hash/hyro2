@@ -1,0 +1,9 @@
+# Static files - serve directly (must come before SPA fallback)
+/favicon.ico  /favicon.ico  200
+/robots.txt  /robots.txt  200
+/sitemap.xml  /sitemap.xml  200
+/sitemap-*.xml  /sitemap-*.xml  200
+/favicon/*  /favicon/*  200
+
+# SPA Fallback - All other routes should serve index.html
+/*    /index.html   200

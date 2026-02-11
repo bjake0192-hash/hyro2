@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
+              http://www.sitemaps.org/schemas/sitemap/0.9/siteindex.xsd">
+  
+  <!-- Static Pages Sitemap -->
+  <sitemap>
+    <loc>https://usehyro.com/sitemap-static.xml</loc>
+    <lastmod>2026-01-03</lastmod>
+  </sitemap>
+  
+  <!-- Listings Sitemap (Dynamic) -->
+  <sitemap>
+    <loc>https://usehyro.com/sitemap-listings.xml</loc>
+    <lastmod>2026-01-03</lastmod>
+  </sitemap>
+  
+  <!-- Vendors Sitemap (Dynamic) -->
+  <sitemap>
+    <loc>https://usehyro.com/sitemap-vendors.xml</loc>
+    <lastmod>2026-01-03</lastmod>
+  </sitemap>
+  
+  <!-- Careers/Vacancies Sitemap (Dynamic) -->
+  <sitemap>
+    <loc>https://usehyro.com/sitemap-careers.xml</loc>
+    <lastmod>2026-01-03</lastmod>
+  </sitemap>
+  
+</sitemapindex>
