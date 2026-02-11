@@ -16,7 +16,7 @@ VALUES
 ('company', 'mission', 'en', 'Our mission is to build the world''s most trusted and efficient equipment hire network, promoting a circular economy and reducing waste.', 7),
 
 -- Support
-('support', 'contact', 'en', 'You can contact Hyro support via email at support@hyro.com or by calling our help line at 0800-HYRO-HELP. We are available Monday to Friday, 9am to 6pm GMT.', 10);
+('support', 'contact', 'en', 'You can contact Hyro support via email at support@usehyro.com or by calling our help line at 0800-HYRO-HELP. We are available Monday to Friday, 9am to 6pm GMT.', 10);
 
 -- Indonesian translations
 INSERT INTO ai_knowledge_base (category, topic, language, content, priority)

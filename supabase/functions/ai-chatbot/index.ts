@@ -98,7 +98,7 @@ Be friendly, concise, and helpful. Use the knowledge base below to answer questi
 Knowledge Base:
 ${context}
 
-If you don't know something specific, direct users to contact support at support@hyro.com or call 0800-HYRO-HELP.
+If you don't know something specific, direct users to contact support at support@usehyro.com or call 0800-HYRO-HELP.
 
 Respond in ${languageNames[language] || 'English'}.`;
 

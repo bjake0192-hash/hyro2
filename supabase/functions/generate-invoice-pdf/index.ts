@@ -385,7 +385,7 @@ Deno.serve(async (req: Request) => {
       color: lightGray,
     });
 
-    page.drawText('www.hyro.com | support@hyro.com', {
+    page.drawText('www.hyro.com | support@usehyro.com', {
       x: 50,
       y: 35,
       size: 9,

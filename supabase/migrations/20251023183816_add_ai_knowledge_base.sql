@@ -179,7 +179,7 @@ INSERT INTO ai_knowledge_base (category, topic, content, language, priority) VAL
 ('pricing_guidance', 'delivery_fees', 'Delivery fees should cover fuel, driver time, and vehicle wear. Typical range: £20-100 depending on distance and equipment size.', 'en', 70),
 
 -- Contact/Support
-('chatbot_faq', 'contact_support', 'Contact support at support@hyro.com or call 0800-HYRO-HELP (0800-4976-4357). Available Monday to Friday, 9am-6pm GMT.', 'en', 90),
+('chatbot_faq', 'contact_support', 'Contact support at support@usehyro.com or call 0800-HYRO-HELP (0800-4976-4357). Available Monday to Friday, 9am-6pm GMT.', 'en', 90),
 ('chatbot_faq', 'contact_support', 'Hubungi dukungan di support@hyro.com atau telepon 0800-HYRO-HELP (0800-4976-4357). Tersedia Senin hingga Jumat, 9am-6pm GMT.', 'id', 90),
 
 -- Equipment data for AI enrichment

@@ -212,13 +212,21 @@ export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOp
 
       // Provide helpful fallback based on language with more context
       const fallbackMessages: Record<string, string> = {
-        'id': 'Maaf, saya mengalami masalah teknis. Silakan coba lagi dalam beberapa saat atau hubungi dukungan di support@hyro.com.',
-        'de': 'Entschuldigung, ich habe technische Probleme. Bitte versuchen Sie es in ein paar Augenblicken erneut oder kontaktieren Sie den Support unter support@hyro.com.',
-        'fr': 'Désolé, je rencontre des difficultés techniques. Veuillez réessayer dans quelques instants ou contacter le support à support@hyro.com.',
-        'es': 'Lo siento, estoy experimentando dificultades técnicas. Por favor, intente de nuevo en unos momentos o contacte al soporte en support@hyro.com.',
-        'it': 'Mi dispiace, sto riscontrando difficoltà tecniche. Si prega di riprovare tra qualche momento o contattare il supporto a support@hyro.com.',
-        'nl': 'Sorry, ik ondervind technische problemen. Probeer het over een paar momenten opnieuw of neem contact op met ondersteuning op support@hyro.com.',
-        'en': 'Sorry, I\'m experiencing technical difficulties. Please try again in a few moments or contact support at support@hyro.com.',
+        'id': 'Maaf, saya mengalami masalah teknis. Silakan coba lagi dalam beberapa saat atau hubungi dukungan di support@usehyro.com.',
+        'de': 'Entschuldigung, ich habe technische Probleme. Bitte versuchen Sie es in ein paar Augenblicken erneut oder kontaktieren Sie den Support unter support@usehyro.com.',
+        'fr': 'Désolé, je rencontre des difficultés techniques. Veuillez réessayer dans quelques instants ou contacter le support à support@usehyro.com.',
+        'es': 'Lo siento, estoy teniendo dificultades técnicas. Por favor, inténtelo de nuevo en unos momentos o contacte con soporte en support@usehyro.com.',
+        'it': 'Mi dispiace, sto riscontrando difficoltà tecniche. Per favore riprova tra qualche istante o contatta il supporto a support@usehyro.com.',
+        'pt': 'Desculpe, estou com dificuldades técnicas. Por favor, tente novamente em alguns instantes ou contate o suporte em support@usehyro.com.',
+        'nl': 'Sorry, ik heb technische problemen. Probeer het over een paar ogenblikken opnieuw of neem contact op met support via support@usehyro.com.',
+        'pl': 'Przepraszam, mam problemy techniczne. Spróbuj ponownie za chwilę lub skontaktuj się z pomocą techniczną pod adresem support@usehyro.com.',
+        'ru': 'Извините, у меня возникли технические трудности. Пожалуйста, попробуйте еще раз через несколько минут или свяжитесь с поддержкой по адресу support@usehyro.com.',
+        'tr': 'Üzgünüm, teknik zorluklar yaşıyorum. Lütfen birkaç dakika sonra tekrar deneyin veya support@usehyro.com adresinden destek ile iletişime geçin.',
+        'zh': '抱歉，我遇到了技术困难。请稍后再试，或联系支持部门 support@usehyro.com。',
+        'ja': '申し訳ありませんが、技術的な問題が発生しています。しばらくしてからもう一度お試しいただくか、support@usehyro.com までサポートにお問い合わせください。',
+        'ko': '죄송합니다. 기술적인 문제가 발생했습니다. 잠시 후 다시 시도하거나 support@usehyro.com 으로 지원팀에 문의해 주세요.',
+        'ar': 'عذراً، أواجه صعوبات فنية. يرجى المحاولة مرة أخرى في بضع لحظات أو الاتصال بالدعم على support@usehyro.com.',
+        'en': 'Sorry, I\'m having technical difficulties. Please try again in a few moments or contact support at support@usehyro.com.',
       };
 
       // If it's a network error, provide more helpful message

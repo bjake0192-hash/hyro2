@@ -132,7 +132,7 @@ export default class BrandedErrorBoundary extends Component<Props, State> {
                     Go Home
                   </button>
                   <a
-                    href="mailto:support@hyro.com?subject=Error Report&body=Please describe what you were doing when this error occurred:"
+                    href="mailto:support@usehyro.com?subject=Error Report&body=Please describe what you were doing when this error occurred:"
                     className="flex items-center justify-center gap-2 px-4 py-3 border border-slate-300 text-slate-700 rounded-lg font-semibold hover:bg-slate-50 transition-colors"
                   >
                     <Mail className="w-5 h-5" />

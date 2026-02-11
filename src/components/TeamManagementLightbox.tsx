@@ -205,8 +205,6 @@ export default function TeamManagementLightbox({ team, jobs = {}, bookings = {},
                       )}
                       <div className="flex-1">
                         <div className="font-medium">{job.title}</div>
-                          </div>
-                        )}
                       </div>
                     </div>
                   </div>
