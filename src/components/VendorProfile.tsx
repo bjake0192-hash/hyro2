@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import ListingCard from './ListingCard';
 import StarRating from './StarRating';
 import { usePageTitle } from '../hooks/usePageTitle';
-import { createSlug, getIdFromSlug } from '../lib/utils';
+import { createSlug, getIdFromSlug, slugify } from '../lib/utils';
 
 type VendorProfile = {
   id: string;
@@ -133,7 +133,15 @@ export default function VendorProfile() {
       if (isUuid) {
         query = query.eq('id', actualId);
       } else {
-        query = query.eq('slug', vendorId);
+        // If not UUID, it's a slug. Query by slug column OR legacy ID construction
+        // We use .or() syntax properly: slug.eq.value,id.eq.value
+        // Note: getIdFromSlug handles the legacy format extraction
+        const legacyId = getIdFromSlug(vendorId);
+        if (legacyId) {
+             query = query.or(`slug.eq.${vendorId},id.eq.${legacyId}`);
+        } else {
+             query = query.eq('slug', vendorId);
+        }
       }
 
       const { data: profileData, error: profileError } = await query.maybeSingle();
