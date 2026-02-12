@@ -61,6 +61,7 @@ export default function EditListing() {
     control,
     handleSubmit,
     setValue,
+    reset, // Added reset here
     formState: { errors, isSubmitting },
   } = useForm<z.infer<typeof listingSchema>>({
     resolver: zodResolver(listingSchema),
@@ -104,8 +105,7 @@ export default function EditListing() {
 
       let query = supabase
         .from("listings")
-        .select("*, slug") // Fetch slug too
-        .single();
+        .select("*, slug"); // Removed .single() here to allow query chaining
 
       if (isUuid) {
         query = query.eq("id", listingId);
@@ -113,22 +113,37 @@ export default function EditListing() {
         query = query.eq("slug", listingId);
       }
 
-      const { data, error } = await query;
+      const { data, error } = await query.single(); // Called .single() here instead
 
       if (error || !data) throw new Error("Listing not found.");
 
       if (data.owner_id !== session.user.id) throw new Error("Not authorized to edit this listing.");
 
       // populate form
-      setValue("title", data.title);
-      setValue("description", data.description);
-      setValue("category", data.category);
-      setValue("daily_rate", data.daily_rate.toString());
-      setValue("requires_special_circumstances", data.requires_special_circumstances);
-      setValue("allow_same_day_booking", data.allow_same_day_booking);
-      setValue("minimum_lead_time_days", data.minimum_lead_time_days ?? 0);
-      setValue("delivery_area", data.delivery_area || "local_30");
-
+      // We use reset() here instead of setValue for each field.
+      // reset() populates the entire form state, including default values,
+      // which prevents fields from being considered "blank" if they haven't been touched.
+      // This ensures that when we submit, we send all the values, not just the modified ones.
+      const formData = {
+        title: data.title,
+        description: data.description,
+        category: data.category,
+        daily_rate: data.daily_rate.toString(),
+        requires_special_circumstances: data.requires_special_circumstances,
+        allow_same_day_booking: data.allow_same_day_booking,
+        minimum_lead_time_days: data.minimum_lead_time_days ?? 0,
+        delivery_area: data.delivery_area || "local_30",
+      };
+      
+      // reset the form with the fetched data
+      // This is crucial: it sets the "default values" for the form to these values
+      // So if a field isn't touched, it still has this value.
+      // And importantly, it doesn't clear other fields when one changes.
+      // Using setValue one by one can sometimes lead to race conditions or incomplete form state
+      // if not handled carefully with re-renders. reset() is the preferred way to load data.
+      // We also pass the values to keep them as default values for isDirty checks.
+      reset(formData); 
+      
       setImages(data.images ?? []);
       setTags(data.tags ?? []);
     } catch (err: any) {
@@ -136,7 +151,7 @@ export default function EditListing() {
     } finally {
       setLoading(false);
     }
-  }, [listingId, setValue]);
+  }, [listingId, reset]); // Changed dependency from setValue to reset
 
   useEffect(() => {
     fetchListing();
@@ -406,6 +421,7 @@ export default function EditListing() {
                 <input 
                   type="checkbox" 
                   {...field} 
+                  value={undefined} // Pass undefined for value on checkboxes
                   checked={field.value} 
                   className="w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-2 focus:ring-blue-500"
                 />
@@ -421,6 +437,7 @@ export default function EditListing() {
                 <input 
                   type="checkbox" 
                   {...field} 
+                  value={undefined} // Pass undefined for value on checkboxes
                   checked={field.value} 
                   className="w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-2 focus:ring-blue-500"
                 />
