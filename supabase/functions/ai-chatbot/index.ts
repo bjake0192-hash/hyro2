@@ -576,11 +576,20 @@ Respond in ${languageNames[language] || 'English'}.`;
           } else {
             toolResult = "No listings found matching those criteria.";
           }
+          
+          // Push the tool result
+          messages.push({
+            role: "tool",
+            tool_call_id: toolCall.id,
+            content: toolResult
+          });
         }
         
         else if (toolCall.function.name === 'save_memory') {
           const args = JSON.parse(toolCall.function.arguments);
           console.log('Executing save_memory tool:', args);
+          
+          let resultMsg = "Memory saved successfully.";
           
           if (userId) {
             try {
@@ -594,23 +603,29 @@ Respond in ${languageNames[language] || 'English'}.`;
                 
               if (error) {
                 console.error('Error saving memory:', error);
-                toolResult = "Failed to save memory.";
-              } else {
-                console.log('Memory saved successfully');
-                toolResult = "Memory saved successfully.";
+                resultMsg = "Failed to save memory.";
               }
             } catch (e) {
               console.error('Error saving memory:', e);
-              toolResult = "Error saving memory.";
+              resultMsg = "Error saving memory.";
             }
           } else {
-            toolResult = "Cannot save memory: User is not logged in.";
+            resultMsg = "Cannot save memory: User is not logged in.";
           }
+          
+          // Push the tool result
+          messages.push({
+            role: "tool",
+            tool_call_id: toolCall.id,
+            content: resultMsg
+          });
         }
 
         else if (toolCall.function.name === 'learn_knowledge') {
           const args = JSON.parse(toolCall.function.arguments);
           console.log('Executing learn_knowledge tool:', args);
+          
+          let resultMsg = "Thank you, I have learned this new information for future users.";
           
           try {
             const { error } = await supabase
@@ -626,23 +641,20 @@ Respond in ${languageNames[language] || 'English'}.`;
               
             if (error) {
               console.error('Error recording knowledge:', error);
-              toolResult = "Failed to record knowledge.";
-            } else {
-              console.log('Knowledge recorded successfully');
-              toolResult = "Thank you, I have learned this new information for future users.";
+              resultMsg = "Failed to record knowledge.";
             }
           } catch (e) {
             console.error('Error recording knowledge:', e);
-            toolResult = "Error recording knowledge.";
+            resultMsg = "Error recording knowledge.";
           }
+          
+          // Push the tool result
+          messages.push({
+            role: "tool",
+            tool_call_id: toolCall.id,
+            content: resultMsg
+          });
         }
-
-        // Push the tool result
-        messages.push({
-          role: "tool",
-          tool_call_id: toolCall.id,
-          content: toolResult
-        });
       }
 
       // Get final response incorporating all tool results
