@@ -159,7 +159,6 @@ export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOp
 
       const headers: HeadersInit = {
         'Content-Type': 'application/json',
-        'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
         'Authorization': `Bearer ${session?.access_token || import.meta.env.VITE_SUPABASE_ANON_KEY}`,
       };
 
