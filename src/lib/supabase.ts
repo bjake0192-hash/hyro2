@@ -164,6 +164,8 @@ export type Listing = {
   deleted_at?: string;
   registration_number?: string;
   distance?: number;
+  average_item_rating?: number;
+  total_item_ratings?: number;
   created_at: string;
   updated_at: string;
   owner?: {
@@ -171,6 +173,8 @@ export type Listing = {
     account_type?: 'vendor' | 'corporate' | 'client' | 'child' | 'master';
     is_vat_registered?: boolean;
     is_corporate_account?: boolean;
+    average_vendor_rating?: number;
+    total_vendor_ratings?: number;
     [key: string]: any;
   };
 };
