@@ -486,7 +486,7 @@ export default function ListingDetail() {
               </div>
               
               {/* Desktop Single Image Display */}
-              <div className="hidden md:flex relative bg-gray-100 items-center justify-center aspect-square w-full overflow-hidden rounded-xl border-2 border-slate-100">
+              <div className="hidden md:flex relative bg-gray-100 items-center justify-center aspect-square w-full max-w-[500px] mx-auto overflow-hidden rounded-xl border-2 border-slate-100">
                 <img
                   src={listing.images[currentImageIndex] || '/placeholder.jpg'}
                   alt={listing.title}
