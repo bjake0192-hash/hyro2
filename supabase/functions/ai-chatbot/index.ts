@@ -200,6 +200,73 @@ Respond in ${languageNames[language] || 'English'}.`;
 
     console.log('Using OpenAI API Key starting with:', OPENAI_API_KEY ? OPENAI_API_KEY.substring(0, 5) + '...' : 'NONE');
 
+    // --- RAG IMPLEMENTATION ---
+    
+    // Function to generate embedding for the user query
+    const generateEmbedding = async (text: string) => {
+      try {
+        const response = await fetch('https://api.openai.com/v1/embeddings', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${OPENAI_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: 'text-embedding-3-small',
+            input: text.replace(/\n/g, ' '),
+          }),
+        });
+        
+        if (!response.ok) {
+          console.error('Embedding API Error:', await response.text());
+          return null;
+        }
+        
+        const data = await response.json();
+        return data.data[0].embedding;
+      } catch (e) {
+        console.error('Error generating embedding:', e);
+        return null;
+      }
+    };
+
+    // Semantic Search
+    let ragContext = "";
+    if (OPENAI_API_KEY) {
+      const embedding = await generateEmbedding(message);
+      if (embedding) {
+        // 1. Search Knowledge Base
+        const { data: kbMatches, error: kbError } = await supabase.rpc('match_knowledge_base', {
+          query_embedding: embedding,
+          match_threshold: 0.5,
+          match_count: 3
+        });
+        
+        if (!kbError && kbMatches && kbMatches.length > 0) {
+          ragContext += "\nRELEVANT KNOWLEDGE BASE ARTICLES:\n" + 
+            kbMatches.map((m: any) => `- ${m.topic}: ${m.content}`).join('\n');
+        }
+
+        // 2. Search Listings (Semantic)
+        // We only do this if the user seems to be looking for something
+        // Simple heuristic: query length > 5 or contains "find", "looking", "need"
+        if (message.length > 5) {
+           const { data: listingMatches, error: listError } = await supabase.rpc('match_listings', {
+            query_embedding: embedding,
+            match_threshold: 0.5,
+            match_count: 3,
+            filter_location: null,
+            filter_category: null
+          });
+          
+          if (!listError && listingMatches && listingMatches.length > 0) {
+            ragContext += "\nRELEVANT LISTINGS (Found by semantic search):\n" + 
+              listingMatches.map((m: any) => `- ${m.content} (ID: ${m.listing_id})`).join('\n');
+          }
+        }
+      }
+    }
+
     // Helper for KB-based fallback
     const getKBFallback = async (userMessage: string, lang: string) => {
       const userMessageLower = userMessage.toLowerCase();
@@ -392,7 +459,7 @@ Respond in ${languageNames[language] || 'English'}.`;
 
     // Build OpenAI messages including history
     const messages: any[] = [
-      { role: 'system', content: systemPrompt + memoriesContext + learningsContext },
+      { role: 'system', content: systemPrompt + memoriesContext + learningsContext + ragContext },
       ...conversationHistory.map((h: any) => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.message })),
       { role: 'user', content: message }
     ];
