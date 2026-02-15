@@ -117,6 +117,9 @@ You have the ability to learn and remember details provided by the user during t
 When a user provides important, long-term information (like their preferred location, business type, or specific equipment needs they always have), use the 'save_memory' tool to store this for future conversations.
 Example: If a user says "I always need automatic vans in Manchester", save two memories: key="vehicle_preference" value="Automatic vans", key="preferred_location" value="Manchester".
 
+When a user corrects you or provides general domain knowledge that would be useful for OTHER users, use the 'learn_knowledge' tool.
+Example: If a user says "Actually, 1.5 ton diggers can fit through a standard doorway", record this knowledge so you can help future users.
+
 Be friendly, professional, and concise.
 
 Knowledge Base:
@@ -148,7 +151,7 @@ Respond in ${languageNames[language] || 'English'}.`;
       conversationHistory = history || [];
     }
 
-    // Fetch User Memories (Long-term learning)
+    // Fetch User Memories (Long-term learning for specific user)
     let userMemories = [];
     if (userId) {
       try {
@@ -161,13 +164,38 @@ Respond in ${languageNames[language] || 'English'}.`;
           userMemories = memories;
         }
       } catch (e) {
-        console.warn('Could not fetch user memories (table might not exist yet):', e);
+        console.warn('Could not fetch user memories:', e);
       }
+    }
+
+    // Fetch Community Learnings (Global wisdom learned from interactions)
+    let communityLearnings = [];
+    try {
+      // We re-use ai_knowledge_base but look for specific 'learned_knowledge' category or just rely on the general search
+      // However, to be explicit about "learning", we can fetch recent high-confidence learnings
+      const { data: learnings, error } = await supabase
+        .from('ai_knowledge_base')
+        .select('topic, content')
+        .eq('category', 'learned_knowledge')
+        .eq('is_active', true)
+        .order('priority', { ascending: false })
+        .limit(5);
+      
+      if (!error && learnings) {
+        communityLearnings = learnings;
+      }
+    } catch (e) {
+      console.warn('Could not fetch community learnings:', e);
     }
 
     // Format memories for context
     const memoriesContext = userMemories.length > 0 
       ? `\nKNOWN USER PREFERENCES (Do not ask for these again):\n${userMemories.map((m: any) => `- ${m.memory_key}: ${m.memory_value}`).join('\n')}\n`
+      : '';
+      
+    // Format learnings for context
+    const learningsContext = communityLearnings.length > 0
+      ? `\nCOMMUNITY LEARNINGS (General knowledge learned from previous interactions):\n${communityLearnings.map((l: any) => `- ${l.topic}: ${l.content}`).join('\n')}\n`
       : '';
 
     // Helper for KB-based fallback
@@ -335,12 +363,33 @@ Respond in ${languageNames[language] || 'English'}.`;
             required: ["key", "value"],
           },
         },
+      },
+      {
+        type: "function",
+        function: {
+          name: "learn_knowledge",
+          description: "Record a new piece of general knowledge learned from the user interaction that would be useful for FUTURE users. Use this when the user corrects you or provides domain expertise.",
+          parameters: {
+            type: "object",
+            properties: {
+              topic: {
+                type: "string",
+                description: "The specific topic (e.g., 'excavator_sizing', 'delivery_zones', 'equipment_usage').",
+              },
+              content: {
+                type: "string",
+                description: "The factual knowledge to store (e.g., '1.5 ton excavators fit through standard garden gates, but 3 ton ones do not.').",
+              }
+            },
+            required: ["topic", "content"],
+          },
+        },
       }
     ];
 
     // Build OpenAI messages including history
     const messages: any[] = [
-      { role: 'system', content: systemPrompt + memoriesContext },
+      { role: 'system', content: systemPrompt + memoriesContext + learningsContext },
       ...conversationHistory.map((h: any) => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.message })),
       { role: 'user', content: message }
     ];
@@ -486,6 +535,35 @@ Respond in ${languageNames[language] || 'English'}.`;
             }
           } else {
             toolResult = "Cannot save memory: User is not logged in.";
+          }
+        }
+
+        else if (toolCall.function.name === 'learn_knowledge') {
+          const args = JSON.parse(toolCall.function.arguments);
+          console.log('Executing learn_knowledge tool:', args);
+          
+          try {
+            const { error } = await supabase
+              .from('ai_knowledge_base')
+              .insert({
+                category: 'learned_knowledge',
+                topic: args.topic,
+                content: args.content,
+                language: language || 'en',
+                priority: 50, // Medium priority for learned knowledge
+                is_active: true // Auto-activate or set to false for moderation
+              });
+              
+            if (error) {
+              console.error('Error recording knowledge:', error);
+              toolResult = "Failed to record knowledge.";
+            } else {
+              console.log('Knowledge recorded successfully');
+              toolResult = "Thank you, I have learned this new information for future users.";
+            }
+          } catch (e) {
+            console.error('Error recording knowledge:', e);
+            toolResult = "Error recording knowledge.";
           }
         }
 
