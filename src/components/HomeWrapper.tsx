@@ -265,9 +265,9 @@ function NearbyCarousel({ items, navigateTo }: NearbyCarouselProps): JSX.Element
       }
 
     }, 4500);
-
-    return () => autoRef.current && clearInterval(autoRef.current);
-
+    return () => {
+      if (autoRef.current) clearInterval(autoRef.current);
+    };
   }, [items]);
 
 
@@ -814,7 +814,9 @@ function TestimonialsCarousel({ items }: TestimonialsCarouselProps): JSX.Element
         setIndex((i) => (i + 1) % items.length);
       }
     }, 5000);
-    return () => autoRef.current && clearInterval(autoRef.current);
+    return () => {
+      if (autoRef.current) clearInterval(autoRef.current);
+    };
   }, [items]);
 
   useEffect(() => {
@@ -1180,21 +1182,8 @@ export default function HomeWrapper(): JSX.Element {
               return dist <= radiusKm;
             });
             
-            // If we have nearby listings, filter categories to only show those with listings
+            // If we have nearby listings, prioritize them but show all categories
             if (nearbyListings.length > 0) {
-              const categoriesWithListings = new Set<string>();
-              nearbyListings.forEach((listing) => {
-                if (listing.category) {
-                  categoriesWithListings.add(listing.category);
-                }
-              });
-              
-              // Filter categories to only those with nearby listings
-              const filteredCategories = categoriesData.filter((cat) =>
-                categoriesWithListings.has(cat.name)
-              );
-              
-              // Count listings per category for sorting
               const categoryCounts: Record<string, number> = {};
               nearbyListings.forEach((listing) => {
                 if (listing.category) {
@@ -1202,8 +1191,8 @@ export default function HomeWrapper(): JSX.Element {
                 }
               });
               
-              // Sort by count, then alphabetically
-              const sortedCategories = filteredCategories.sort((a, b) => {
+              // Sort categories: nearby counts first, then alphabetical
+              const sortedCategories = [...categoriesData].sort((a, b) => {
                 const countA = categoryCounts[a.name] || 0;
                 const countB = categoryCounts[b.name] || 0;
                 if (countA !== countB) {
