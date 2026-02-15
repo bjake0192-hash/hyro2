@@ -91,6 +91,8 @@ Your role is to help users with:
 - Regional information (available in 12 countries: UK, US, Ireland, Germany, Austria, Switzerland, France, Belgium, Netherlands, Spain, Italy, and Indonesia)
 - General support questions
 
+You have access to a 'search_listings' tool. If a user asks to find, book, or hire equipment, ALWAYS use this tool to find real listings for them. Ask for their location if it's not provided.
+
 You have the ability to learn and remember details provided by the user during this conversation. Use the conversation history to provide context-aware responses and remember user preferences or previously discussed items.
 
 Be friendly, concise, and helpful. Use the knowledge base below to answer questions accurately.
@@ -238,8 +240,41 @@ Respond in ${languageNames[language] || 'English'}.`;
       );
     }
 
+    // Define tools
+    const tools = [
+      {
+        type: "function",
+        function: {
+          name: "search_listings",
+          description: "Search for equipment listings based on user requirements. Use this when the user is looking for specific equipment, vehicles, or tools.",
+          parameters: {
+            type: "object",
+            properties: {
+              query: {
+                type: "string",
+                description: "Key terms to search for (e.g. 'excavator', 'transit van', 'cement mixer').",
+              },
+              location: {
+                type: "string",
+                description: "Location or city name if specified.",
+              },
+              category: {
+                type: "string",
+                description: "Category of equipment if clear from context.",
+              },
+              max_price: {
+                type: "number",
+                description: "Maximum price per day if specified.",
+              }
+            },
+            required: ["query"],
+          },
+        },
+      },
+    ];
+
     // Build OpenAI messages including history
-    const messages = [
+    const messages: any[] = [
       { role: 'system', content: systemPrompt },
       ...conversationHistory.map((h: any) => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.message })),
       { role: 'user', content: message }
@@ -256,6 +291,8 @@ Respond in ${languageNames[language] || 'English'}.`;
         messages: messages,
         temperature: 0.7,
         max_tokens: 500,
+        tools: tools,
+        tool_choice: "auto",
       }),
     });
 
@@ -306,7 +343,91 @@ Respond in ${languageNames[language] || 'English'}.`;
     }
 
     const data = await openaiResponse.json();
-    const aiMessage = data.choices[0]?.message?.content || 'I apologize, but I couldn\'t generate a response.';
+    let aiMessage = data.choices[0]?.message?.content;
+    const toolCalls = data.choices[0]?.message?.tool_calls;
+
+    // Handle tool calls
+    if (toolCalls && toolCalls.length > 0) {
+      for (const toolCall of toolCalls) {
+        if (toolCall.function.name === 'search_listings') {
+          const args = JSON.parse(toolCall.function.arguments);
+          console.log('Executing search_listings tool:', args);
+          
+          let query = supabase
+            .from('listings')
+            .select('id, title, daily_rate, city, country_code, category, slug')
+            .eq('status', 'active')
+            .eq('is_deleted', false)
+            .limit(5);
+
+          // Apply filters
+          if (args.query) {
+            // Simple keyword search in title
+            query = query.ilike('title', `%${args.query}%`);
+          }
+          
+          if (args.location) {
+            query = query.ilike('city', `%${args.location}%`);
+          }
+          
+          if (args.category) {
+            query = query.ilike('category', `%${args.category}%`);
+          }
+          
+          if (args.max_price) {
+            query = query.lte('daily_rate', args.max_price);
+          }
+
+          const { data: listings, error } = await query;
+          
+          let searchResult = "";
+          if (error) {
+            console.error('Search error:', error);
+            searchResult = "I encountered an error while searching for listings.";
+          } else if (listings && listings.length > 0) {
+            searchResult = `Found ${listings.length} listings:\n` + 
+              listings.map((l: any) => 
+                `- [${l.title}](/listing/${l.slug || l.id}) - £${l.daily_rate}/day in ${l.city || 'UK'}`
+              ).join('\n');
+          } else {
+            searchResult = "No listings found matching those criteria.";
+          }
+
+          // Append tool result to messages and call OpenAI again
+          messages.push(data.choices[0].message);
+          messages.push({
+            role: "tool",
+            tool_call_id: toolCall.id,
+            content: searchResult
+          });
+
+          // Get final response incorporating the search results
+          const secondResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${OPENAI_API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model: 'gpt-4o-mini',
+              messages: messages,
+              temperature: 0.7,
+            }),
+          });
+
+          if (secondResponse.ok) {
+            const secondData = await secondResponse.json();
+            aiMessage = secondData.choices[0]?.message?.content;
+          } else {
+            aiMessage = "I found some results but couldn't summarize them properly. " + searchResult;
+          }
+        }
+      }
+    }
+
+    if (!aiMessage) {
+      aiMessage = 'I apologize, but I couldn\'t generate a response.';
+    }
 
     // Save AI response to conversation history
     if (conversationId) {
