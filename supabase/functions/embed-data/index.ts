@@ -40,7 +40,6 @@ async function processListings() {
   console.log("Processing listings...");
   
   // 1. Fetch listings that don't have embeddings yet
-  // We do a left join to find listings where listing_embeddings.id is null
   const { data: listings, error } = await supabase
     .from('listings')
     .select('id, title, description, category, location, daily_rate')
@@ -48,7 +47,7 @@ async function processListings() {
 
   if (error) {
     console.error("Error fetching listings:", error);
-    return;
+    return 0;
   }
 
   console.log(`Found ${listings.length} active listings.`);
@@ -64,7 +63,6 @@ async function processListings() {
       .single();
 
     if (existing) {
-      // Skip if exists (or you could update it if you want to refresh)
       continue;
     }
 
@@ -92,7 +90,6 @@ async function processListings() {
         console.error(`Failed to insert embedding for listing ${listing.id}:`, insertError);
       } else {
         successCount++;
-        if (successCount % 10 === 0) console.log(`Processed ${successCount} listings...`);
       }
     }
     
@@ -100,7 +97,7 @@ async function processListings() {
     await new Promise(resolve => setTimeout(resolve, 200)); 
   }
 
-  console.log(`Finished listings. Generated ${successCount} new embeddings.`);
+  return successCount;
 }
 
 async function processKnowledgeBase() {
@@ -109,11 +106,11 @@ async function processKnowledgeBase() {
   const { data: kbArticles, error } = await supabase
     .from('ai_knowledge_base')
     .select('id, topic, content, category')
-    .is('embedding', null); // Only fetch those without embeddings
+    .is('embedding', null); 
 
   if (error) {
     console.error("Error fetching KB articles:", error);
-    return;
+    return 0;
   }
 
   console.log(`Found ${kbArticles.length} KB articles without embeddings.`);
@@ -140,11 +137,29 @@ async function processKnowledgeBase() {
     await new Promise(resolve => setTimeout(resolve, 200));
   }
 
-  console.log(`Finished Knowledge Base. Updated ${successCount} articles.`);
+  return successCount;
 }
 
-// Run the processors
-await processKnowledgeBase();
-await processListings();
+Deno.serve(async (req) => {
+  try {
+    const kbCount = await processKnowledgeBase();
+    const listingsCount = await processListings();
 
-console.log("Script completed.");
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message: "Embeddings generated successfully",
+        details: {
+          knowledge_base_updated: kbCount,
+          listings_updated: listingsCount
+        }
+      }),
+      { headers: { "Content-Type": "application/json" } }
+    );
+  } catch (error) {
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { "Content-Type": "application/json" } }
+    );
+  }
+});

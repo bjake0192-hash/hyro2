@@ -313,68 +313,64 @@ Respond in ${languageNames[language] || 'English'}.`;
 
     // Call OpenAI API
     if (!OPENAI_API_KEY) {
-      console.error('Missing OPENAI_API_KEY environment variable');
-      const kbAnswer = await getKBFallback(message, language);
+      console.warn('Missing OPENAI_API_KEY environment variable. Falling back to Smart Search Mode.');
       
-      if (kbAnswer) {
-        // Save to history even in fallback
-        if (conversationId) {
-          await supabase.from('ai_conversation_history').insert({
-            user_id: userId,
-            conversation_id: conversationId,
-            role: 'assistant',
-            message: kbAnswer,
-          });
+      // --- SMART SEARCH MODE (No LLM) ---
+      // This mode uses simple keyword matching and database queries to find listings
+      
+      let smartResponse = "";
+      
+      // 1. Detect intent: Is the user looking for equipment?
+      const searchTerms = message.toLowerCase().split(/\s+/).filter(w => w.length > 3 && !['hello', 'please', 'thanks', 'looking', 'want', 'need'].includes(w));
+      const isSearchIntent = message.toLowerCase().match(/(find|looking|need|want|hire|rent|book|available)/) || searchTerms.length > 0;
+      
+      if (isSearchIntent) {
+        // Construct a search query from keywords
+        const queryTerm = searchTerms.join(' ');
+        
+        if (queryTerm.length > 0) {
+          const { data: listings } = await supabase
+            .from('listings')
+            .select('id, title, daily_rate, location, category')
+            .eq('status', 'active')
+            .eq('is_deleted', false)
+            .ilike('title', `%${searchTerms[0]}%`) // Search by first major keyword
+            .limit(5);
+            
+          if (listings && listings.length > 0) {
+             smartResponse = `I found ${listings.length} listings that might match "${queryTerm}":\n\n` + 
+              listings.map((l: any) => 
+                `- [${l.title}](/listing/${l.id}) - £${l.daily_rate}/day in ${l.location}`
+              ).join('\n') + 
+              `\n\nWould you like to book one of these?`;
+          } else {
+             smartResponse = `I couldn't find any specific listings matching "${queryTerm}". Try browsing our [categories](/categories) or being more specific about what you need (e.g. "3 ton excavator").`;
+          }
+        } else {
+          smartResponse = "I can help you find equipment. What are you looking for? (e.g. 'Excavator in Manchester')";
         }
-
-        return new Response(
-          JSON.stringify({ response: kbAnswer }),
-          {
-            status: 200,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          }
-        );
-      }
-      
-      // If no match in KB, check if we've answered something similar in history
-      const previousAnswer = conversationHistory.find((h: any) => 
-        h.role === 'assistant' && h.message.toLowerCase().includes(message.toLowerCase())
-      );
-
-      if (previousAnswer) {
-        return new Response(
-          JSON.stringify({ response: `As I mentioned before: ${previousAnswer.message}` }),
-          {
-            status: 200,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          }
-        );
+      } else {
+        // Check Knowledge Base for non-search queries
+        const kbAnswer = await getKBFallback(message, language);
+        if (kbAnswer) {
+          smartResponse = kbAnswer;
+        } else {
+           smartResponse = "I'm currently operating in Smart Search Mode. I can help you find equipment if you tell me what you need (e.g., 'Find me a van in London'). For other questions, please contact support@usehyro.com.";
+        }
       }
 
-      // If no specific match, provide a more helpful general fallback
-      const fallbackResponses: Record<string, string> = {
-        'id': 'Maaf, saya sedang tidak tersedia untuk percakapan lengkap saat ini. Anda dapat mengunjungi Pusat Bantuan kami di /helpdesk, atau hubungi dukungan di support@usehyro.com.',
-        'de': 'Entschuldigung, ich bin derzeit nicht für vollständige Gespräche verfügbar. Besuchen Sie unser Hilfezentrum unter /helpdesk oder kontaktieren Sie uns unter support@usehyro.com.',
-        'fr': 'Désolé, je ne suis pas disponible pour des conversations complètes pour le moment. Visitez notre centre d\'aide sur /helpdesk ou contactez support@usehyro.com.',
-        'es': 'Lo siento, no estoy disponible para conversaciones completas en este momento. Visite nuestro centro de ayuda en /helpdesk o contacte a support@usehyro.com.',
-        'it': 'Mi dispiace, al momento non sono disponibile per conversazioni complete. Visita il nostro centro assistenza su /helpdesk o contatta support@usehyro.com.',
-        'nl': 'Sorry, ik ben momenteel niet beschikbaar voor volledige gesprekken. Bezoek ons helpcentrum op /helpdesk of neem contact op via support@usehyro.com.',
-        'en': 'I\'m currently in a simplified mode. You can visit our Help Center at /helpdesk for answers, or contact support at support@usehyro.com.',
-      };
-
-      const fallbackResponse = fallbackResponses[language] || fallbackResponses['en'];
-
+      // Save to history
       if (conversationId) {
         await supabase.from('ai_conversation_history').insert({
           user_id: userId,
           conversation_id: conversationId,
           role: 'assistant',
-          message: fallbackResponse,
+          message: smartResponse,
         });
       }
 
       return new Response(
-        JSON.stringify({ response: fallbackResponse }),
+        JSON.stringify({ response: smartResponse }),
         {
           status: 200,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
