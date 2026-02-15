@@ -3094,7 +3094,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
                       </button>
                       <button
                         onClick={() => {
-                          onNavigate('create-listing', listing.id);
+                          window.location.href = `/listing/${listing.id}/edit`;
                         }}
                         className="px-3 sm:px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
                       >
@@ -5004,7 +5004,7 @@ function AdminUsersManagementComponent() {
                                   const currentPerms = editingUser?.admin_tab_permissions || userPermissions;
                                 const newPermissions = e.target.checked
                                     ? [...currentPerms, tab.id]
-                                    : currentPerms.filter(p => p !== tab.id);
+                                    : currentPerms.filter((p: string) => p !== tab.id);
                                 setEditingUser({ ...editingUser, admin_tab_permissions: newPermissions });
                               }}
                               className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
