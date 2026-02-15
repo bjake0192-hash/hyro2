@@ -137,7 +137,12 @@ export default function VendorProfile() {
         // We use .or() syntax properly: slug.eq.value,id.eq.value
         // Note: getIdFromSlug handles the legacy format extraction
         const legacyId = getIdFromSlug(vendorId);
-        if (legacyId) {
+        
+        // If getIdFromSlug returns something that looks like a UUID but isn't the full slug
+        // it means the slug was in format "name-uuid".
+        // If it returns the same string, it means no UUID was found at the end.
+        
+        if (legacyId && legacyId !== vendorId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(legacyId)) {
              query = query.or(`slug.eq.${vendorId},id.eq.${legacyId}`);
         } else {
              query = query.eq('slug', vendorId);
