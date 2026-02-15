@@ -86,6 +86,10 @@ export default function ListingDetail() {
           minimum_lead_time_days,
           status,
           is_deleted,
+          created_at,
+          updated_at,
+          average_item_rating,
+          total_item_ratings,
           owner:profiles!listings_owner_id_fkey(
             id,
             full_name,
@@ -131,7 +135,8 @@ export default function ListingDetail() {
         }
         console.log('Successfully fetched listing:', data.id, data.title);
         console.log('Owner data:', data.owner);
-        setListing(data);
+        // Cast data to Listing type since we know it matches the shape but TS is picky about optional fields vs missing fields in select
+        setListing(data as unknown as Listing);
         setCurrentImageIndex(0); // Reset image index when listing changes
       }
     } catch (err) {
@@ -474,7 +479,7 @@ export default function ListingDetail() {
                       src={image || '/placeholder.jpg'}
                       alt={`${listing.title} - Image ${index + 1}`}
                       className="w-full h-full object-contain"
-                      style={{ imageRendering: 'high-quality' }}
+                      style={{ imageRendering: 'auto' }}
                     />
                   </div>
                 ))}
@@ -485,8 +490,8 @@ export default function ListingDetail() {
                 <img
                   src={listing.images[currentImageIndex] || '/placeholder.jpg'}
                   alt={listing.title}
-                  className="w-full h-[420px] object-contain md:object-cover transition-transform group-hover:scale-105 duration-500"
-                  style={{ imageRendering: 'high-quality' }}
+                  className="w-full h-[320px] object-contain md:object-cover transition-transform group-hover:scale-105 duration-500"
+                  style={{ imageRendering: 'auto' }}
                 />
               </div>
               
