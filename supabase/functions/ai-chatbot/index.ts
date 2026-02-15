@@ -114,6 +114,8 @@ When a user asks to find, book, or hire equipment, DO NOT search immediately if 
    - Ask if they want to proceed with a booking for specific dates.
 
 You have the ability to learn and remember details provided by the user during this conversation. Use the conversation history to provide context-aware responses.
+When a user provides important, long-term information (like their preferred location, business type, or specific equipment needs they always have), use the 'save_memory' tool to store this for future conversations.
+Example: If a user says "I always need automatic vans in Manchester", save two memories: key="vehicle_preference" value="Automatic vans", key="preferred_location" value="Manchester".
 
 Be friendly, professional, and concise.
 
@@ -145,6 +147,28 @@ Respond in ${languageNames[language] || 'English'}.`;
         .limit(10);
       conversationHistory = history || [];
     }
+
+    // Fetch User Memories (Long-term learning)
+    let userMemories = [];
+    if (userId) {
+      try {
+        const { data: memories, error } = await supabase
+          .from('ai_user_memories')
+          .select('memory_key, memory_value')
+          .eq('user_id', userId);
+        
+        if (!error && memories) {
+          userMemories = memories;
+        }
+      } catch (e) {
+        console.warn('Could not fetch user memories (table might not exist yet):', e);
+      }
+    }
+
+    // Format memories for context
+    const memoriesContext = userMemories.length > 0 
+      ? `\nKNOWN USER PREFERENCES (Do not ask for these again):\n${userMemories.map((m: any) => `- ${m.memory_key}: ${m.memory_value}`).join('\n')}\n`
+      : '';
 
     // Helper for KB-based fallback
     const getKBFallback = async (userMessage: string, lang: string) => {
@@ -291,11 +315,32 @@ Respond in ${languageNames[language] || 'English'}.`;
           },
         },
       },
+      {
+        type: "function",
+        function: {
+          name: "save_memory",
+          description: "Save a permanent memory about the user's preferences, business type, or location for future conversations.",
+          parameters: {
+            type: "object",
+            properties: {
+              key: {
+                type: "string",
+                description: "A short, descriptive key for the memory (e.g. 'preferred_location', 'business_type', 'equipment_need').",
+              },
+              value: {
+                type: "string",
+                description: "The value to remember (e.g. 'Manchester', 'Landscaping Company', 'Mini Excavators').",
+              }
+            },
+            required: ["key", "value"],
+          },
+        },
+      }
     ];
 
     // Build OpenAI messages including history
     const messages: any[] = [
-      { role: 'system', content: systemPrompt },
+      { role: 'system', content: systemPrompt + memoriesContext },
       ...conversationHistory.map((h: any) => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.message })),
       { role: 'user', content: message }
     ];
@@ -368,7 +413,12 @@ Respond in ${languageNames[language] || 'English'}.`;
 
     // Handle tool calls
     if (toolCalls && toolCalls.length > 0) {
+      // Push the assistant's message with tool calls to history ONCE
+      messages.push(data.choices[0].message);
+
       for (const toolCall of toolCalls) {
+        let toolResult = "";
+
         if (toolCall.function.name === 'search_listings') {
           const args = JSON.parse(toolCall.function.arguments);
           console.log('Executing search_listings tool:', args);
@@ -382,66 +432,90 @@ Respond in ${languageNames[language] || 'English'}.`;
 
           // Apply filters
           if (args.query) {
-            // Simple keyword search in title
             query = query.ilike('title', `%${args.query}%`);
           }
-          
           if (args.location) {
             query = query.ilike('city', `%${args.location}%`);
           }
-          
           if (args.category) {
             query = query.ilike('category', `%${args.category}%`);
           }
-          
           if (args.max_price) {
             query = query.lte('daily_rate', args.max_price);
           }
 
           const { data: listings, error } = await query;
           
-          let searchResult = "";
           if (error) {
             console.error('Search error:', error);
-            searchResult = "I encountered an error while searching for listings.";
+            toolResult = "I encountered an error while searching for listings.";
           } else if (listings && listings.length > 0) {
-            searchResult = `Found ${listings.length} listings:\n` + 
+            toolResult = `Found ${listings.length} listings:\n` + 
               listings.map((l: any) => 
                 `- [${l.title}](/listing/${l.slug || l.id}) - £${l.daily_rate}/day in ${l.city || 'UK'}`
               ).join('\n');
           } else {
-            searchResult = "No listings found matching those criteria.";
-          }
-
-          // Append tool result to messages and call OpenAI again
-          messages.push(data.choices[0].message);
-          messages.push({
-            role: "tool",
-            tool_call_id: toolCall.id,
-            content: searchResult
-          });
-
-          // Get final response incorporating the search results
-          const secondResponse = await fetch('https://api.openai.com/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${OPENAI_API_KEY}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              model: 'gpt-4o-mini',
-              messages: messages,
-              temperature: 0.7,
-            }),
-          });
-
-          if (secondResponse.ok) {
-            const secondData = await secondResponse.json();
-            aiMessage = secondData.choices[0]?.message?.content;
-          } else {
-            aiMessage = "I found some results but couldn't summarize them properly. " + searchResult;
+            toolResult = "No listings found matching those criteria.";
           }
         }
+        
+        else if (toolCall.function.name === 'save_memory') {
+          const args = JSON.parse(toolCall.function.arguments);
+          console.log('Executing save_memory tool:', args);
+          
+          if (userId) {
+            try {
+              const { error } = await supabase
+                .from('ai_user_memories')
+                .upsert({
+                  user_id: userId,
+                  memory_key: args.key,
+                  memory_value: args.value
+                }, { onConflict: 'user_id,memory_key' });
+                
+              if (error) {
+                console.error('Error saving memory:', error);
+                toolResult = "Failed to save memory.";
+              } else {
+                console.log('Memory saved successfully');
+                toolResult = "Memory saved successfully.";
+              }
+            } catch (e) {
+              console.error('Error saving memory:', e);
+              toolResult = "Error saving memory.";
+            }
+          } else {
+            toolResult = "Cannot save memory: User is not logged in.";
+          }
+        }
+
+        // Push the tool result
+        messages.push({
+          role: "tool",
+          tool_call_id: toolCall.id,
+          content: toolResult
+        });
+      }
+
+      // Get final response incorporating all tool results
+      const secondResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${OPENAI_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: messages,
+          temperature: 0.7,
+        }),
+      });
+
+      if (secondResponse.ok) {
+        const secondData = await secondResponse.json();
+        aiMessage = secondData.choices[0]?.message?.content;
+      } else {
+        aiMessage = "I completed the requested actions but couldn't generate a final summary.";
       }
     }
 
