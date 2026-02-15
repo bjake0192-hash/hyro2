@@ -288,6 +288,44 @@ export default function SearchResults() {
           if (b.distance !== undefined) return 1;
           return 0;
         });
+      } else if (searchCenter && finalListings.length > 0) {
+          // Fallback: If currentSearchCenter was null but searchCenter state exists (e.g. from userLocation)
+          // we should apply distance filtering here too.
+          // This happens when coords param is missing but userLocation is available.
+          
+          console.log(`[SearchResults fetchListings] Using existing searchCenter for distance filtering:`, searchCenter);
+          
+          const filtered = finalListings
+          .map((listing: any) => {
+            if (!listing.latitude || !listing.longitude) return null;
+
+            const distance = calculateDistance(
+              searchCenter.lat,
+              searchCenter.lng,
+              Number(listing.latitude),
+              Number(listing.longitude)
+            );
+
+            const deliveryArea = (listing.delivery_area || 'local_30').toString().trim().toLowerCase();
+            let maxServiceableDistance: number;
+            
+            switch (deliveryArea) {
+              case 'local_30': maxServiceableDistance = 30; break;
+              case 'local_50': maxServiceableDistance = 50; break;
+              case 'regional_100': maxServiceableDistance = 100; break;
+              case 'nationwide': maxServiceableDistance = Infinity; break;
+              default: maxServiceableDistance = 30;
+            }
+
+            if (maxServiceableDistance !== Infinity && distance > maxServiceableDistance) {
+              return null;
+            }
+            return { ...listing, distance };
+          })
+          .filter((listing): listing is ListingWithOwner => listing !== null);
+
+          finalListings = filtered;
+          finalListings.sort((a, b) => (a.distance || 0) - (b.distance || 0));
       }
 
       // Apply availability filtering if dates are provided
@@ -377,8 +415,11 @@ export default function SearchResults() {
     }
 
     // Distance filter - check if user location is within listing's serviceable area
-    if (searchCenter) {
-      console.log(`[SearchResults useEffect] Starting distance filtering with search center:`, searchCenter, `Listings to filter:`, filtered.length);
+    // Use searchCenter (from manual search) OR userLocation (detected)
+    const filterCenter = searchCenter || userLocation;
+
+    if (filterCenter) {
+      console.log(`[SearchResults useEffect] Starting distance filtering with center:`, filterCenter, `Listings to filter:`, filtered.length);
       filtered = filtered.filter(l => {
         // If listing has no coordinates, exclude it when location search is performed
         if (!l.latitude || !l.longitude) {
@@ -386,15 +427,21 @@ export default function SearchResults() {
           return false;
         }
 
-        // Calculate distance from user location to listing
-        const dist = l.distance !== undefined 
-          ? l.distance 
-          : calculateDistance(
-              searchCenter.lat,
-              searchCenter.lng,
-              Number(l.latitude),
-              Number(l.longitude)
-            );
+        // Calculate distance from center to listing
+        // If l.distance is already set (from fetchListings), use it ONLY if we are using the same center
+        // But since we might be switching between searchCenter and userLocation, it's safer to recalculate
+        // unless we know for sure l.distance is relative to filterCenter.
+        // For simplicity and correctness, let's recalculate if using userLocation fallback.
+        
+        const dist = calculateDistance(
+          filterCenter.lat,
+          filterCenter.lng,
+          Number(l.latitude),
+          Number(l.longitude)
+        );
+
+        // Update distance property for sorting/display
+        l.distance = dist;
 
         // Get listing's serviceable area max distance
         // Normalize delivery_area value (trim whitespace, handle null/undefined)
@@ -441,17 +488,21 @@ export default function SearchResults() {
         }
 
         // Must be within serviceable area
-        console.log(`[SearchResults useEffect] ✅ INCLUDING "${l.title}": distance ${dist.toFixed(2)} miles <= serviceable area ${maxServiceableDistance === Infinity ? '∞' : maxServiceableDistance} miles (delivery_area: "${deliveryArea}", original: "${l.delivery_area}")`);
+        // console.log(`[SearchResults useEffect] ✅ INCLUDING "${l.title}": distance ${dist.toFixed(2)} miles <= serviceable area ${maxServiceableDistance === Infinity ? '∞' : maxServiceableDistance} miles (delivery_area: "${deliveryArea}", original: "${l.delivery_area}")`);
         return withinServiceableArea;
       });
+      
+      // Sort by distance
+      filtered.sort((a, b) => (a.distance || 0) - (b.distance || 0));
+      
     } else {
-      console.log(`[SearchResults useEffect] No search center - showing all ${filtered.length} listings without distance filtering`);
+      console.log(`[SearchResults useEffect] No search center or user location - showing all ${filtered.length} listings without distance filtering`);
     }
     // If no search center, don't filter by distance - show all listings
 
     console.log(`[SearchResults useEffect] Final filtered listings: ${filtered.length} (from ${listings.length} total)`);
     setFilteredListings(filtered);
-  }, [listings, filters, searchCenter, location]);
+  }, [listings, filters, searchCenter, location, userLocation]);
 
   const clearFilters = () =>
     setFilters({ category: '', minPrice: '', maxPrice: '', minRating: '', maxDistance: '' });
