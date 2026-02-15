@@ -477,7 +477,7 @@ Respond in ${languageNames[language] || 'English'}.`;
           
           let query = supabase
             .from('listings')
-            .select('id, title, daily_rate, city, country_code, category, slug')
+            .select('id, title, daily_rate, location, category')
             .eq('status', 'active')
             .eq('is_deleted', false)
             .limit(5);
@@ -487,7 +487,7 @@ Respond in ${languageNames[language] || 'English'}.`;
             query = query.ilike('title', `%${args.query}%`);
           }
           if (args.location) {
-            query = query.ilike('city', `%${args.location}%`);
+            query = query.ilike('location', `%${args.location}%`);
           }
           if (args.category) {
             query = query.ilike('category', `%${args.category}%`);
@@ -504,7 +504,7 @@ Respond in ${languageNames[language] || 'English'}.`;
           } else if (listings && listings.length > 0) {
             toolResult = `Found ${listings.length} listings:\n` + 
               listings.map((l: any) => 
-                `- [${l.title}](/listing/${l.slug || l.id}) - £${l.daily_rate}/day in ${l.city || 'UK'}`
+                `- [${l.title}](/listing/${l.id}) - £${l.daily_rate}/day in ${l.location}`
               ).join('\n');
           } else {
             toolResult = "No listings found matching those criteria.";
