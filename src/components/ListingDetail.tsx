@@ -486,11 +486,11 @@ export default function ListingDetail() {
               </div>
               
               {/* Desktop Single Image Display */}
-              <div className="hidden md:block relative">
+              <div className="hidden md:block relative bg-gray-100 flex items-center justify-center h-[320px]">
                 <img
                   src={listing.images[currentImageIndex] || '/placeholder.jpg'}
                   alt={listing.title}
-                  className="w-full h-[320px] object-contain md:object-cover transition-transform group-hover:scale-105 duration-500"
+                  className="max-w-full max-h-full w-auto h-auto object-contain transition-transform group-hover:scale-105 duration-500"
                   style={{ imageRendering: 'auto' }}
                 />
               </div>
