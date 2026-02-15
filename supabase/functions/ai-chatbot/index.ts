@@ -198,6 +198,8 @@ Respond in ${languageNames[language] || 'English'}.`;
       ? `\nCOMMUNITY LEARNINGS (General knowledge learned from previous interactions):\n${communityLearnings.map((l: any) => `- ${l.topic}: ${l.content}`).join('\n')}\n`
       : '';
 
+    console.log('Using OpenAI API Key starting with:', OPENAI_API_KEY ? OPENAI_API_KEY.substring(0, 5) + '...' : 'NONE');
+
     // Helper for KB-based fallback
     const getKBFallback = async (userMessage: string, lang: string) => {
       const userMessageLower = userMessage.toLowerCase();
@@ -244,6 +246,7 @@ Respond in ${languageNames[language] || 'English'}.`;
 
     // Call OpenAI API
     if (!OPENAI_API_KEY) {
+      console.error('Missing OPENAI_API_KEY environment variable');
       const kbAnswer = await getKBFallback(message, language);
       
       if (kbAnswer) {
@@ -576,6 +579,7 @@ Respond in ${languageNames[language] || 'English'}.`;
       }
 
       // Get final response incorporating all tool results
+      // Important: We must not duplicate messages if multiple tools were called
       const secondResponse = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -593,6 +597,8 @@ Respond in ${languageNames[language] || 'English'}.`;
         const secondData = await secondResponse.json();
         aiMessage = secondData.choices[0]?.message?.content;
       } else {
+        const errorText = await secondResponse.text();
+        console.error('OpenAI API error (second call):', secondResponse.status, errorText);
         aiMessage = "I completed the requested actions but couldn't generate a final summary.";
       }
     }
