@@ -382,6 +382,8 @@ export default function SearchResults() {
     }
   };
 
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+
   // Apply additional filters (category, price, rating, distance) to search results
   useEffect(() => {
     let filtered = listings;
@@ -509,8 +511,6 @@ export default function SearchResults() {
 
   const hasActiveFilters =
     filters.category || filters.minPrice || filters.maxPrice || filters.minRating || filters.maxDistance;
-
-  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
 
   // Detect user location on mount
   useEffect(() => {
