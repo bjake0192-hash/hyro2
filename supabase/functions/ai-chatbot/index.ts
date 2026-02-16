@@ -394,6 +394,20 @@ Respond in ${languageNames[language] || 'English'}.`;
       
       finalSearchTerms = finalSearchTerms.filter(t => !dateBudgetKeywords.includes(t) && !t.match(/^\d+$/) && !t.match(/^\£/) && !t.match(/^\$/));
 
+      // Extract Price Filter
+      let maxPrice = 100000;
+      const priceMatch = message.match(/(?:£|\$|€)(\d+(?:,\d{3})*(?:\.\d{1,2})?)/) || message.match(/(\d+)k/i) || message.match(/(\d+)\s*(?:pounds|dollars|euros)/i) || message.match(/under\s+(\d+)/i) || message.match(/less than\s+(\d+)/i);
+      
+      if (priceMatch) {
+        let rawPrice = priceMatch[1].replace(/,/g, '');
+        // Handle "2k"
+        if (message.match(/(\d+)k/i)) {
+          maxPrice = parseInt(rawPrice) * 1000;
+        } else {
+          maxPrice = parseFloat(rawPrice);
+        }
+      }
+
       // Construct a search query from keywords
       // Strategy: Filter for listings where EITHER keyword matches ANY of the target columns.
       // We will search for ANY listing that matches ANY of the search terms.
@@ -403,6 +417,7 @@ Respond in ${languageNames[language] || 'English'}.`;
         .select('id, title, daily_rate, location, city, category, description, images')
         .eq('status', 'active')
         .eq('is_deleted', false)
+        .lte('daily_rate', maxPrice) // Apply budget filter
         .limit(20);
 
       if (finalSearchTerms.length > 0) {
@@ -443,7 +458,8 @@ Respond in ${languageNames[language] || 'English'}.`;
               const topListings = scoredListings.slice(0, 5);
               smartListings = topListings;
 
-              smartResponse = `I found ${topListings.length} listings matching your request. Would you like to proceed with a booking?`;
+              let budgetMsg = maxPrice < 100000 ? ` (under £${maxPrice}/day)` : "";
+              smartResponse = `I found ${topListings.length} listings matching your request${budgetMsg}. Would you like to proceed with a booking?`;
            } else {
               smartResponse = `I looked for "${finalSearchTerms.join(' ')}" but couldn't find any exact matches. Try browsing our [categories](/categories).`;
            }
