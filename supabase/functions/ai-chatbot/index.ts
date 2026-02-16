@@ -323,34 +323,63 @@ Respond in ${languageNames[language] || 'English'}.`;
     
     if (isSearchIntent) {
       // Construct a search query from keywords
-      // Strategy: Filter for listings where EACH keyword matches EITHER title, location, city, or category.
+      // Strategy: Filter for listings where EITHER keyword matches ANY of the target columns.
+      // We will search for ANY listing that matches ANY of the search terms.
       
       let query = supabase
         .from('listings')
-        .select('id, title, daily_rate, location, city, category')
+        .select('id, title, daily_rate, location, city, category, description')
         .eq('status', 'active')
         .eq('is_deleted', false)
-        .limit(10); // Increase limit slightly
+        .limit(20);
 
       if (searchTerms.length > 0) {
+        // Construct a single OR filter string for all terms across all columns
+        // format: column.ilike.%term%,column.ilike.%term%
+        const conditions: string[] = [];
+        
         searchTerms.forEach(term => {
-            // Sanitize term to avoid breaking PostgREST syntax
             const cleanTerm = term.replace(/[,.%]/g, '');
             if (cleanTerm.length > 1) {
-              query = query.or(`title.ilike.%${cleanTerm}%,location.ilike.%${cleanTerm}%,city.ilike.%${cleanTerm}%,category.ilike.%${cleanTerm}%`);
+              conditions.push(`title.ilike.%${cleanTerm}%`);
+              conditions.push(`location.ilike.%${cleanTerm}%`);
+              conditions.push(`city.ilike.%${cleanTerm}%`);
+              conditions.push(`category.ilike.%${cleanTerm}%`);
+              conditions.push(`description.ilike.%${cleanTerm}%`);
             }
         });
         
-        const { data: listings } = await query;
-          
-        if (listings && listings.length > 0) {
-            smartResponse = `I found ${listings.length} listings matching your request:\n\n` + 
-            listings.map((l: any) => 
-              `- [${l.title}](/listing/${l.id}) - £${l.daily_rate}/day in ${l.city || l.location || 'UK'}`
-            ).join('\n') + 
-            `\n\nWould you like to book one of these?`;
+        // Execute query only if we have valid conditions
+        if (conditions.length > 0) {
+           query = query.or(conditions.join(','));
+           
+           const { data: listings } = await query;
+            
+           if (listings && listings.length > 0) {
+              // Client-side refinement: Prioritize listings that match MULTIPLE terms
+              // e.g. "Car London" -> A listing with both "Car" and "London" should be first
+              
+              const scoredListings = listings.map((l: any) => {
+                let score = 0;
+                const text = `${l.title} ${l.location} ${l.city} ${l.category} ${l.description}`.toLowerCase();
+                searchTerms.forEach(term => {
+                  if (text.includes(term)) score++;
+                });
+                return { ...l, score };
+              }).sort((a: any, b: any) => b.score - a.score); // Highest score first
+
+              const topListings = scoredListings.slice(0, 5);
+
+              smartResponse = `I found ${topListings.length} listings matching your request:\n\n` + 
+              topListings.map((l: any) => 
+                `- [${l.title}](/listing/${l.id}) - £${l.daily_rate}/day in ${l.city || l.location || 'UK'}`
+              ).join('\n') + 
+              `\n\nWould you like to book one of these?`;
+           } else {
+              smartResponse = `I looked for "${searchTerms.join(' ')}" but couldn't find any exact matches. Try browsing our [categories](/categories).`;
+           }
         } else {
-            smartResponse = `I looked for "${searchTerms.join(' ')}" but couldn't find any exact matches. Try browsing our [categories](/categories).`;
+           smartResponse = "I can help you find equipment. What are you looking for? (e.g. 'Excavator in Manchester')";
         }
       } else {
         smartResponse = "I can help you find equipment. What are you looking for? (e.g. 'Excavator in Manchester')";
