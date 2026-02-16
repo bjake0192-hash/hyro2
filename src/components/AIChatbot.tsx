@@ -10,6 +10,7 @@ type Message = {
   text: string;
   sender: 'user' | 'bot';
   timestamp: Date;
+  listings?: any[]; // Add listings support
 };
 
 type AIChatbotProps = {
@@ -17,6 +18,67 @@ type AIChatbotProps = {
   onOpen?: () => void;
   onClose?: () => void;
   hideFloatingButton?: boolean;
+};
+
+// Carousel Component
+const ChatListingCarousel = ({ listings }: { listings: any[] }) => {
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  if (!listings || listings.length === 0) return null;
+
+  const nextSlide = () => {
+    setCurrentIndex((prev) => (prev + 1) % listings.length);
+  };
+
+  const prevSlide = () => {
+    setCurrentIndex((prev) => (prev - 1 + listings.length) % listings.length);
+  };
+
+  const current = listings[currentIndex];
+
+  return (
+    <div className="mt-3 bg-white rounded-xl shadow-md overflow-hidden border border-slate-200 max-w-full">
+      <div className="relative h-32 bg-slate-100">
+        <img 
+          src={current.images?.[0] || 'https://images.unsplash.com/photo-1580674285054-bed31e145f59?auto=format&fit=crop&q=80&w=800'} 
+          alt={current.title}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute top-2 right-2 bg-slate-900/80 text-white text-xs px-2 py-1 rounded-full">
+          £{current.daily_rate}/day
+        </div>
+      </div>
+      <div className="p-3">
+        <h4 className="font-bold text-slate-900 text-sm truncate">{current.title}</h4>
+        <p className="text-xs text-slate-500 flex items-center gap-1 mb-2">
+          <span className="truncate">{current.location || current.city || 'United Kingdom'}</span>
+        </p>
+        <a 
+          href={`/listing/${current.id}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block w-full bg-blue-600 text-white text-center py-2 rounded-lg text-xs font-medium hover:bg-blue-700 transition-colors"
+        >
+          View Listing
+        </a>
+      </div>
+      
+      {listings.length > 1 && (
+        <div className="flex justify-between items-center px-3 pb-2 border-t border-slate-100 pt-2">
+          <button onClick={prevSlide} className="p-1 hover:bg-slate-100 rounded-full text-slate-500">
+            <Bot className="w-4 h-4 rotate-180" /> {/* Reuse icons or just use arrow text */}
+            ←
+          </button>
+          <span className="text-xs text-slate-400">
+            {currentIndex + 1} / {listings.length}
+          </span>
+          <button onClick={nextSlide} className="p-1 hover:bg-slate-100 rounded-full text-slate-500">
+            →
+          </button>
+        </div>
+      )}
+    </div>
+  );
 };
 
 export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOpen, onClose: externalOnClose, hideFloatingButton = false }: AIChatbotProps = {}) {
@@ -148,7 +210,7 @@ export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOp
 
   const quickReplies = quickRepliesMap[normalizedLanguage] || quickRepliesMap['en'];
 
-  const getAIResponse = async (userMessage: string): Promise<string> => {
+  const getAIResponse = async (userMessage: string): Promise<{ text: string; listings?: any[] }> => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://vcxcrconlsrlfmwhrrqf.supabase.co';
@@ -204,7 +266,7 @@ export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOp
         console.warn('AI chatbot response missing:', data);
         throw new Error('Invalid response from chatbot service');
       }
-      return data.response;
+      return { text: data.response, listings: data.listings };
     } catch (error: any) {
       console.error('AI chatbot error:', error);
       const normalizedLanguage = language.split('-')[0];
@@ -230,10 +292,10 @@ export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOp
 
       // If it's a network error, provide more helpful message
       if (error.message?.includes('fetch') || error.message?.includes('network')) {
-        return 'Unable to connect to the chatbot service. Please check your internet connection and try again.';
+        return { text: 'Unable to connect to the chatbot service. Please check your internet connection and try again.' };
       }
 
-      return fallbackMessages[normalizedLanguage] || fallbackMessages['en'];
+      return { text: fallbackMessages[normalizedLanguage] || fallbackMessages['en'] };
     }
   };
 
@@ -253,13 +315,14 @@ export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOp
     setLoading(true);
 
     try {
-      const responseText = await getAIResponse(messageText);
+      const { text: responseText, listings } = await getAIResponse(messageText);
 
       const botResponse: Message = {
         id: (Date.now() + 1).toString(),
         text: responseText,
         sender: 'bot',
         timestamp: new Date(),
+        listings: listings
       };
 
       setMessages((prev: Message[]) => [...prev, botResponse]);
@@ -391,6 +454,12 @@ export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOp
                     <div className="w-8 h-8 flex-shrink-0" />
                   )}
                 </div>
+                {message.listings && message.listings.length > 0 && (
+                  <div className="ml-10 mr-10 mb-4">
+                    <ChatListingCarousel listings={message.listings} />
+                  </div>
+                )}
+                </>
               );
             })}
 

@@ -316,29 +316,79 @@ Respond in ${languageNames[language] || 'English'}.`;
     // AI functions are temporarily disabled per user request
     
     let smartResponse = "";
+    let smartListings = [];
     
     // 1. Detect intent: Is the user looking for equipment?
-    const searchTerms = message.toLowerCase().split(/\s+/).filter(w => w.length > 2 && !['hello', 'please', 'thanks', 'looking', 'want', 'need', 'hire', 'rent', 'book', 'find'].includes(w));
+    const searchTerms = message.toLowerCase().split(/\s+/).filter(w => w.length > 2 && !['hello', 'please', 'thanks', 'looking', 'want', 'need', 'hire', 'rent', 'book', 'find', 'the', 'and', 'for'].includes(w));
     const isSearchIntent = message.toLowerCase().match(/(find|looking|need|want|hire|rent|book|available)/) || searchTerms.length > 0;
     
+    // 2. Slot Filling Logic (Context Awareness)
+    // Check if we have duration/budget keywords
+    const hasDuration = message.toLowerCase().match(/(day|week|month|year|starting|from|until|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday)/);
+    const hasBudget = message.match(/(\£|\$|budget|cheap|expensive|cost|price)/i);
+    
     if (isSearchIntent) {
+      // If user asks for "car" but no duration/budget, ask for it.
+      if (!hasDuration && !hasBudget && searchTerms.length > 0) {
+         // Check if this is a follow-up to a previous question?
+         // Without LLM, it's hard to know if we already asked.
+         // But we can check if the previous assistant message was a question.
+         
+         const lastAssistantMessage = conversationHistory.filter(h => h.role === 'assistant').pop();
+         if (lastAssistantMessage && lastAssistantMessage.message.includes("How long")) {
+            // User is replying to "How long", proceed to search
+         } else {
+            // First time asking
+            smartResponse = "Sure, no problem. How long do you need it for, when, and what's your budget?";
+            
+            // Save state implicitly by saving this response
+            if (conversationId) {
+              await supabase.from('ai_conversation_history').insert({
+                user_id: userId,
+                conversation_id: conversationId,
+                role: 'assistant',
+                message: smartResponse,
+              });
+            }
+            
+            return new Response(
+              JSON.stringify({ response: smartResponse }),
+              { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+         }
+      }
+      
+      // If we are here, either user provided everything OR it's a follow-up.
+      // We need to combine context from previous user messages if this is a short reply.
+      
+      let finalSearchTerms = [...searchTerms];
+      
+      // If current message is short (e.g. "2 days"), look back for the item name
+      if (searchTerms.length < 2) {
+         const lastUserMessage = conversationHistory.filter(h => h.role === 'user').pop();
+         if (lastUserMessage) {
+            const prevTerms = lastUserMessage.message.toLowerCase().split(/\s+/).filter((w: string) => w.length > 2 && !['hello', 'please', 'thanks', 'looking', 'want', 'need', 'hire', 'rent', 'book', 'find', 'the', 'and', 'for'].includes(w));
+            finalSearchTerms = [...prevTerms, ...finalSearchTerms];
+         }
+      }
+
       // Construct a search query from keywords
       // Strategy: Filter for listings where EITHER keyword matches ANY of the target columns.
       // We will search for ANY listing that matches ANY of the search terms.
       
       let query = supabase
         .from('listings')
-        .select('id, title, daily_rate, location, city, category, description')
+        .select('id, title, daily_rate, location, city, category, description, images')
         .eq('status', 'active')
         .eq('is_deleted', false)
         .limit(20);
 
-      if (searchTerms.length > 0) {
+      if (finalSearchTerms.length > 0) {
         // Construct a single OR filter string for all terms across all columns
         // format: column.ilike.%term%,column.ilike.%term%
         const conditions: string[] = [];
         
-        searchTerms.forEach(term => {
+        finalSearchTerms.forEach(term => {
             const cleanTerm = term.replace(/[,.%]/g, '');
             if (cleanTerm.length > 1) {
               conditions.push(`title.ilike.%${cleanTerm}%`);
@@ -362,21 +412,18 @@ Respond in ${languageNames[language] || 'English'}.`;
               const scoredListings = listings.map((l: any) => {
                 let score = 0;
                 const text = `${l.title} ${l.location} ${l.city} ${l.category} ${l.description}`.toLowerCase();
-                searchTerms.forEach(term => {
+                finalSearchTerms.forEach(term => {
                   if (text.includes(term)) score++;
                 });
                 return { ...l, score };
               }).sort((a: any, b: any) => b.score - a.score); // Highest score first
 
               const topListings = scoredListings.slice(0, 5);
+              smartListings = topListings;
 
-              smartResponse = `I found ${topListings.length} listings matching your request:\n\n` + 
-              topListings.map((l: any) => 
-                `- [${l.title}](/listing/${l.id}) - £${l.daily_rate}/day in ${l.city || l.location || 'UK'}`
-              ).join('\n') + 
-              `\n\nWould you like to book one of these?`;
+              smartResponse = `I found ${topListings.length} listings matching your request. Would you like to proceed with a booking?`;
            } else {
-              smartResponse = `I looked for "${searchTerms.join(' ')}" but couldn't find any exact matches. Try browsing our [categories](/categories).`;
+              smartResponse = `I looked for "${finalSearchTerms.join(' ')}" but couldn't find any exact matches. Try browsing our [categories](/categories).`;
            }
         } else {
            smartResponse = "I can help you find equipment. What are you looking for? (e.g. 'Excavator in Manchester')";
@@ -405,7 +452,7 @@ Respond in ${languageNames[language] || 'English'}.`;
     }
 
     return new Response(
-      JSON.stringify({ response: smartResponse }),
+      JSON.stringify({ response: smartResponse, listings: smartListings }),
       {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
