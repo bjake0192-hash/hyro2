@@ -394,72 +394,72 @@ export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOp
               const showUserLogo = message.sender === 'user' && isCorporateOrPro && profile.logo_url;
               
               return (
-                <div
-                  key={message.id}
-                  className={`flex items-start gap-2 ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
-                  {/* Bot icon for AI messages */}
-                  {message.sender === 'bot' && (
-                    <div className="w-8 h-8 bg-slate-200 rounded-full flex items-center justify-center flex-shrink-0">
-                      <Bot className="w-5 h-5 text-slate-700" />
-                    </div>
-                  )}
-                  
-                  {/* User logo for corporate/pro users */}
-                  {showUserLogo && (
-                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden bg-white border-2 border-slate-300">
-                      <img 
-                        src={profile.logo_url} 
-                        alt="User logo" 
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  )}
-                  
+                <div key={message.id} className="flex flex-col w-full">
                   <div
-                    className={`max-w-[80%] rounded-2xl px-4 py-3 ${
-                      message.sender === 'user'
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-slate-100 text-slate-900'
-                    }`}
+                    className={`flex items-start gap-2 ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
-                    <div className="prose prose-sm prose-slate max-w-none dark:prose-invert">
-                      <ReactMarkdown
-                        components={{
-                          p: ({node, ...props}) => <p className="mb-2 last:mb-0 leading-relaxed" {...props} />,
-                          a: ({node, ...props}) => <a className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer" {...props} />,
-                          ul: ({node, ...props}) => <ul className="list-disc pl-4 mb-2 space-y-1" {...props} />,
-                          ol: ({node, ...props}) => <ol className="list-decimal pl-4 mb-2 space-y-1" {...props} />,
-                          li: ({node, ...props}) => <li className="mb-1" {...props} />,
-                          strong: ({node, ...props}) => <strong className="font-semibold" {...props} />,
-                        }}
-                      >
-                        {message.text}
-                      </ReactMarkdown>
-                    </div>
-                    <p
-                      className={`text-xs mt-1 ${
-                        message.sender === 'user' ? 'text-slate-300' : 'text-slate-500'
+                    {/* Bot icon for AI messages */}
+                    {message.sender === 'bot' && (
+                      <div className="w-8 h-8 bg-slate-200 rounded-full flex items-center justify-center flex-shrink-0">
+                        <Bot className="w-5 h-5 text-slate-700" />
+                      </div>
+                    )}
+                    
+                    {/* User logo for corporate/pro users */}
+                    {showUserLogo && (
+                      <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden bg-white border-2 border-slate-300">
+                        <img 
+                          src={profile.logo_url} 
+                          alt="User logo" 
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+                    
+                    <div
+                      className={`max-w-[80%] rounded-2xl px-4 py-3 ${
+                        message.sender === 'user'
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-100 text-slate-900'
                       }`}
                     >
-                      {message.timestamp.toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </p>
+                      <div className="prose prose-sm prose-slate max-w-none dark:prose-invert">
+                        <ReactMarkdown
+                          components={{
+                            p: ({node, ...props}) => <p className="mb-2 last:mb-0 leading-relaxed" {...props} />,
+                            a: ({node, ...props}) => <a className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer" {...props} />,
+                            ul: ({node, ...props}) => <ul className="list-disc pl-4 mb-2 space-y-1" {...props} />,
+                            ol: ({node, ...props}) => <ol className="list-decimal pl-4 mb-2 space-y-1" {...props} />,
+                            li: ({node, ...props}) => <li className="mb-1" {...props} />,
+                            strong: ({node, ...props}) => <strong className="font-semibold" {...props} />,
+                          }}
+                        >
+                          {message.text}
+                        </ReactMarkdown>
+                      </div>
+                      <p
+                        className={`text-xs mt-1 ${
+                          message.sender === 'user' ? 'text-slate-300' : 'text-slate-500'
+                        }`}
+                      >
+                        {message.timestamp.toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </p>
+                    </div>
+                    
+                    {/* Spacer for alignment when user has no logo */}
+                    {message.sender === 'user' && !showUserLogo && (
+                      <div className="w-8 h-8 flex-shrink-0" />
+                    )}
                   </div>
-                  
-                  {/* Spacer for alignment when user has no logo */}
-                  {message.sender === 'user' && !showUserLogo && (
-                    <div className="w-8 h-8 flex-shrink-0" />
+                  {message.listings && message.listings.length > 0 && (
+                    <div className="ml-10 mr-10 mb-4 max-w-[85%] self-start">
+                      <ChatListingCarousel listings={message.listings} />
+                    </div>
                   )}
                 </div>
-                {message.listings && message.listings.length > 0 && (
-                  <div className="ml-10 mr-10 mb-4">
-                    <ChatListingCarousel listings={message.listings} />
-                  </div>
-                )}
-                </>
               );
             })}
 
