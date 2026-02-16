@@ -408,6 +408,42 @@ Respond in ${languageNames[language] || 'English'}.`;
         }
       }
 
+      // --- DATE EXTRACTION LOGIC ---
+      let startDateStr = null;
+      let endDateStr = null;
+      const currentYear = new Date().getFullYear();
+      
+      // Match "14th march" or "14 march"
+      const dateMatch = message.match(/(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i);
+      if (dateMatch) {
+        const day = parseInt(dateMatch[1]);
+        const monthStr = dateMatch[2].toLowerCase();
+        const months: Record<string, number> = {
+          jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
+        };
+        const month = months[monthStr.substring(0, 3)];
+        
+        let date = new Date(currentYear, month, day);
+        if (date < new Date()) {
+           date.setFullYear(currentYear + 1); // Assume next year if date passed
+        }
+        startDateStr = date.toISOString();
+        
+        // Match duration "for 2 days" or "2 days"
+        const durationMatch = message.match(/for\s+(\d+)\s+days?/i) || message.match(/(\d+)\s+days?/i);
+        if (durationMatch) {
+          const days = parseInt(durationMatch[1]);
+          const endDate = new Date(date);
+          endDate.setDate(date.getDate() + days);
+          endDateStr = endDate.toISOString();
+        } else {
+          // Default to 1 day if not specified
+          const endDate = new Date(date);
+          endDate.setDate(date.getDate() + 1);
+          endDateStr = endDate.toISOString();
+        }
+      }
+
       // Construct a search query from keywords
       // Strategy: Filter for listings where EITHER keyword matches ANY of the target columns.
       // We will search for ANY listing that matches ANY of the search terms.
@@ -443,23 +479,48 @@ Respond in ${languageNames[language] || 'English'}.`;
            const { data: listings } = await query;
             
            if (listings && listings.length > 0) {
-              // Client-side refinement: Prioritize listings that match MULTIPLE terms
-              // e.g. "Car London" -> A listing with both "Car" and "London" should be first
+              let availableListings = listings;
               
-              const scoredListings = listings.map((l: any) => {
-                let score = 0;
-                const text = `${l.title} ${l.location} ${l.city} ${l.category} ${l.description}`.toLowerCase();
-                finalSearchTerms.forEach(term => {
-                  if (text.includes(term)) score++;
-                });
-                return { ...l, score };
-              }).sort((a: any, b: any) => b.score - a.score); // Highest score first
+              // --- AVAILABILITY FILTERING ---
+              if (startDateStr && endDateStr) {
+                const listingIds = listings.map((l: any) => l.id);
+                
+                // Fetch bookings that overlap with requested dates
+                // Overlap logic: (start1 <= end2) and (end1 >= start2)
+                const { data: conflicts } = await supabase
+                  .from('bookings')
+                  .select('listing_id')
+                  .in('listing_id', listingIds)
+                  .neq('status', 'cancelled')
+                  .or(`start_date.lte.${endDateStr},end_date.gte.${startDateStr}`);
+                  
+                 if (conflicts && conflicts.length > 0) {
+                   const conflictIds = conflicts.map((c: any) => c.listing_id);
+                   availableListings = listings.filter((l: any) => !conflictIds.includes(l.id));
+                 }
+              }
 
-              const topListings = scoredListings.slice(0, 5);
-              smartListings = topListings;
+              if (availableListings.length > 0) {
+                  // Client-side refinement: Prioritize listings that match MULTIPLE terms
+                  const scoredListings = availableListings.map((l: any) => {
+                    let score = 0;
+                    const text = `${l.title} ${l.location} ${l.city} ${l.category} ${l.description}`.toLowerCase();
+                    finalSearchTerms.forEach(term => {
+                      if (text.includes(term)) score++;
+                    });
+                    return { ...l, score };
+                  }).sort((a: any, b: any) => b.score - a.score); // Highest score first
 
-              let budgetMsg = maxPrice < 100000 ? ` (under £${maxPrice}/day)` : "";
-              smartResponse = `I found ${topListings.length} listings matching your request${budgetMsg}. Would you like to proceed with a booking?`;
+                  const topListings = scoredListings.slice(0, 5);
+                  smartListings = topListings;
+
+                  let budgetMsg = maxPrice < 100000 ? ` (under £${maxPrice}/day)` : "";
+                  let dateMsg = startDateStr ? ` available around that date` : "";
+                  
+                  smartResponse = `I found ${topListings.length} listings matching your request${budgetMsg}${dateMsg}. Would you like to proceed with a booking?`;
+              } else {
+                 smartResponse = `I found matching items, but unfortunately they are all booked for those dates. Try different dates or browse our full catalog.`;
+              }
            } else {
               smartResponse = `I looked for "${finalSearchTerms.join(' ')}" but couldn't find any exact matches. Try browsing our [categories](/categories).`;
            }
