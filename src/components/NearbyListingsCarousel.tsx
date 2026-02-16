@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { MapPin, ChevronLeft, ChevronRight } from 'lucide-react';
+import { MapPin, ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useLocale } from '../contexts/LocaleContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -29,6 +29,7 @@ export default function NearbyListingsCarousel() {
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [isFallback, setIsFallback] = useState(false);
   const autoScrollRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
@@ -53,11 +54,13 @@ export default function NearbyListingsCarousel() {
           setUserLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
         },
         () => {
+          console.log("Location access denied or unavailable, switching to fallback.");
           fetchDefaultListings();
         },
         { timeout: 5000 }
       );
     } else {
+      console.log("Geolocation not supported, switching to fallback.");
       fetchDefaultListings();
     }
   };
@@ -68,13 +71,15 @@ export default function NearbyListingsCarousel() {
       setLoading(true);
       const radiusKm = 100;
       const userCountry = profile?.country_code ?? country?.code ?? 'GB';
+      
+      // Fetch more candidates to ensure we find the nearest ones even without DB-side geospatial sort
       const { data, error } = await supabase
         .from('listings')
         .select('id, title, daily_rate, city, country_code, images, average_item_rating, total_item_ratings, latitude, longitude, owner:profiles!listings_owner_id_fkey(is_test_account)')
         .eq('status', 'active')
         .eq('country_code', userCountry)
         .eq('is_deleted', false)
-        .limit(50);
+        .limit(200); 
 
       if (error) throw error;
 
@@ -87,9 +92,15 @@ export default function NearbyListingsCarousel() {
           }))
           .filter((listing) => listing.distance <= radiusKm)
           .sort((a, b) => a.distance - b.distance)
-          .slice(0, 12);
+          .slice(0, 20); // Top 20 nearest
 
-        setListings(listingsWithDistance as Listing[]);
+        if (listingsWithDistance.length === 0) {
+           // If no listings nearby, fallback
+           fetchDefaultListings();
+        } else {
+           setListings(listingsWithDistance as Listing[]);
+           setIsFallback(false);
+        }
       } else {
         fetchDefaultListings();
       }
@@ -104,6 +115,7 @@ export default function NearbyListingsCarousel() {
   const fetchDefaultListings = async () => {
     try {
       setLoading(true);
+      setIsFallback(true);
       const userCountry = profile?.country_code ?? country?.code ?? 'GB';
       const { data, error } = await supabase
         .from('listings')
@@ -111,8 +123,8 @@ export default function NearbyListingsCarousel() {
         .eq('status', 'active')
         .eq('country_code', userCountry)
         .eq('is_deleted', false)
-        .order('created_at', { ascending: false })
-        .limit(12);
+        .order('daily_rate', { ascending: false }) // Most expensive first
+        .limit(20);
 
       if (error) throw error;
       setListings(data ?? []);
@@ -196,10 +208,23 @@ export default function NearbyListingsCarousel() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h2 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
-              <MapPin className="w-8 h-8 text-blue-600" />
-              Listings Near You
+              {isFallback ? (
+                <>
+                  <Star className="w-8 h-8 text-yellow-500" />
+                  Premium Listings
+                </>
+              ) : (
+                <>
+                  <MapPin className="w-8 h-8 text-blue-600" />
+                  Listings Near You
+                </>
+              )}
             </h2>
-            <p className="text-slate-600 mt-2">Available equipment in your area</p>
+            <p className="text-slate-600 mt-2">
+              {isFallback
+                ? "Top rated premium equipment available for hire"
+                : "Available equipment in your area"}
+            </p>
           </div>
           <div className="flex gap-2">
             <button onClick={handlePrevious} disabled={currentIndex === 0} className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-50">
