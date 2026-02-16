@@ -389,10 +389,10 @@ Respond in ${languageNames[language] || 'English'}.`;
         'jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
         'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
         'tomorrow', 'today', 'starting', 'until', 'budget', 'cheap', 'expensive', 'cost', 'price',
-        'less', 'than', 'more', 'under', 'over'
+        'less', 'than', 'more', 'under', 'over', 'the', 'on', 'at', 'in', 'for', 'with', 'from', 'to'
       ];
       
-      finalSearchTerms = finalSearchTerms.filter(t => !dateBudgetKeywords.includes(t) && !t.match(/^\d+$/) && !t.match(/^\£/) && !t.match(/^\$/));
+      finalSearchTerms = finalSearchTerms.filter(t => !dateBudgetKeywords.includes(t) && !t.match(/^\d+$/) && !t.match(/^\d+(st|nd|rd|th)$/) && !t.match(/^\£/) && !t.match(/^\$/));
 
       // Extract Price Filter
       let maxPrice = 100000;
