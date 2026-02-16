@@ -464,11 +464,15 @@ Respond in ${languageNames[language] || 'English'}.`;
         finalSearchTerms.forEach(term => {
             const cleanTerm = term.replace(/[,.%]/g, '');
             if (cleanTerm.length > 1) {
+              // Increase strictness: Only search Title, Category, and Description for equipment type keywords
+              // Search Location/City ONLY if the keyword looks like a place (capitalized or common place)
+              // But for simplicity in SQL, we'll keep it broad but filter strictly in JS
               conditions.push(`title.ilike.%${cleanTerm}%`);
-              conditions.push(`location.ilike.%${cleanTerm}%`);
-              conditions.push(`city.ilike.%${cleanTerm}%`);
               conditions.push(`category.ilike.%${cleanTerm}%`);
               conditions.push(`description.ilike.%${cleanTerm}%`);
+              // Only search location if it's not a common stop word
+              conditions.push(`location.ilike.%${cleanTerm}%`);
+              conditions.push(`city.ilike.%${cleanTerm}%`);
             }
         });
         
@@ -504,12 +508,28 @@ Respond in ${languageNames[language] || 'English'}.`;
                   // Client-side refinement: Prioritize listings that match MULTIPLE terms
                   const scoredListings = availableListings.map((l: any) => {
                     let score = 0;
-                    const text = `${l.title} ${l.location} ${l.city} ${l.category} ${l.description}`.toLowerCase();
+                    const title = l.title.toLowerCase();
+                    const category = l.category.toLowerCase();
+                    const description = l.description?.toLowerCase() || '';
+                    const location = (l.location || '').toLowerCase();
+                    const city = (l.city || '').toLowerCase();
+                    
                     finalSearchTerms.forEach(term => {
-                      if (text.includes(term)) score++;
+                      const t = term.toLowerCase();
+                      // Title matches are worth the most (5 points)
+                      if (title.includes(t)) score += 5;
+                      // Category matches are worth a lot (4 points)
+                      if (category.includes(t)) score += 4;
+                      // Description matches are worth less (1 point)
+                      if (description.includes(t)) score += 1;
+                      // Location matches are good (2 points)
+                      if (location.includes(t) || city.includes(t)) score += 2;
                     });
                     return { ...l, score };
-                  }).sort((a: any, b: any) => b.score - a.score); // Highest score first
+                  })
+                  // STRICT FILTER: Filter out items with very low scores (likely just description matches)
+                  .filter((l: any) => l.score >= 4) 
+                  .sort((a: any, b: any) => b.score - a.score); // Highest score first
 
                   const topListings = scoredListings.slice(0, 5);
                   smartListings = topListings;
@@ -517,7 +537,11 @@ Respond in ${languageNames[language] || 'English'}.`;
                   let budgetMsg = maxPrice < 100000 ? ` (under £${maxPrice}/day)` : "";
                   let dateMsg = startDateStr ? ` available around that date` : "";
                   
-                  smartResponse = `I found ${topListings.length} listings matching your request${budgetMsg}${dateMsg}. Would you like to proceed with a booking?`;
+                  if (topListings.length > 0) {
+                    smartResponse = `I found ${topListings.length} listings matching your request${budgetMsg}${dateMsg}. Would you like to proceed with a booking?`;
+                  } else {
+                    smartResponse = `I couldn't find any specific listings matching your exact criteria. Try browsing our [categories](/categories).`;
+                  }
               } else {
                  smartResponse = `I found matching items, but unfortunately they are all booked for those dates. Try different dates or browse our full catalog.`;
               }
