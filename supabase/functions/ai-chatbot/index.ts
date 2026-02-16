@@ -311,406 +311,86 @@ Respond in ${languageNames[language] || 'English'}.`;
       return null;
     };
 
-    // Call OpenAI API
-    if (!OPENAI_API_KEY) {
-      console.warn('Missing OPENAI_API_KEY environment variable. Falling back to Smart Search Mode.');
+    // --- SMART SEARCH ONLY MODE (No LLM) ---
+    // This mode uses simple keyword matching and database queries to find listings
+    // AI functions are temporarily disabled per user request
+    
+    let smartResponse = "";
+    
+    // 1. Detect intent: Is the user looking for equipment?
+    const searchTerms = message.toLowerCase().split(/\s+/).filter(w => w.length > 2 && !['hello', 'please', 'thanks', 'looking', 'want', 'need', 'hire', 'rent', 'book', 'find'].includes(w));
+    const isSearchIntent = message.toLowerCase().match(/(find|looking|need|want|hire|rent|book|available)/) || searchTerms.length > 0;
+    
+    if (isSearchIntent) {
+      // Construct a search query from keywords
+      // Strategy: Filter for listings where EACH keyword matches EITHER title, location, city, or category.
       
-      // --- SMART SEARCH MODE (No LLM) ---
-      // This mode uses simple keyword matching and database queries to find listings
-      
-      let smartResponse = "";
-      
-      // 1. Detect intent: Is the user looking for equipment?
-      const searchTerms = message.toLowerCase().split(/\s+/).filter(w => w.length > 2 && !['hello', 'please', 'thanks', 'looking', 'want', 'need', 'hire', 'rent', 'book', 'find'].includes(w));
-      const isSearchIntent = message.toLowerCase().match(/(find|looking|need|want|hire|rent|book|available)/) || searchTerms.length > 0;
-      
-      if (isSearchIntent) {
-        // Construct a search query from keywords
-        // Strategy: Filter for listings where EACH keyword matches EITHER title, location, city, or category.
-        // This allows "Excavator London" to match a listing with Title="Excavator" and City="London"
-        
-        let query = supabase
-          .from('listings')
-          .select('id, title, daily_rate, location, city, category')
-          .eq('status', 'active')
-          .eq('is_deleted', false)
-          .limit(10); // Increase limit slightly
+      let query = supabase
+        .from('listings')
+        .select('id, title, daily_rate, location, city, category')
+        .eq('status', 'active')
+        .eq('is_deleted', false)
+        .limit(10); // Increase limit slightly
 
-        if (searchTerms.length > 0) {
-          searchTerms.forEach(term => {
-             // Sanitize term to avoid breaking PostgREST syntax
-             const cleanTerm = term.replace(/[,.%]/g, '');
-             if (cleanTerm.length > 1) {
-               query = query.or(`title.ilike.%${cleanTerm}%,location.ilike.%${cleanTerm}%,city.ilike.%${cleanTerm}%,category.ilike.%${cleanTerm}%`);
-             }
-          });
+      if (searchTerms.length > 0) {
+        searchTerms.forEach(term => {
+            // Sanitize term to avoid breaking PostgREST syntax
+            const cleanTerm = term.replace(/[,.%]/g, '');
+            if (cleanTerm.length > 1) {
+              query = query.or(`title.ilike.%${cleanTerm}%,location.ilike.%${cleanTerm}%,city.ilike.%${cleanTerm}%,category.ilike.%${cleanTerm}%`);
+            }
+        });
+        
+        const { data: listings } = await query;
           
-          const { data: listings } = await query;
-            
-          if (listings && listings.length > 0) {
-             smartResponse = `I found ${listings.length} listings matching your request:\n\n` + 
-              listings.map((l: any) => 
-                `- [${l.title}](/listing/${l.id}) - £${l.daily_rate}/day in ${l.city || l.location || 'UK'}`
-              ).join('\n') + 
-              `\n\nWould you like to book one of these?`;
-          } else {
-             smartResponse = `I looked for "${searchTerms.join(' ')}" but couldn't find any exact matches. Try browsing our [categories](/categories).`;
-          }
+        if (listings && listings.length > 0) {
+            smartResponse = `I found ${listings.length} listings matching your request:\n\n` + 
+            listings.map((l: any) => 
+              `- [${l.title}](/listing/${l.id}) - £${l.daily_rate}/day in ${l.city || l.location || 'UK'}`
+            ).join('\n') + 
+            `\n\nWould you like to book one of these?`;
         } else {
-          smartResponse = "I can help you find equipment. What are you looking for? (e.g. 'Excavator in Manchester')";
+            smartResponse = `I looked for "${searchTerms.join(' ')}" but couldn't find any exact matches. Try browsing our [categories](/categories).`;
         }
       } else {
-        // Check Knowledge Base for non-search queries
-        const kbAnswer = await getKBFallback(message, language);
-        if (kbAnswer) {
-          smartResponse = kbAnswer;
-        } else {
-           smartResponse = "I'm currently operating in Smart Search Mode. I can help you find equipment if you tell me what you need (e.g., 'Find me a van in London'). For other questions, please contact support@usehyro.com.";
-        }
+        smartResponse = "I can help you find equipment. What are you looking for? (e.g. 'Excavator in Manchester')";
       }
-
-      // Save to history
-      if (conversationId) {
-        await supabase.from('ai_conversation_history').insert({
-          user_id: userId,
-          conversation_id: conversationId,
-          role: 'assistant',
-          message: smartResponse,
-        });
-      }
-
-      return new Response(
-        JSON.stringify({ response: smartResponse }),
-        {
-          status: 200,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
-      );
-    }
-
-    // Define tools
-    const tools = [
-      {
-        type: "function",
-        function: {
-          name: "search_listings",
-          description: "Search for equipment listings based on user requirements. Use this when the user is looking for specific equipment, vehicles, or tools.",
-          parameters: {
-            type: "object",
-            properties: {
-              query: {
-                type: "string",
-                description: "Key terms to search for (e.g. 'excavator', 'transit van', 'cement mixer').",
-              },
-              location: {
-                type: "string",
-                description: "Location or city name if specified.",
-              },
-              category: {
-                type: "string",
-                description: "Category of equipment if clear from context.",
-              },
-              max_price: {
-                type: "number",
-                description: "Maximum price per day if specified.",
-              }
-            },
-            required: ["query"],
-          },
-        },
-      },
-      {
-        type: "function",
-        function: {
-          name: "save_memory",
-          description: "Save a permanent memory about the user's preferences, business type, or location for future conversations.",
-          parameters: {
-            type: "object",
-            properties: {
-              key: {
-                type: "string",
-                description: "A short, descriptive key for the memory (e.g. 'preferred_location', 'business_type', 'equipment_need').",
-              },
-              value: {
-                type: "string",
-                description: "The value to remember (e.g. 'Manchester', 'Landscaping Company', 'Mini Excavators').",
-              }
-            },
-            required: ["key", "value"],
-          },
-        },
-      },
-      {
-        type: "function",
-        function: {
-          name: "learn_knowledge",
-          description: "Record a new piece of general knowledge learned from the user interaction that would be useful for FUTURE users. Use this when the user corrects you or provides domain expertise.",
-          parameters: {
-            type: "object",
-            properties: {
-              topic: {
-                type: "string",
-                description: "The specific topic (e.g., 'excavator_sizing', 'delivery_zones', 'equipment_usage').",
-              },
-              content: {
-                type: "string",
-                description: "The factual knowledge to store (e.g., '1.5 ton excavators fit through standard garden gates, but 3 ton ones do not.').",
-              }
-            },
-            required: ["topic", "content"],
-          },
-        },
-      }
-    ];
-
-    // Build OpenAI messages including history
-    const messages: any[] = [
-      { role: 'system', content: systemPrompt + memoriesContext + learningsContext + ragContext },
-      ...conversationHistory.map((h: any) => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.message })),
-      { role: 'user', content: message }
-    ];
-
-    const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${OPENAI_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        messages: messages,
-        temperature: 0.7,
-        max_tokens: 500,
-        tools: tools,
-        tool_choice: "auto",
-      }),
-    });
-
-    if (!openaiResponse.ok) {
-      const errorText = await openaiResponse.text();
-      console.error('OpenAI API error:', openaiResponse.status, errorText);
-      
-      // Try KB fallback if OpenAI fails
+    } else {
+      // Check Knowledge Base for non-search queries
       const kbAnswer = await getKBFallback(message, language);
       if (kbAnswer) {
-        if (conversationId) {
-          await supabase.from('ai_conversation_history').insert({
-            user_id: userId,
-            conversation_id: conversationId,
-            role: 'assistant',
-            message: kbAnswer,
-          });
-        }
-
-        return new Response(
-          JSON.stringify({ response: kbAnswer }),
-          {
-            status: 200,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          }
-        );
-      }
-
-      const fallbackResponses: Record<string, string> = {
-        'id': 'Maaf, layanan AI sedang mengalami masalah. Silakan coba lagi nanti atau hubungi dukungan di support@usehyro.com.',
-        'de': 'Entschuldigung, der AI-Service hat Probleme. Bitte versuchen Sie es später erneut oder kontaktieren Sie den Support unter support@usehyro.com.',
-        'fr': 'Désolé, le service IA rencontre des problèmes. Veuillez réessayer plus tard ou contacter le support à support@usehyro.com.',
-        'es': 'Lo siento, el servicio de IA está teniendo problemas. Por favor, intente más tarde o contacte al soporte en support@usehyro.com.',
-        'it': 'Mi dispiace, il servizio IA sta riscontrando problemi. Si prega di riprovare più tardi o contattare il supporto a support@usehyro.com.',
-        'nl': 'Sorry, de AI-service heeft problemen. Probeer het later opnieuw of neem contact op met ondersteuning op support@usehyro.com.',
-        'en': 'Sorry, the AI service is experiencing issues. Please try again later or contact support at support@usehyro.com.',
-      };
-
-      const fallbackResponse = fallbackResponses[language] || fallbackResponses['en'];
-      
-      return new Response(
-        JSON.stringify({ response: fallbackResponse }),
-        {
-          status: 200,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
-      );
-    }
-
-    const data = await openaiResponse.json();
-    let aiMessage = data.choices[0]?.message?.content;
-    const toolCalls = data.choices[0]?.message?.tool_calls;
-
-    // Handle tool calls
-    if (toolCalls && toolCalls.length > 0) {
-      // Push the assistant's message with tool calls to history ONCE
-      messages.push(data.choices[0].message);
-
-      for (const toolCall of toolCalls) {
-        let toolResult = "";
-
-        if (toolCall.function.name === 'search_listings') {
-          const args = JSON.parse(toolCall.function.arguments);
-          console.log('Executing search_listings tool:', args);
-          
-          let query = supabase
-            .from('listings')
-            .select('id, title, daily_rate, location, city, category')
-            .eq('status', 'active')
-            .eq('is_deleted', false)
-            .limit(5);
-
-          // Apply filters
-          if (args.query) {
-            // Search title, description, and category
-            query = query.or(`title.ilike.%${args.query}%,description.ilike.%${args.query}%,category.ilike.%${args.query}%`);
-          }
-          if (args.location) {
-            // Search location, city, and region
-            query = query.or(`location.ilike.%${args.location}%,city.ilike.%${args.location}%,region.ilike.%${args.location}%`);
-          }
-          if (args.category) {
-            query = query.ilike('category', `%${args.category}%`);
-          }
-          if (args.max_price) {
-            query = query.lte('daily_rate', args.max_price);
-          }
-
-          const { data: listings, error } = await query;
-          
-          if (error) {
-            console.error('Search error:', error);
-            toolResult = "I encountered an error while searching for listings.";
-          } else if (listings && listings.length > 0) {
-            toolResult = `Found ${listings.length} listings:\n` + 
-              listings.map((l: any) => 
-                `- [${l.title}](/listing/${l.id}) - £${l.daily_rate}/day in ${l.city || l.location || 'UK'}`
-              ).join('\n');
-          } else {
-            toolResult = "No listings found matching those criteria.";
-          }
-          
-          // Push the tool result
-          messages.push({
-            role: "tool",
-            tool_call_id: toolCall.id,
-            content: toolResult
-          });
-        }
-        
-        else if (toolCall.function.name === 'save_memory') {
-          const args = JSON.parse(toolCall.function.arguments);
-          console.log('Executing save_memory tool:', args);
-          
-          let resultMsg = "Memory saved successfully.";
-          
-          if (userId) {
-            try {
-              const { error } = await supabase
-                .from('ai_user_memories')
-                .upsert({
-                  user_id: userId,
-                  memory_key: args.key,
-                  memory_value: args.value
-                }, { onConflict: 'user_id,memory_key' });
-                
-              if (error) {
-                console.error('Error saving memory:', error);
-                resultMsg = "Failed to save memory.";
-              }
-            } catch (e) {
-              console.error('Error saving memory:', e);
-              resultMsg = "Error saving memory.";
-            }
-          } else {
-            resultMsg = "Cannot save memory: User is not logged in.";
-          }
-          
-          // Push the tool result
-          messages.push({
-            role: "tool",
-            tool_call_id: toolCall.id,
-            content: resultMsg
-          });
-        }
-
-        else if (toolCall.function.name === 'learn_knowledge') {
-          const args = JSON.parse(toolCall.function.arguments);
-          console.log('Executing learn_knowledge tool:', args);
-          
-          let resultMsg = "Thank you, I have learned this new information for future users.";
-          
-          try {
-            const { error } = await supabase
-              .from('ai_knowledge_base')
-              .insert({
-                category: 'learned_knowledge',
-                topic: args.topic,
-                content: args.content,
-                language: language || 'en',
-                priority: 50, // Medium priority for learned knowledge
-                is_active: true // Auto-activate or set to false for moderation
-              });
-              
-            if (error) {
-              console.error('Error recording knowledge:', error);
-              resultMsg = "Failed to record knowledge.";
-            }
-          } catch (e) {
-            console.error('Error recording knowledge:', e);
-            resultMsg = "Error recording knowledge.";
-          }
-          
-          // Push the tool result
-          messages.push({
-            role: "tool",
-            tool_call_id: toolCall.id,
-            content: resultMsg
-          });
-        }
-      }
-
-      // Get final response incorporating all tool results
-      // Important: We must not duplicate messages if multiple tools were called
-      const secondResponse = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${OPENAI_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: 'gpt-4o-mini',
-          messages: messages,
-          temperature: 0.7,
-        }),
-      });
-
-      if (secondResponse.ok) {
-        const secondData = await secondResponse.json();
-        aiMessage = secondData.choices[0]?.message?.content;
+        smartResponse = kbAnswer;
       } else {
-        const errorText = await secondResponse.text();
-        console.error('OpenAI API error (second call):', secondResponse.status, errorText);
-        aiMessage = "I completed the requested actions but couldn't generate a final summary.";
+          smartResponse = "I can help you find equipment. Please tell me what you need (e.g., 'Find me a van in London'). For other questions, please contact support@usehyro.com.";
       }
     }
 
-    if (!aiMessage) {
-      aiMessage = 'I apologize, but I couldn\'t generate a response.';
-    }
-
-    // Save AI response to conversation history
+    // Save to history
     if (conversationId) {
       await supabase.from('ai_conversation_history').insert({
         user_id: userId,
         conversation_id: conversationId,
         role: 'assistant',
-        message: aiMessage,
+        message: smartResponse,
       });
     }
 
     return new Response(
-      JSON.stringify({ response: aiMessage }),
+      JSON.stringify({ response: smartResponse }),
       {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       }
     );
+
+    /* AI FUNCTIONALITY DISABLED
+    // Call OpenAI API
+    if (!OPENAI_API_KEY) {
+      // ... (Fallback logic was here)
+    }
+    
+    // ... (OpenAI call and tool handling was here)
+    */
   } catch (error: any) {
     console.error('Error in AI chatbot:', error);
     
