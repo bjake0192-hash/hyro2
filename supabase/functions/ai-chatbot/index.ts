@@ -321,30 +321,40 @@ Respond in ${languageNames[language] || 'English'}.`;
       let smartResponse = "";
       
       // 1. Detect intent: Is the user looking for equipment?
-      const searchTerms = message.toLowerCase().split(/\s+/).filter(w => w.length > 3 && !['hello', 'please', 'thanks', 'looking', 'want', 'need'].includes(w));
+      const searchTerms = message.toLowerCase().split(/\s+/).filter(w => w.length > 2 && !['hello', 'please', 'thanks', 'looking', 'want', 'need', 'hire', 'rent', 'book', 'find'].includes(w));
       const isSearchIntent = message.toLowerCase().match(/(find|looking|need|want|hire|rent|book|available)/) || searchTerms.length > 0;
       
       if (isSearchIntent) {
         // Construct a search query from keywords
-        const queryTerm = searchTerms.join(' ');
+        // Strategy: Filter for listings where EACH keyword matches EITHER title, location, city, or category.
+        // This allows "Excavator London" to match a listing with Title="Excavator" and City="London"
         
-        if (queryTerm.length > 0) {
-          const { data: listings } = await supabase
-            .from('listings')
-            .select('id, title, daily_rate, location, category')
-            .eq('status', 'active')
-            .eq('is_deleted', false)
-            .ilike('title', `%${searchTerms[0]}%`) // Search by first major keyword
-            .limit(5);
+        let query = supabase
+          .from('listings')
+          .select('id, title, daily_rate, location, city, category')
+          .eq('status', 'active')
+          .eq('is_deleted', false)
+          .limit(10); // Increase limit slightly
+
+        if (searchTerms.length > 0) {
+          searchTerms.forEach(term => {
+             // Sanitize term to avoid breaking PostgREST syntax
+             const cleanTerm = term.replace(/[,.%]/g, '');
+             if (cleanTerm.length > 1) {
+               query = query.or(`title.ilike.%${cleanTerm}%,location.ilike.%${cleanTerm}%,city.ilike.%${cleanTerm}%,category.ilike.%${cleanTerm}%`);
+             }
+          });
+          
+          const { data: listings } = await query;
             
           if (listings && listings.length > 0) {
-             smartResponse = `I found ${listings.length} listings that might match "${queryTerm}":\n\n` + 
+             smartResponse = `I found ${listings.length} listings matching your request:\n\n` + 
               listings.map((l: any) => 
-                `- [${l.title}](/listing/${l.id}) - £${l.daily_rate}/day in ${l.location}`
+                `- [${l.title}](/listing/${l.id}) - £${l.daily_rate}/day in ${l.city || l.location || 'UK'}`
               ).join('\n') + 
               `\n\nWould you like to book one of these?`;
           } else {
-             smartResponse = `I couldn't find any specific listings matching "${queryTerm}". Try browsing our [categories](/categories) or being more specific about what you need (e.g. "3 ton excavator").`;
+             smartResponse = `I looked for "${searchTerms.join(' ')}" but couldn't find any exact matches. Try browsing our [categories](/categories).`;
           }
         } else {
           smartResponse = "I can help you find equipment. What are you looking for? (e.g. 'Excavator in Manchester')";
@@ -540,17 +550,19 @@ Respond in ${languageNames[language] || 'English'}.`;
           
           let query = supabase
             .from('listings')
-            .select('id, title, daily_rate, location, category')
+            .select('id, title, daily_rate, location, city, category')
             .eq('status', 'active')
             .eq('is_deleted', false)
             .limit(5);
 
           // Apply filters
           if (args.query) {
-            query = query.ilike('title', `%${args.query}%`);
+            // Search title, description, and category
+            query = query.or(`title.ilike.%${args.query}%,description.ilike.%${args.query}%,category.ilike.%${args.query}%`);
           }
           if (args.location) {
-            query = query.ilike('location', `%${args.location}%`);
+            // Search location, city, and region
+            query = query.or(`location.ilike.%${args.location}%,city.ilike.%${args.location}%,region.ilike.%${args.location}%`);
           }
           if (args.category) {
             query = query.ilike('category', `%${args.category}%`);
@@ -567,7 +579,7 @@ Respond in ${languageNames[language] || 'English'}.`;
           } else if (listings && listings.length > 0) {
             toolResult = `Found ${listings.length} listings:\n` + 
               listings.map((l: any) => 
-                `- [${l.title}](/listing/${l.id}) - £${l.daily_rate}/day in ${l.location}`
+                `- [${l.title}](/listing/${l.id}) - £${l.daily_rate}/day in ${l.city || l.location || 'UK'}`
               ).join('\n');
           } else {
             toolResult = "No listings found matching those criteria.";
