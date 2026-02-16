@@ -327,9 +327,12 @@ Respond in ${languageNames[language] || 'English'}.`;
     const hasDuration = message.toLowerCase().match(/(day|week|month|year|starting|from|until|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday)/);
     const hasBudget = message.match(/(\£|\$|budget|cheap|expensive|cost|price)/i);
     
-    if (isSearchIntent) {
+    // Check for specific date formats (e.g., 14th march, 14/03, etc.)
+    const hasDate = message.toLowerCase().match(/(\d{1,2}(st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))|(\d{1,2}\/\d{1,2})/);
+
+    if (isSearchIntent || hasDuration || hasBudget || hasDate) {
       // If user asks for "car" but no duration/budget, ask for it.
-      if (!hasDuration && !hasBudget && searchTerms.length > 0) {
+      if (!hasDuration && !hasBudget && !hasDate && searchTerms.length > 0) {
          // Check if this is a follow-up to a previous question?
          // Without LLM, it's hard to know if we already asked.
          // But we can check if the previous assistant message was a question.
@@ -363,14 +366,33 @@ Respond in ${languageNames[language] || 'English'}.`;
       
       let finalSearchTerms = [...searchTerms];
       
-      // If current message is short (e.g. "2 days"), look back for the item name
-      if (searchTerms.length < 2) {
+      // If current message is short (e.g. "2 days") or contains dates/budget but no item, look back for the item name
+      if (searchTerms.length < 2 || (!isSearchIntent && (hasDuration || hasBudget || hasDate))) {
          const lastUserMessage = conversationHistory.filter(h => h.role === 'user').pop();
          if (lastUserMessage) {
-            const prevTerms = lastUserMessage.message.toLowerCase().split(/\s+/).filter((w: string) => w.length > 2 && !['hello', 'please', 'thanks', 'looking', 'want', 'need', 'hire', 'rent', 'book', 'find', 'the', 'and', 'for'].includes(w));
-            finalSearchTerms = [...prevTerms, ...finalSearchTerms];
+            // Extract item keywords from previous message
+            const prevTerms = lastUserMessage.message.toLowerCase().split(/\s+/).filter((w: string) => w.length > 2 && !['hello', 'please', 'thanks', 'looking', 'want', 'need', 'hire', 'rent', 'book', 'find', 'the', 'and', 'for', 'in', 'at', 'on', 'with', 'from', 'to'].includes(w));
+            
+            // Add previous terms if they aren't already in the current message
+            prevTerms.forEach((term: string) => {
+              if (!finalSearchTerms.includes(term)) {
+                finalSearchTerms.unshift(term);
+              }
+            });
          }
       }
+
+      // Filter out non-search terms (dates, prices) from the final query to avoid "14th march" breaking the listing search
+      // This is a crude heuristic but necessary without LLM
+      const dateBudgetKeywords = [
+        'day', 'days', 'week', 'weeks', 'month', 'months', 'year', 'years',
+        'jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
+        'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
+        'tomorrow', 'today', 'starting', 'until', 'budget', 'cheap', 'expensive', 'cost', 'price',
+        'less', 'than', 'more', 'under', 'over'
+      ];
+      
+      finalSearchTerms = finalSearchTerms.filter(t => !dateBudgetKeywords.includes(t) && !t.match(/^\d+$/) && !t.match(/^\£/) && !t.match(/^\$/));
 
       // Construct a search query from keywords
       // Strategy: Filter for listings where EITHER keyword matches ANY of the target columns.
