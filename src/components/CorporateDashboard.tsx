@@ -13,6 +13,12 @@ import {
   MessageCircle,
   AlertTriangle,
   CheckCircle,
+  Plus,
+  Calendar as CalendarIcon,
+  ChevronRight,
+  Settings,
+  Briefcase,
+  ExternalLink
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -85,31 +91,18 @@ export default function CorporateDashboard(): JSX.Element {
           console.error("Error fetching listings:", lRes.error);
         }
         
-        // Handle RPC function - fallback to regular query if RPC doesn't exist
         let childAccounts = [];
         if (pRes.error) {
-          console.error("Error fetching child accounts via RPC:", pRes.error);
-          console.log("Falling back to regular query...");
-          // Fallback to regular query if RPC function doesn't exist
-          const { data: fallbackData, error: fallbackError } = await supabase
+          const { data: fallbackData } = await supabase
             .from("profiles")
             .select("id, full_name, email, logo_url, is_admin")
             .eq("parent_account_id", userId)
             .limit(200);
-          
-          if (fallbackError) {
-            console.error("Error fetching profiles (fallback):", fallbackError);
-          } else {
-            childAccounts = fallbackData || [];
-            console.log("Fallback query returned", childAccounts.length, "child accounts");
-          }
+          childAccounts = fallbackData || [];
         } else {
           childAccounts = pRes.data || [];
-          console.log("RPC query returned", childAccounts.length, "child accounts");
         }
         
-        console.log("Child accounts to set:", childAccounts);
-
         const myListings = lRes.data || [];
 
         setListings(myListings);
@@ -134,7 +127,6 @@ export default function CorporateDashboard(): JSX.Element {
             .limit(1000),
         ];
         
-        // Also fetch bookings where corporate/vendor account is the renter
         const isVendorOrCorporate = profile?.is_business || profile?.account_type === 'vendor' || profile?.account_type === 'corporate';
         if (isVendorOrCorporate) {
           queries.push(
@@ -153,7 +145,6 @@ export default function CorporateDashboard(): JSX.Element {
               .in("renter_id", childIds)
               .limit(1000)
           );
-          // Also fetch bookings assigned to child accounts
           queries.push(
             supabase
               .from("bookings")
@@ -176,63 +167,23 @@ export default function CorporateDashboard(): JSX.Element {
         if (!mounted) return;
 
         const combined: any[] = [];
-        const seen = new Map<string, any>(); // Use Map to preserve the best version of each booking
-        
-        console.log("CorporateDashboard - Number of query results:", results.length);
+        const seen = new Map<string, any>();
         
         for (let i = 0; i < results.length; i++) {
           const r = results[i];
-          console.log(`CorporateDashboard - Query ${i + 1} result:`, { 
-            hasError: !!r.error, 
-            hasData: !!r.data, 
-            dataLength: Array.isArray(r.data) ? r.data.length : 'not array',
-            error: r.error 
-          });
-          
-          if (r.error) {
-            console.error(`CorporateDashboard - Query ${i + 1} error:`, r.error);
-            console.error("CorporateDashboard - Error details:", JSON.stringify(r.error, null, 2));
-            continue;
-          }
-          
-          if (Array.isArray(r.data)) {
-            console.log(`CorporateDashboard - Query ${i + 1} returned ${r.data.length} bookings`);
-            if (r.data.length > 0) {
-              console.log(`CorporateDashboard - Query ${i + 1} first booking:`, r.data[0]);
-              console.log(`CorporateDashboard - Query ${i + 1} first booking has renter:`, !!r.data[0].renter);
-              console.log(`CorporateDashboard - Query ${i + 1} first booking has listing:`, !!r.data[0].listing);
-              console.log(`CorporateDashboard - Query ${i + 1} first booking renter:`, r.data[0].renter);
-              console.log(`CorporateDashboard - Query ${i + 1} first booking listing:`, r.data[0].listing);
-            }
+          if (r.error || !Array.isArray(r.data)) continue;
             
-            for (const b of r.data) {
-              if (b?.id) {
-                const existing = seen.get(b.id);
-                // If booking doesn't exist yet, or if this version has more complete data (has renter/listing), use it
-                if (!existing || (!existing.renter && b.renter) || (!existing.listing && b.listing)) {
-                  seen.set(b.id, b);
-                }
+          for (const b of r.data) {
+            if (b?.id) {
+              const existing = seen.get(b.id);
+              if (!existing || (!existing.renter && b.renter) || (!existing.listing && b.listing)) {
+                seen.set(b.id, b);
               }
             }
-          } else {
-            console.warn(`CorporateDashboard - Query ${i + 1} result is not an array:`, r.data);
           }
         }
         
-        // Convert map values to array
         combined.push(...Array.from(seen.values()));
-
-        // Debug: Log bookings to see their structure
-        console.log("CorporateDashboard - Combined bookings count:", combined.length);
-        if (combined.length > 0) {
-          console.log("CorporateDashboard - First booking structure (full):", JSON.stringify(combined[0], null, 2));
-          console.log("CorporateDashboard - First booking renter:", combined[0].renter);
-          console.log("CorporateDashboard - First booking listing:", combined[0].listing);
-          console.log("CorporateDashboard - First booking customer_name:", combined[0].customer_name);
-        } else {
-          console.warn("CorporateDashboard - No bookings combined!");
-        }
-
         setBookings(combined);
       } catch (err) {
         console.error(err);
@@ -264,64 +215,40 @@ export default function CorporateDashboard(): JSX.Element {
   const monthlyBookings = useMemo(() => {
     const now = new Date();
     const filtered = bookings.filter((b) => {
-      // Only show bookings where the listing belongs to the current user (owner_id matches)
       if (b?.owner_id !== user?.id) return false;
-      
-      // Exclude maintenance/service bookings
       if (b?.payment_status === 'service' || b?.is_service || b?.type === 'service') return false;
-      
-      // Filter by current month
       const d = b?.start_date ? new Date(b.start_date) : b?.date ? new Date(b.date) : null;
       if (!d) return false;
       return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
     });
-    
     return filtered;
   }, [bookings, user?.id]);
 
-  // Find incomplete bookings from previous months
   const incompletePreviousBookings = useMemo(() => {
     const now = new Date();
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
     
     return bookings.filter((b) => {
-      // Only bookings owned by current user
       if (b?.owner_id !== user?.id) return false;
-      
-      // Not completed or cancelled
       if (b?.status === 'completed' || b?.status === 'cancelled') return false;
-      
-      // From a previous month
       const d = b?.start_date ? new Date(b.start_date) : b?.date ? new Date(b.date) : null;
       if (!d) return false;
-      
       const bookingMonth = d.getMonth();
       const bookingYear = d.getFullYear();
-      
-      // Check if booking is from a previous month/year
-      return bookingYear < currentYear || 
-             (bookingYear === currentYear && bookingMonth < currentMonth);
+      return bookingYear < currentYear || (bookingYear === currentYear && bookingMonth < currentMonth);
     });
   }, [bookings, user?.id]);
 
-  // Show warning bar automatically when there are incomplete bookings
   useEffect(() => {
     if (incompletePreviousBookings.length > 0) {
       setShowIncompleteWarning(true);
     }
   }, [incompletePreviousBookings.length]);
 
-  // Transform bookings into jobs format for TeamManagementLightbox
   const jobsByChild = useMemo(() => {
     const jobsMap: Record<string, Array<{ id: string; title: string; date: string; status?: string; listing_id?: string }>> = {};
-    
-    // Initialize map for all child accounts
-    team.forEach((child) => {
-      jobsMap[child.id] = [];
-    });
-
-    // Map bookings assigned to child accounts
+    team.forEach((child) => { jobsMap[child.id] = []; });
     bookings.forEach((booking) => {
       if (booking.assigned_to && jobsMap[booking.assigned_to]) {
         jobsMap[booking.assigned_to].push({
@@ -333,34 +260,23 @@ export default function CorporateDashboard(): JSX.Element {
         });
       }
     });
-
     return jobsMap;
   }, [bookings, team]);
 
-  // Map full booking objects by child account for TeamManagementLightbox
   const bookingsByChild = useMemo(() => {
     const bookingsMap: Record<string, any[]> = {};
-    
-    // Initialize map for all child accounts
-    team.forEach((child) => {
-      bookingsMap[child.id] = [];
-    });
-
-    // Map bookings assigned to child accounts
+    team.forEach((child) => { bookingsMap[child.id] = []; });
     bookings.forEach((booking) => {
       if (booking.assigned_to && bookingsMap[booking.assigned_to]) {
         bookingsMap[booking.assigned_to].push(booking);
       }
     });
-
     return bookingsMap;
   }, [bookings, team]);
 
   const maintenanceDue = useMemo(() => {
     const fromBookings = bookings.filter((b) => 
-      b?.type === "service" || 
-      b?.is_service || 
-      b?.payment_status === 'service'
+      b?.type === "service" || b?.is_service || b?.payment_status === 'service'
     );
     const fromListings = listings.filter(
       (l) => l?.next_service_date && new Date(l.next_service_date) <= new Date()
@@ -373,298 +289,280 @@ export default function CorporateDashboard(): JSX.Element {
   // -------------------------------
   const openLightbox = (name: any) => setLightbox(name);
   const closeLightbox = () => setLightbox(null);
-  const handleSubscribe = () => (window.location.href = "/checkout?trial=14");
   
-  const handleUpgradeClick = () => {
-    // Check if mobile (screen width < 768px)
-    const isMobile = window.innerWidth < 768;
-    if (isMobile) {
-      openLightbox("upgrade");
-    } else {
-      navigate("/upgrade");
-    }
-  };
-
   const onCalendarViewDetails = (b: any) => {
     setBookingDetailsBooking(b);
     setShowBookingDetails(true);
   };
 
-  if (!user)
-    return (
-      <div>
-        Loading...
-      </div>
-    );
-
-  if (loading)
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div>Loading…</div>
-      </div>
-    );
+  if (!user) return <div className="p-8 text-center text-slate-500">Loading user data...</div>;
+  if (loading) return <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-500">Loading dashboard...</div>;
 
   // -------------------------------
-  // CARD COMPONENT
+  // NEW SLEEK COMPONENT HELPERS
   // -------------------------------
-  interface MetricCardProps {
-    icon: JSX.Element;
-    label: string;
-    value: string | number | JSX.Element;
-    sub: string;
-    onClick: () => void;
-  }
-
-  const MetricCard = ({ icon, label, value, sub, onClick }: MetricCardProps) => (
-    <div
-      role="button"
-      tabIndex={0}
+  const StatWidget = ({ title, value, sub, icon, onClick, colorClass }: any) => (
+    <div 
       onClick={onClick}
-      onKeyDown={(e) => e.key === "Enter" && onClick()}
-      className="rounded-xl p-3 md:p-3 lg:p-4 bg-white shadow-sm border border-slate-200 cursor-pointer flex flex-col justify-between hover:shadow-lg transition-all h-full min-h-0 aspect-square md:aspect-auto"
+      className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between h-full"
     >
-      <div className="flex flex-col items-center justify-center flex-shrink-0">
-        <div className="mb-1 flex-shrink-0">{icon}</div>
-        <div className="text-xs md:text-sm lg:text-sm text-slate-500 text-center leading-tight px-1">{label}</div>
-      </div>
-      {value && (
-        <div className="text-base md:text-xl lg:text-2xl xl:text-3xl 2xl:text-4xl font-semibold text-center flex items-center justify-center gap-1 md:gap-2 flex-shrink-0 min-h-0 break-words px-1">
-          {value}
+      <div className="flex justify-between items-start mb-2">
+        <div className={`p-2 rounded-xl ${colorClass} bg-opacity-10 text-opacity-100`}>
+          {React.cloneElement(icon, { className: `w-5 h-5 ${colorClass.replace('bg-', 'text-')}` })}
         </div>
-      )}
-      <div className="text-xs md:text-sm lg:text-sm text-slate-400 text-center leading-tight flex-shrink-0 px-1">{sub}</div>
+        <ExternalLink className="w-4 h-4 text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity" />
+      </div>
+      <div>
+        <div className="text-2xl font-bold text-slate-900 tracking-tight">{value}</div>
+        <div className="text-sm font-medium text-slate-600 mt-0.5">{title}</div>
+        <div className="text-xs text-slate-400 mt-2">{sub}</div>
+      </div>
     </div>
   );
 
+  const QuickAction = ({ icon, label, onClick }: any) => (
+    <button 
+      onClick={onClick}
+      className="flex items-center gap-3 p-3 w-full rounded-xl hover:bg-slate-50 text-slate-700 transition-colors text-left group"
+    >
+      <div className="p-2 bg-slate-100 rounded-lg group-hover:bg-white group-hover:shadow-sm transition-all text-slate-600">
+        {icon}
+      </div>
+      <span className="font-medium text-sm">{label}</span>
+      <ChevronRight className="w-4 h-4 ml-auto text-slate-300 group-hover:text-slate-500" />
+    </button>
+  );
+
   // -------------------------------
-  // RENDER
+  // RENDER - NEW LAYOUT
   // -------------------------------
   return (
-    <div className="w-full min-h-screen p-8 bg-slate-50">
-      {/* HEADER */}
-      <header className="flex flex-col md:flex-row items-center justify-between mb-6 gap-4 md:gap-0">
-        {/* LOGO SECTION - LEFT */}
-        <div className="flex-shrink-0 w-full md:w-auto">
-          {profile?.logo_url ? (
-            <div className="flex flex-col items-center md:items-start">
-              <img
-                src={profile.logo_url}
-                alt="Business Logo"
-                className="h-25 w-auto max-w-[200px] object-contain"
-              />
-            </div>
-          ) : (
-            <div className="flex flex-col items-center md:items-start">
-              <img
-                src="/logohyro-removebg-preview.png"
-                alt="Hyro Logo"
-                className="h-16 w-auto object-contain"
-              />
-              <p className="text-xs text-slate-500 mt-2 text-center md:text-left max-w-[200px]">
-                Add your logo to business settings to show it here
-              </p>
-            </div>
-          )}
+    <div className="w-full min-h-screen bg-slate-50/50">
+      {/* TOP NAVIGATION BAR */}
+      <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+        <div className="flex items-center gap-4">
+           {profile?.logo_url ? (
+              <img src={profile.logo_url} alt="Logo" className="h-10 w-auto object-contain" />
+            ) : (
+              <img src="/logohyro-removebg-preview.png" alt="Hyro" className="h-8 w-auto opacity-80" />
+            )}
+            <div className="h-6 w-px bg-slate-200 mx-2 hidden md:block"></div>
+            <h1 className="text-lg font-bold text-slate-800 hidden md:block">Corporate Dashboard</h1>
         </div>
-
-        {/* TITLE SECTION - CENTER */}
-        <div className="flex-1 flex flex-col items-center text-center">
-          <h1 className="text-4xl font-extrabold text-slate-900">Corporate Dashboard</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Overview — manage listings, bookings and your team
-          </p>
-        </div>
-
-        {/* ADDITIONAL SERVICES BOX - RIGHT */}
-        <div className="flex-shrink-0 w-full md:w-[360px]">
-          <div
-            className="relative rounded-2xl p-4 w-full h-[120px]
-              bg-gradient-to-br from-purple-600 via-pink-600 to-rose-600 text-white shadow-xl 
-              overflow-hidden cursor-pointer hover:shadow-2xl transition-shadow"
-            onClick={() => setAdditionalServicesOpen(true)}
+        
+        <div className="flex items-center gap-3">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="hidden md:flex gap-2 text-slate-600"
+            onClick={() => navigate('/settings')}
           >
-            <div className="absolute top-2 right-2 bg-white/20 backdrop-blur-sm text-[10px] px-2 py-0.5 rounded-full font-semibold tracking-wide">
-              SERVICES
-            </div>
-            <div className="relative z-10">
-              <div className="text-[10px] uppercase tracking-wide text-purple-200">Additional</div>
-              <h3 className="text-base font-bold mt-0.5">Services</h3>
-              <p className="mt-0.5 text-[10px] text-purple-100 max-w-[260px] leading-tight">
-                Get expert support and strategy sessions.
-              </p>
-            </div>
-            <div className="relative z-10 flex justify-end mt-2">
-              <Button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setAdditionalServicesOpen(true);
-                }}
-                className="bg-white text-purple-700 text-xs px-3 py-1 h-auto hover:bg-purple-50"
-              >
-                View Services
-              </Button>
-            </div>
-          </div>
+            <Settings className="w-4 h-4" />
+            Settings
+          </Button>
+          <Button 
+            size="sm" 
+            className="bg-slate-900 text-white hover:bg-slate-800 gap-2 shadow-lg shadow-slate-900/20"
+            onClick={() => setManualBookingOpen(true)}
+          >
+            <Plus className="w-4 h-4" />
+            New Booking
+          </Button>
         </div>
-      </header>
-
-      {/* Incomplete Bookings Warning Bar */}
-      {incompletePreviousBookings.length > 0 && showIncompleteWarning && (
-        <div className="mb-6 bg-red-50 border-2 border-red-300 rounded-xl p-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <AlertCircle className="w-6 h-6 text-red-600 flex-shrink-0" />
-            <div>
-              <p className="font-semibold text-red-900">
-                You have {incompletePreviousBookings.length} incomplete booking{incompletePreviousBookings.length !== 1 ? 's' : ''} from previous months
-              </p>
-              <p className="text-sm text-red-700 mt-1">
-                These bookings need to be marked as complete or cancelled
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                setLightbox("incomplete");
-                setShowIncompleteWarning(false);
-              }}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-700 transition-colors"
-            >
-              Review
-            </button>
-            <button
-              onClick={() => setShowIncompleteWarning(false)}
-              className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* MOBILE CARDS */}
-      <div className="block md:hidden mb-4 grid grid-cols-2 gap-3">
-        <MetricCard
-          icon={<DollarSign className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-emerald-500" />}
-          label="Total Income"
-          value={`£${totalIncome.toFixed(2)}`}
-          sub={`${monthlyBookings.length} bookings this month`}
-          onClick={() => openLightbox("financial")}
-        />
-        <MetricCard
-          icon={<Package className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-sky-500" />}
-          label="Monthly Bookings"
-          value={
-            <div className="flex items-center gap-2">
-              <span>{monthlyBookings.length}</span>
-              {incompletePreviousBookings.length > 0 && (
-                <AlertCircle className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-red-500" />
-              )}
-            </div>
-          }
-          sub="This month"
-          onClick={() => {
-            openLightbox("monthly");
-          }}
-        />
-        <MetricCard
-          icon={<Hammer className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-amber-500" />}
-          label="Listings"
-          value={totalListingsCount}
-          sub="Manage listings"
-          onClick={() => navigate("/listings")}
-        />
-        <MetricCard
-          icon={<Users className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-purple-500 mt-1" />}
-          label="Team Management"
-          value={team.length}
-          sub="Child accounts"
-          onClick={() => setTeamLightboxOpen(true)}
-        />
-        <MetricCard
-          icon={<Wrench className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-slate-600" />}
-          label="Maintenance Requests"
-          value={maintenanceDue.count}
-          sub="View what's due"
-          onClick={() => openLightbox("maintenance")}
-        />
-        <MetricCard
-          icon={<FileText className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-indigo-500" />}
-          label="My Files"
-          value=""
-          sub="View saved documents"
-          onClick={() => setLightbox("files")}
-        />
       </div>
 
-      {/* DESKTOP CARDS + CALENDAR */}
-      <div className="hidden md:grid grid-cols-12 gap-6">
-        <div className="col-span-3 grid grid-cols-2 auto-rows-fr gap-4 h-full">
-          <MetricCard
-            icon={<DollarSign className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-emerald-500" />}
-            label="Total Income"
-            value={`£${totalIncome.toFixed(2)}`}
-            sub={`${monthlyBookings.length} bookings this month`}
-            onClick={() => openLightbox("financial")}
-          />
-          <MetricCard
-            icon={<Package className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-sky-500" />}
-            label="Monthly Bookings"
-            value={
-              <div className="flex items-center gap-2">
-                <span>{monthlyBookings.length}</span>
-                {incompletePreviousBookings.length > 0 && (
-                  <AlertCircle className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-red-500" />
+      <div className="max-w-[1600px] mx-auto p-6 space-y-6">
+        
+        {/* WARNING ALERTS */}
+        {incompletePreviousBookings.length > 0 && showIncompleteWarning && (
+          <div className="bg-rose-50 border border-rose-100 rounded-2xl p-4 flex items-center justify-between shadow-sm animate-in fade-in slide-in-from-top-2">
+            <div className="flex items-center gap-4">
+              <div className="p-2 bg-rose-100 rounded-full text-rose-600">
+                <AlertCircle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-rose-900">Action Required: {incompletePreviousBookings.length} Incomplete Bookings</h3>
+                <p className="text-sm text-rose-700">These past bookings need to be marked as complete or cancelled.</p>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="text-rose-700 border-rose-200 hover:bg-rose-100"
+                onClick={() => setLightbox("incomplete")}
+              >
+                Review Now
+              </Button>
+              <button onClick={() => setShowIncompleteWarning(false)} className="text-rose-400 hover:text-rose-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* MAIN GRID LAYOUT */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          
+          {/* LEFT COLUMN - STATS & ACTIONS (3 cols) */}
+          <div className="lg:col-span-3 space-y-6">
+            {/* Stats Grid */}
+            <div className="grid grid-cols-1 gap-4">
+              <StatWidget 
+                title="Total Income" 
+                value={`£${totalIncome.toFixed(0)}`} 
+                sub="Lifetime earnings"
+                icon={<DollarSign />} 
+                colorClass="bg-emerald-500 text-emerald-600"
+                onClick={() => openLightbox("financial")}
+              />
+              <StatWidget 
+                title="Active Listings" 
+                value={totalListingsCount} 
+                sub="Equipment & Vehicles"
+                icon={<Hammer />} 
+                colorClass="bg-amber-500 text-amber-600"
+                onClick={() => navigate("/listings")}
+              />
+              <StatWidget 
+                title="This Month" 
+                value={monthlyBookings.length} 
+                sub="Active Bookings"
+                icon={<Package />} 
+                colorClass="bg-sky-500 text-sky-600"
+                onClick={() => openLightbox("monthly")}
+              />
+            </div>
+
+            {/* Quick Actions Panel */}
+            <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Quick Actions</h3>
+              <div className="space-y-1">
+                <QuickAction 
+                  icon={<Users className="w-4 h-4" />} 
+                  label="Manage Team" 
+                  onClick={() => setTeamLightboxOpen(true)} 
+                />
+                <QuickAction 
+                  icon={<Briefcase className="w-4 h-4" />} 
+                  label="Additional Services" 
+                  onClick={() => setAdditionalServicesOpen(true)} 
+                />
+                <QuickAction 
+                  icon={<FileText className="w-4 h-4" />} 
+                  label="My Documents" 
+                  onClick={() => setLightbox("files")} 
+                />
+                <QuickAction 
+                  icon={<Wrench className="w-4 h-4" />} 
+                  label={`Maintenance (${maintenanceDue.count})`} 
+                  onClick={() => openLightbox("maintenance")} 
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* MIDDLE COLUMN - CALENDAR (6 cols) */}
+          <div className="lg:col-span-6 h-full min-h-[500px]">
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-100 h-full flex flex-col overflow-hidden">
+              <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/30">
+                <div className="flex items-center gap-2">
+                  <CalendarIcon className="w-5 h-5 text-slate-500" />
+                  <h2 className="font-semibold text-slate-800">Booking Calendar</h2>
+                </div>
+              </div>
+              <div className="flex-1 p-4 overflow-y-auto">
+                <BookingCalendar 
+                  bookings={bookings} 
+                  currentUserId={user.id}
+                  onViewDetails={onCalendarViewDetails} 
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN - TEAM & ALERTS (3 cols) */}
+          <div className="lg:col-span-3 space-y-6">
+            {/* Team Snapshot */}
+            <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="font-bold text-slate-800">Team Status</h3>
+                <span className="text-xs bg-slate-100 px-2 py-1 rounded-full text-slate-600">{team.length} Members</span>
+              </div>
+              
+              <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+                {team.slice(0, 5).map((member) => (
+                  <div key={member.id} className="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer" onClick={() => setTeamLightboxOpen(true)}>
+                    <div className="w-8 h-8 rounded-full bg-slate-200 overflow-hidden flex-shrink-0">
+                      {member.logo_url ? (
+                        <img src={member.logo_url} alt={member.full_name} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-xs font-bold text-slate-500">
+                          {member.full_name?.charAt(0) || 'U'}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium text-slate-900 truncate">{member.full_name}</div>
+                      <div className="text-xs text-slate-500 truncate">{bookingsByChild[member.id]?.length || 0} active jobs</div>
+                    </div>
+                    <div className={`w-2 h-2 rounded-full ${bookingsByChild[member.id]?.length > 0 ? 'bg-green-500' : 'bg-slate-300'}`}></div>
+                  </div>
+                ))}
+                
+                {team.length === 0 && (
+                  <div className="text-center py-6 text-slate-400 text-sm">
+                    No team members yet.
+                    <button onClick={() => setTeamLightboxOpen(true)} className="block mx-auto mt-2 text-blue-600 hover:underline">Add Member</button>
+                  </div>
                 )}
               </div>
-            }
-            sub="This month"
-          onClick={() => {
-            openLightbox("monthly");
-          }}
-          />
-          <MetricCard
-            icon={<Hammer className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-amber-500" />}
-            label="Listings"
-            value={totalListingsCount}
-            sub="Manage listings"
-            onClick={() => navigate("/listings")}
-          />
-          <MetricCard
-            icon={<Users className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-purple-500 mt-1" />}
-            label="Team Management"
-            value={team.length}
-            sub="Child accounts"
-            onClick={() => setTeamLightboxOpen(true)}
-          />
-          <MetricCard
-            icon={<Wrench className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-slate-600" />}
-            label="Maintenance Requests"
-            value={maintenanceDue.count}
-            sub="View what's due"
-            onClick={() => openLightbox("maintenance")}
-          />
-          <MetricCard
-            icon={<FileText className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-indigo-500" />}
-            label="My Files"
-            value=""
-            sub="View saved documents"
-            onClick={() => setLightbox("files")}
-          />
-        </div>
+            </div>
 
-        <div className="col-span-9">
-          <div className="relative bg-white rounded-2xl shadow p-4 h-auto">
-            <BookingCalendar 
-              bookings={bookings} 
-              currentUserId={user.id}
-              onViewDetails={onCalendarViewDetails} 
-            />
+            {/* Maintenance/Alerts Widget */}
+            <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+               <h3 className="font-bold text-slate-800 mb-4">Attention Needed</h3>
+               
+               <div className="space-y-3">
+                 {maintenanceDue.count > 0 ? (
+                   <div 
+                    onClick={() => openLightbox("maintenance")}
+                    className="p-3 bg-amber-50 rounded-xl border border-amber-100 cursor-pointer hover:bg-amber-100 transition-colors"
+                   >
+                     <div className="flex items-center gap-2 text-amber-800 font-medium text-sm mb-1">
+                       <Wrench className="w-4 h-4" />
+                       {maintenanceDue.count} Maintenance Tasks
+                     </div>
+                     <div className="text-xs text-amber-600">Equipment due for service</div>
+                   </div>
+                 ) : (
+                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-center">
+                     <CheckCircle className="w-5 h-5 text-slate-300 mx-auto mb-1" />
+                     <div className="text-xs text-slate-500">No maintenance due</div>
+                   </div>
+                 )}
+
+                 <div 
+                   onClick={() => setAdditionalServicesOpen(true)}
+                   className="p-3 bg-purple-50 rounded-xl border border-purple-100 cursor-pointer hover:bg-purple-100 transition-colors group"
+                 >
+                   <div className="flex items-center gap-2 text-purple-800 font-medium text-sm mb-1">
+                     <Briefcase className="w-4 h-4" />
+                     Explore Services
+                   </div>
+                   <div className="text-xs text-purple-600">Upgrade your business tools</div>
+                 </div>
+               </div>
+            </div>
           </div>
+
         </div>
       </div>
 
-      {/* LIGHTBOXES */}
+      {/* ---------------------------------------------------------------------- */}
+      {/* MODALS & LIGHTBOXES (Keep logic identical to original)                 */}
+      {/* ---------------------------------------------------------------------- */}
+
       <Lightbox open={lightbox === "financial"} onClose={closeLightbox} title="Financial Performance">
         <FinancialPerformance data={{ listings, bookings, totalIncome }} />
       </Lightbox>
@@ -696,11 +594,6 @@ export default function CorporateDashboard(): JSX.Element {
           }}
         />
       </Lightbox>
-
-      {/* Upgrade lightbox hidden - pro account not ready */}
-      {/* <Lightbox open={lightbox === "upgrade"} onClose={closeLightbox} title="Hyro Pro Features">
-        <UpgradeFeatures onClose={closeLightbox} />
-      </Lightbox> */}
 
       <Lightbox 
         open={lightbox === "incomplete"} 
@@ -890,7 +783,6 @@ export default function CorporateDashboard(): JSX.Element {
             setShowBookingDetails(false);
           }}
           onRefresh={async () => {
-            // Refresh the booking data after completion
             if (bookingDetailsBooking?.id) {
               const { data: updatedBooking, error } = await supabase
                 .from('bookings')
@@ -908,8 +800,6 @@ export default function CorporateDashboard(): JSX.Element {
                 setBookingDetailsBooking(updatedBooking as any);
               }
             }
-            // Also refresh the bookings list
-            // The existing useEffect will handle fetching updated bookings
           }}
           showCancelButton={
             bookingDetailsBooking && 
@@ -952,55 +842,29 @@ export default function CorporateDashboard(): JSX.Element {
           setShowBookingDetails(true);
         }}
         onTeamUpdate={async () => {
-          console.log("onTeamUpdate called, refreshing team list...");
-          // Refresh team data
+          // Refresh team data logic (same as original)
           if (user?.id) {
-            console.log("Fetching child accounts for parent:", user.id);
-            
-            // Try RPC first
             const { data: updatedTeam, error: rpcError } = await supabase
               .rpc("get_child_accounts_with_email_status", { parent_id: user.id });
             
-            if (rpcError) {
-              console.error("Error refreshing team via RPC:", rpcError);
-              console.log("Falling back to regular query...");
-            }
-            
-            // Always also try fallback query to ensure we get the latest data
-            const { data: fallbackData, error: fallbackError } = await supabase
+            const { data: fallbackData } = await supabase
               .from("profiles")
               .select("id, full_name, email, logo_url, is_admin")
               .eq("parent_account_id", user.id)
               .limit(200);
             
-            if (fallbackError) {
-              console.error("Fallback query error:", fallbackError);
-            } else {
-              console.log("Fallback query returned", fallbackData?.length || 0, "child accounts");
-            }
-            
-            // Use fallback data if RPC failed, otherwise prefer RPC (has email status)
             if (rpcError || !updatedTeam) {
-              if (fallbackData) {
-                console.log("Using fallback query results");
-                setTeam(fallbackData);
-              }
+              if (fallbackData) setTeam(fallbackData);
             } else {
-              console.log("RPC query returned", updatedTeam?.length || 0, "child accounts");
-              // If RPC returned fewer accounts than fallback, use fallback (RPC might be stale)
               if (fallbackData && fallbackData.length > updatedTeam.length) {
-                console.log("Fallback has more accounts, using fallback instead");
                 setTeam(fallbackData);
               } else {
                 setTeam(updatedTeam);
               }
             }
-          } else {
-            console.error("No user ID available for team update");
           }
         }}
       />
-
 
       {manualBookingOpen && (
         <ManualBooking
