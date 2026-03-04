@@ -27,11 +27,70 @@ export default function InvestorsPage() {
     booking: '',
   });
   const [selectedStressTest, setSelectedStressTest] = useState<string | null>(null);
+  const [stats, setStats] = useState({
+    listings: 0,
+    users: 0,
+    vendors: 0,
+    satisfactionRate: 95,
+    bookings: 0
+  });
 
   useEffect(() => {
     fetchNews();
     fetchStressTests();
+    fetchStats();
   }, []);
+
+  const fetchStats = async () => {
+    try {
+      // Listings
+      const { count: listingsCount } = await supabase
+        .from('listings')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'active')
+        .eq('is_deleted', false);
+
+      // Users
+      const { count: usersCount } = await supabase
+        .from('profiles')
+        .select('*', { count: 'exact', head: true });
+
+      // Vendors
+      const { count: vendorsCount } = await supabase
+        .from('profiles')
+        .select('*', { count: 'exact', head: true })
+        .eq('account_type', 'vendor');
+        
+      // Bookings
+      const { count: bookingsCount } = await supabase
+        .from('bookings')
+        .select('*', { count: 'exact', head: true });
+
+      // Satisfaction Rate (Average Item Rating)
+      const { data: ratings } = await supabase
+        .from('bookings')
+        .select('item_rating')
+        .not('item_rating', 'is', null)
+        .limit(1000);
+
+      let satisfaction = 95;
+      if (ratings && ratings.length > 0) {
+        const total = ratings.reduce((sum, r) => sum + (r.item_rating || 0), 0);
+        const avg = total / ratings.length;
+        satisfaction = Math.round((avg / 5) * 100);
+      }
+
+      setStats({
+        listings: listingsCount || 0,
+        users: usersCount || 0,
+        vendors: vendorsCount || 0,
+        satisfactionRate: satisfaction,
+        bookings: bookingsCount || 0
+      });
+    } catch (err) {
+      console.error('Error fetching stats:', err);
+    }
+  };
 
   const fetchNews = async () => {
     try {
@@ -134,15 +193,15 @@ export default function InvestorsPage() {
       {/* Stats Section - Luxury Presentation */}
       <section className="py-12 sm:py-16 bg-white relative border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-8 md:gap-12">
             <div className="text-center">
               <div className="inline-flex items-center justify-center w-12 h-12 mb-6">
                 <div className="w-full h-full rounded-full border-2 border-slate-300 flex items-center justify-center">
-                  <DollarSign className="w-5 h-5 text-slate-700" />
+                  <Activity className="w-5 h-5 text-slate-700" />
                 </div>
               </div>
-              <div className="text-3xl sm:text-4xl md:text-5xl font-light text-slate-900 mb-2 leading-none tracking-tight">£2M+</div>
-              <div className="text-[10px] sm:text-xs text-slate-500 font-medium uppercase tracking-[0.15em]">Equipment Value</div>
+              <div className="text-3xl sm:text-4xl md:text-5xl font-light text-slate-900 mb-2 leading-none tracking-tight">{stats.listings}+</div>
+              <div className="text-[10px] sm:text-xs text-slate-500 font-medium uppercase tracking-[0.15em]">Listings</div>
             </div>
             <div className="text-center">
               <div className="inline-flex items-center justify-center w-12 h-12 mb-6">
@@ -150,7 +209,7 @@ export default function InvestorsPage() {
                   <Users className="w-5 h-5 text-slate-700" />
                 </div>
               </div>
-              <div className="text-3xl sm:text-4xl md:text-5xl font-light text-slate-900 mb-2 leading-none tracking-tight">500+</div>
+              <div className="text-3xl sm:text-4xl md:text-5xl font-light text-slate-900 mb-2 leading-none tracking-tight">{stats.users}+</div>
               <div className="text-[10px] sm:text-xs text-slate-500 font-medium uppercase tracking-[0.15em]">Active Users</div>
             </div>
             <div className="text-center">
@@ -159,7 +218,7 @@ export default function InvestorsPage() {
                   <Building2 className="w-5 h-5 text-slate-700" />
                 </div>
               </div>
-              <div className="text-3xl sm:text-4xl md:text-5xl font-light text-slate-900 mb-2 leading-none tracking-tight">50+</div>
+              <div className="text-3xl sm:text-4xl md:text-5xl font-light text-slate-900 mb-2 leading-none tracking-tight">{stats.vendors}+</div>
               <div className="text-[10px] sm:text-xs text-slate-500 font-medium uppercase tracking-[0.15em]">Vendors</div>
             </div>
             <div className="text-center">
@@ -168,8 +227,17 @@ export default function InvestorsPage() {
                   <CheckCircle2 className="w-5 h-5 text-slate-700" />
                 </div>
               </div>
-              <div className="text-3xl sm:text-4xl md:text-5xl font-light text-slate-900 mb-2 leading-none tracking-tight">95%</div>
+              <div className="text-3xl sm:text-4xl md:text-5xl font-light text-slate-900 mb-2 leading-none tracking-tight">{stats.satisfactionRate}%</div>
               <div className="text-[10px] sm:text-xs text-slate-500 font-medium uppercase tracking-[0.15em]">Satisfaction Rate</div>
+            </div>
+            <div className="text-center">
+              <div className="inline-flex items-center justify-center w-12 h-12 mb-6">
+                <div className="w-full h-full rounded-full border-2 border-slate-300 flex items-center justify-center">
+                  <Calendar className="w-5 h-5 text-slate-700" />
+                </div>
+              </div>
+              <div className="text-3xl sm:text-4xl md:text-5xl font-light text-slate-900 mb-2 leading-none tracking-tight">{stats.bookings}+</div>
+              <div className="text-[10px] sm:text-xs text-slate-500 font-medium uppercase tracking-[0.15em]">Bookings Made</div>
             </div>
           </div>
         </div>
