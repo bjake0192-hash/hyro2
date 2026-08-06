@@ -63,6 +63,63 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loading = initialLoading || authLoading || loadingProfile;
 
   // -----------------------------
+  // Presence heartbeat (online / active in last 24h)
+  // -----------------------------
+  useEffect(() => {
+    if (!session?.user?.id) return;
+
+    let intervalId: number | undefined;
+
+    const touchPresence = async () => {
+      try {
+        // Preferred: server-stamped heartbeat
+        const { error: rpcError } = await supabase.rpc("touch_user_presence");
+        if (!rpcError) return;
+
+        // Fallback: direct upsert (works if table/policies exist)
+        const { error: upsertError } = await supabase
+          .from("user_presence")
+          .upsert(
+            {
+              user_id: session.user.id,
+              last_seen_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "user_id" }
+          );
+
+        if (upsertError) {
+          // Don't spam console with expected "missing table/function" errors in local setups
+          if (import.meta.env.DEV) {
+            console.warn("Presence heartbeat failed:", { rpcError, upsertError });
+          }
+        }
+      } catch (err) {
+        if (import.meta.env.DEV) {
+          console.warn("Presence heartbeat exception:", err);
+        }
+      }
+    };
+
+    // Immediate touch + periodic heartbeat
+    touchPresence();
+    intervalId = window.setInterval(touchPresence, 30_000);
+
+    // Extra touch when returning to the tab
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        touchPresence();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      if (intervalId) window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [session?.user?.id]);
+
+  // -----------------------------
   // Load profile safely
   // -----------------------------
   async function loadProfile(userId: string) {
