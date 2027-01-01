@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import Stripe from "npm:stripe@15.7.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { quoteHire } from "../_shared/hireQuote.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -46,28 +47,33 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Payment has not succeeded" }, 400);
     }
 
-    const expectedAmount = Math.round(Number(booking.total_amount) * 100);
-    if (!Number.isFinite(expectedAmount) || paymentIntent.amount !== expectedAmount) {
-      return json({ error: "Payment amount does not match booking total" }, 400);
+    const admin = createClient(supabaseUrl, serviceKey);
+    let quote;
+    try {
+      quote = await quoteHire(admin, {
+        listingId: booking.listing_id,
+        startDate: booking.start_date,
+        endDate: booking.end_date,
+        discountCodeId: booking.discount_code_id,
+      });
+    } catch (quoteError: any) {
+      return json({ error: quoteError.message || "Unable to price this booking" }, 400);
+    }
+
+    if (paymentIntent.amount !== quote.amountPence) {
+      return json({ error: "Payment amount does not match the server-priced booking total" }, 400);
     }
 
     if (paymentIntent.metadata?.listingId && paymentIntent.metadata.listingId !== booking.listing_id) {
       return json({ error: "Payment listing does not match booking" }, 400);
     }
-
-    const admin = createClient(supabaseUrl, serviceKey);
-    const { data: listing, error: listingError } = await admin
-      .from("listings")
-      .select("id, owner_id, commission_rate")
-      .eq("id", booking.listing_id)
-      .single();
-
-    if (listingError || !listing) {
-      return json({ error: "Listing not found" }, 404);
+    if (paymentIntent.metadata?.renterId && paymentIntent.metadata.renterId !== userData.user.id) {
+      return json({ error: "Payment does not belong to this user" }, 403);
     }
 
+    const listing = { owner_id: quote.ownerId, commission_rate: quote.commissionRate };
     const feePercentage = Number(listing.commission_rate ?? 10);
-    const totalAmount = Number(booking.total_amount);
+    const totalAmount = quote.total;
     const insertPayload = {
       listing_id: booking.listing_id,
       renter_id: userData.user.id,
@@ -81,8 +87,8 @@ Deno.serve(async (req: Request) => {
       delivery_address: booking.delivery_address ?? null,
       delivery_notes: booking.delivery_notes ?? null,
       extras: booking.extras ?? [],
-      subtotal: booking.subtotal ?? totalAmount,
-      tax_amount: booking.tax_amount ?? 0,
+      subtotal: quote.subtotal,
+      tax_amount: quote.taxAmount,
       delivery_latitude: booking.delivery_latitude ?? null,
       delivery_longitude: booking.delivery_longitude ?? null,
       customer_name: booking.customer_name ?? null,
@@ -90,8 +96,8 @@ Deno.serve(async (req: Request) => {
       customer_vat_number: booking.customer_vat_number ?? null,
       customer_phone: booking.customer_phone ?? null,
       customer_email: booking.customer_email ?? null,
-      discount_code_id: booking.discount_code_id ?? null,
-      discount_amount: booking.discount_amount ?? 0,
+      discount_code_id: quote.discountCodeId,
+      discount_amount: quote.discountAmount,
       listing_name: booking.listing_name ?? null,
       will_collect: booking.will_collect ?? false,
       platform_fee_percentage: feePercentage,

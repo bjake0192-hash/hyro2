@@ -412,16 +412,16 @@ export default function Checkout() {
         return;
       }
 
-      // Stripe payment for total > 0
-      const amountInPence = Math.round(total * 100);
+      // Stripe payment for total > 0. The edge function prices the hire; the browser amount is ignored.
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://vcxcrconlsrlfmwhrrqf.supabase.co';
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_KEY || "";
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) {
+        throw new Error("Please sign in to pay for this booking.");
+      }
       
-      // Use Connect payment intent if vendor has Connect account, otherwise fallback to regular
       const paymentUrl = `${supabaseUrl}/functions/v1/create-payment-intent-connect`;
-      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZjeGNyY29ubHNybGZtd2hycnFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk2NjA4NjEsImV4cCI6MjA3NTIzNjg2MX0.u6kS-hXU8OYH_CU1aVO4jQGG7GQKkM023DYCpBtbrgI";
-      
-      console.log("Calling Connect payment intent endpoint:", paymentUrl);
-      console.log("Using anon key:", anonKey ? `${anonKey.substring(0, 20)}...` : 'MISSING');
       
       const paymentResponse = await fetch(
         paymentUrl,
@@ -429,14 +429,16 @@ export default function Checkout() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${anonKey}`,
+            "Authorization": `Bearer ${accessToken}`,
             "apikey": anonKey,
           },
           body: JSON.stringify({ 
             bookingId: "pending", 
-            amount: amountInPence,
             listingId: listingId,
-            ownerId: listing?.owner_id,
+            startDate,
+            endDate,
+            discountCode: discountCodeInput || null,
+            discountCodeId: discountCodeId,
           }),
         }
       );

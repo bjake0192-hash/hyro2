@@ -86,14 +86,13 @@ export default function CheckoutHire({ bookingData: propBookingData }: { booking
     const loadIntent = async () => {
       try {
 
-        const amountInPence = Math.round(totalWithDiscount * 100);
-        console.log('Creating payment intent with:', {
-          amount: totalWithDiscount,
-          amountInPence: amountInPence,
-        });
-
         const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://vcxcrconlsrlfmwhrrqf.supabase.co';
         const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+        const { data: sessionData } = await supabase.auth.getSession();
+        const accessToken = sessionData.session?.access_token;
+        if (!accessToken) {
+          throw new Error("Please sign in to pay for this booking.");
+        }
         
         const res = await fetch(
           `${supabaseUrl}/functions/v1/create-payment-intent-connect`,
@@ -101,14 +100,15 @@ export default function CheckoutHire({ bookingData: propBookingData }: { booking
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              Authorization: `Bearer ${anonKey}`,
+              Authorization: `Bearer ${accessToken}`,
               "apikey": anonKey,
             },
             body: JSON.stringify({
-              bookingId: "pending", // Placeholder since booking is created after payment
-              amount: amountInPence,
-              listingId: listingId,
-              ownerId: listing?.owner_id || bookingData?.owner_id,
+              bookingId: "pending",
+              listingId: listingId || bookingData?.listing_id,
+              startDate: startDate || bookingData?.start_date,
+              endDate: endDate || bookingData?.end_date,
+              discountCode: discountCode || null,
             }),
           }
         );
@@ -247,7 +247,7 @@ export default function CheckoutHire({ bookingData: propBookingData }: { booking
     };
 
     loadIntent();
-  }, [totalWithDiscount, bookingData]);
+  }, [totalWithDiscount, bookingData, discountCode, listingId, startDate, endDate]);
 
   // Early return AFTER all hooks are called
   if (loading || !bookingData) {
