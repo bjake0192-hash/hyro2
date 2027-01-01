@@ -34,8 +34,8 @@ AS $$
   SELECT coalesce(auth.role(), '') = 'service_role';
 $$;
 
-REVOKE ALL ON FUNCTION public.is_staff() FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.is_service_role() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.is_staff() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.is_service_role() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.is_staff() TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.is_service_role() TO authenticated, service_role;
 
@@ -633,5 +633,5 @@ GRANT EXECUTE ON FUNCTION public.is_master_admin() TO authenticated, service_rol
 GRANT EXECUTE ON FUNCTION public.check_is_master_admin() TO authenticated, service_role;
 
 -- Public stats remain available to signed-out visitors.
-REVOKE ALL ON FUNCTION public.get_public_stats() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_public_stats() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_public_stats() TO anon, authenticated, service_role;

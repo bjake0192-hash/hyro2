@@ -37,7 +37,7 @@ ALTER FUNCTION public.match_listings(vector, double precision, integer, text, te
 ALTER FUNCTION public.match_knowledge_base(vector, double precision, integer)
   SET search_path = public;
 
-REVOKE ALL ON FUNCTION public.match_listings(vector, double precision, integer, text, text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.match_knowledge_base(vector, double precision, integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.match_listings(vector, double precision, integer, text, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.match_knowledge_base(vector, double precision, integer) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.match_listings(vector, double precision, integer, text, text) TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.match_knowledge_base(vector, double precision, integer) TO anon, authenticated, service_role;
