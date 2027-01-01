@@ -155,6 +155,27 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    if (requestBody.quoteOnly) {
+      return new Response(
+        JSON.stringify({
+          quote: {
+            listingId: quote.listingId,
+            ownerId: quote.ownerId,
+            days: quote.days,
+            dailyRate: quote.dailyRate,
+            subtotal: quote.subtotal,
+            discountAmount: quote.discountAmount,
+            discountCodeId: quote.discountCodeId,
+            taxAmount: quote.taxAmount,
+            total: quote.total,
+            amountPence: quote.amountPence,
+            vatRegistered: quote.vatRegistered,
+          },
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     if (quote.amountPence <= 0) {
       return new Response(
         JSON.stringify({ error: 'This booking does not require a card payment' }),

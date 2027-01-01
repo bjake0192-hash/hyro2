@@ -52,19 +52,12 @@ export default function CheckoutHireWrapper() {
     );
   }
 
-  const start = new Date(startDate);
-  const end = new Date(endDate);
-  const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-  const total = days * listing.daily_rate; // Price already includes VAT
-
   const bookingData = {
     listing_id: listingId,
     renter_id: user?.id,
     owner_id: listing.owner_id,
     start_date: startDate,
     end_date: endDate,
-    total_amount: total,
-    total: total,
   };
 
   return <CheckoutHire bookingData={bookingData} />;
