@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import { supabase, Booking } from '../lib/supabase';
+import { hydrateBookingParties, transitionBookingStatus } from '../lib/profiles';
 import { useAuth } from '../contexts/AuthContext';
 import { Calendar, TrendingUp, DollarSign, Package, MessageCircle, CheckCircle, XCircle, Eye, Plus, Wrench } from 'lucide-react';
 import StarRating from './StarRating';
@@ -142,10 +143,7 @@ export default function Dashboard() {
           .from('bookings')
           .select(`
             *,
-            listing:listings(title),
-            renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings, account_type, is_business),
-            owner:profiles!bookings_owner_id_fkey(full_name, email, phone, average_vendor_rating, total_vendor_ratings),
-            assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+            listing:listings(title)
           `)
           .eq('owner_id', user.id)
           .order('created_at', { ascending: false }),
@@ -169,10 +167,7 @@ export default function Dashboard() {
             .from('bookings')
             .select(`
               *,
-              listing:listings(title),
-              renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings, account_type, is_business),
-              owner:profiles!bookings_owner_id_fkey(full_name, email, phone, average_vendor_rating, total_vendor_ratings),
-              assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+              listing:listings(title)
             `)
             .eq('renter_id', user.id)
             .order('created_at', { ascending: false }),
@@ -182,10 +177,10 @@ export default function Dashboard() {
       }
 
       const listings = listingsRes.data || [];
-      const bookings = bookingsRes.data || [];
-      const bookingsDetails = bookingsWithDetailsRes.data || [];
-      const vendorBookings = vendorBookingsRes.data || [];
-      const vendorBookingsDetails = vendorBookingsDetailsRes.data || [];
+      const bookings = await hydrateBookingParties(bookingsRes.data || []);
+      const bookingsDetails = await hydrateBookingParties(bookingsWithDetailsRes.data || []);
+      const vendorBookings = await hydrateBookingParties(vendorBookingsRes.data || []);
+      const vendorBookingsDetails = await hydrateBookingParties(vendorBookingsDetailsRes.data || []);
 
       const now = new Date();
       const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -276,10 +271,7 @@ export default function Dashboard() {
             .from('bookings')
             .select(`
               *,
-              listing:listings(title),
-              renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings),
-              owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
-              assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+              listing:listings(title)
             `)
             .eq('id', bookingForDetails.id)
             .single();
@@ -287,7 +279,7 @@ export default function Dashboard() {
           if (error) throw error;
           
           if (fullBooking) {
-            const booking = fullBooking as any;
+            const [booking] = await hydrateBookingParties([fullBooking as any]);
             setBookingForDetails(booking);
             bookingForDetailsRef.current = booking;
           }
@@ -317,10 +309,7 @@ export default function Dashboard() {
         .from('bookings')
         .select(`
           *,
-          listing:listings(title),
-          renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings),
-          owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
-          assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+          listing:listings(title)
         `)
         .eq('id', booking.id)
         .single();
@@ -328,7 +317,7 @@ export default function Dashboard() {
       if (error) throw error;
       
       if (fullBooking) {
-        const booking = fullBooking as any;
+        const [booking] = await hydrateBookingParties([fullBooking as any]);
         setBookingForDetails(booking);
         bookingForDetailsRef.current = booking;
         setDetailsOpen(true);
@@ -361,16 +350,13 @@ export default function Dashboard() {
         .from('bookings')
         .select(`
           *,
-          listing:listings(title),
-          renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings),
-          owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
-          assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+          listing:listings(title)
         `)
         .eq('id', currentBookingId)
         .single();
 
       if (!error && updatedBooking) {
-        const booking = updatedBooking as any;
+        const [booking] = await hydrateBookingParties([updatedBooking as any]);
         setBookingForDetails(booking);
         bookingForDetailsRef.current = booking;
       }
@@ -398,10 +384,7 @@ export default function Dashboard() {
         if (isMaintenance) {
           // Directly mark maintenance booking as complete without AAR
           try {
-            const { error } = await supabase
-              .from('bookings')
-              .update({ status: 'completed' })
-              .eq('id', bookingId);
+            const { error } = await transitionBookingStatus(bookingId, 'completed').then(() => ({ error: null })).catch((err) => ({ error: err }));
             if (error) throw error;
             
             // Generate receipt PDF for maintenance bookings
@@ -436,10 +419,7 @@ export default function Dashboard() {
     }
 
     try {
-      const { error } = await supabase
-        .from('bookings')
-        .update({ status: newStatus })
-        .eq('id', bookingId);
+      const { error } = await transitionBookingStatus(bookingId, newStatus).then(() => ({ error: null })).catch((err) => ({ error: err }));
 
       if (error) throw error;
       await fetchDashboardData();

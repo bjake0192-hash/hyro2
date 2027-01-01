@@ -4,6 +4,7 @@ import { Calendar, MapPin, DollarSign, Clock, AlertCircle, CheckCircle } from 'l
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import BookingDetails from './BookingDetails';
+import { hydrateBookingParties } from '../lib/profiles';
 
 type MyJobsProps = {
   onNavigate?: (page: string, data?: string) => void;
@@ -69,16 +70,13 @@ export default function MyJobs({ onNavigate: propOnNavigate, onOpenChat: propOnO
         .from('bookings')
         .select(`
           *,
-          listing:listings(title, category, images),
-          renter:profiles!bookings_renter_id_fkey(full_name, email, phone),
-          owner:profiles!bookings_owner_id_fkey(full_name, company_name, business_name),
-          assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+          listing:listings(title, category, images)
         `)
         .eq('assigned_to', user!.id)
         .order('start_date', { ascending: true });
 
       if (error) throw error;
-      setJobs(data || []);
+      setJobs(await hydrateBookingParties(data || []));
     } catch (error) {
       console.error('Error fetching jobs:', error);
     } finally {

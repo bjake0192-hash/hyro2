@@ -3,6 +3,7 @@ import { FileText, Download, Calendar, User, Image as ImageIcon } from 'lucide-r
 import BrandedLoader from './BrandedLoader';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { resolveStorageUrl } from '../lib/storage';
 
 type AfterActionReportsProps = {
   listingId: string;
@@ -39,8 +40,7 @@ export default function AfterActionReports({ listingId }: AfterActionReportsProp
       const { data, error } = await supabase
         .from('after_action_reports')
         .select(`
-          *,
-          renter:profiles!after_action_reports_renter_id_fkey(full_name)
+          *
         `)
         .eq('listing_id', listingId)
         .eq('vendor_id', user?.id)
@@ -57,7 +57,9 @@ export default function AfterActionReports({ listingId }: AfterActionReportsProp
         for (const report of data) {
           // For public bucket, use URLs directly
           // Photos
-          const photoUrls: string[] = report.photos || [];
+          const photoUrls: string[] = await Promise.all(
+            (report.photos || []).map(async (url: string) => (await resolveStorageUrl(url)) || url)
+          );
           
           // PDF - use the stored URL directly since bucket is public
           let pdfUrl: string | undefined = report.pdf_url || undefined;
@@ -148,7 +150,10 @@ export default function AfterActionReports({ listingId }: AfterActionReportsProp
             console.warn('[AAR] No PDF URL for report:', report.id);
           }
           
-          urlMap[report.id] = { photos: photoUrls, pdf: pdfUrl };
+          urlMap[report.id] = {
+            photos: photoUrls,
+            pdf: pdfUrl ? ((await resolveStorageUrl(pdfUrl)) || pdfUrl) : pdfUrl,
+          };
         }
         
         setSignedUrls(urlMap);

@@ -37,6 +37,16 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    if (message.length > 4000) {
+      return new Response(
+        JSON.stringify({ error: 'Message is too long' }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
     // Get the authenticated user if available
     const authHeader = req.headers.get('Authorization');
     let userId = null;

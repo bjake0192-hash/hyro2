@@ -24,6 +24,9 @@ Deno.serve(async (req: Request) => {
     if (!stripeKey) {
       throw new Error('STRIPE_SECRET_KEY not configured')
     }
+    if (!webhookSecret) {
+      throw new Error('STRIPE_CONNECT_WEBHOOK_SECRET not configured')
+    }
 
     const stripe = new Stripe(stripeKey, {
       apiVersion: '2024-11-20.acacia',
@@ -56,7 +59,7 @@ Deno.serve(async (req: Request) => {
       event = await stripe.webhooks.constructEventAsync(
         body,
         signature,
-        webhookSecret || ''
+        webhookSecret
       )
     } catch (err: any) {
       console.error('Webhook signature verification failed:', err.message)

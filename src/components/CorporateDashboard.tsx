@@ -113,10 +113,7 @@ export default function CorporateDashboard(): JSX.Element {
 
         const bookingSelect = `
           *,
-          listing:listings(title),
-          renter:profiles!bookings_renter_id_fkey(full_name, business_name, company_name, account_type, is_business),
-          owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name),
-          assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+          listing:listings(title)
         `;
         
         const queries: any[] = [
@@ -184,7 +181,8 @@ export default function CorporateDashboard(): JSX.Element {
         }
         
         combined.push(...Array.from(seen.values()));
-        setBookings(combined);
+        const { hydrateBookingParties } = await import("../lib/profiles");
+        setBookings(await hydrateBookingParties(combined));
       } catch (err) {
         console.error(err);
         setListings([]);
@@ -788,16 +786,15 @@ export default function CorporateDashboard(): JSX.Element {
                 .from('bookings')
                 .select(`
                   *,
-                  listing:listings(title),
-                  renter:profiles!bookings_renter_id_fkey(full_name, email, phone, business_name, company_name, average_client_rating, total_client_ratings),
-                  owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
-                  assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+                  listing:listings(title)
                 `)
                 .eq('id', bookingDetailsBooking.id)
                 .single();
               
               if (!error && updatedBooking) {
-                setBookingDetailsBooking(updatedBooking as any);
+                const { hydrateBookingParties } = await import("../lib/profiles");
+                const [hydrated] = await hydrateBookingParties([updatedBooking as any]);
+                setBookingDetailsBooking(hydrated);
               }
             }
           }}

@@ -1,0 +1,21 @@
+# Local/deploy defaults. verify_jwt stays off only where the caller cannot send a user JWT.
+# stripe-webhook and stripe-connect-webhook verify Stripe signatures in function code.
+# send-welcome-email, embed-data, and ai-chatbot perform their own auth checks.
+
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.stripe-connect-webhook]
+verify_jwt = false
+
+[functions.send-welcome-email]
+verify_jwt = false
+
+[functions.embed-data]
+verify_jwt = false
+
+[functions.ai-chatbot]
+verify_jwt = false
+
+[functions.finalize-paid-booking]
+verify_jwt = true

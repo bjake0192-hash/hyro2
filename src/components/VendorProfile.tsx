@@ -6,6 +6,7 @@ import ListingCard from './ListingCard';
 import StarRating from './StarRating';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { createSlug, getIdFromSlug, slugify } from '../lib/utils';
+import { resolveStorageUrl } from '../lib/storage';
 
 type VendorProfile = {
   id: string;
@@ -126,7 +127,7 @@ export default function VendorProfile() {
 
       // Prepare query
       let query = supabase
-        .from('profiles')
+        .from('public_profiles')
         .select('id, full_name, company_name, business_name, logo_url, location, city, country, created_at, average_vendor_rating, total_vendor_ratings, account_type, is_corporate_account, business_description, subdomain, slug');
 
       // Direct UUID lookup or Slug lookup
@@ -165,7 +166,10 @@ export default function VendorProfile() {
         return;
       }
       
-      setVendor(profileData);
+      setVendor({
+        ...profileData,
+        logo_url: (await resolveStorageUrl(profileData.logo_url)) || profileData.logo_url,
+      });
 
       // Fetch listings (don't fail if this errors)
       try {
@@ -180,13 +184,7 @@ export default function VendorProfile() {
             images, 
             average_item_rating, 
             total_item_ratings, 
-            category,
-            owner:profiles!listings_owner_id_fkey(
-              account_type,
-              is_vat_registered,
-              is_corporate_account,
-              is_test_account
-            )
+            category
           `)
           .eq('owner_id', profileData.id)
           .eq('status', 'active')
@@ -215,8 +213,7 @@ export default function VendorProfile() {
             id,
             vendor_rating,
             vendor_review,
-            created_at,
-            renter:profiles!bookings_renter_id_fkey(full_name)
+            created_at
           `)
           .eq('owner_id', profileData.id)
           .not('vendor_rating', 'is', null)
@@ -259,7 +256,16 @@ export default function VendorProfile() {
           }
           setAccreditations([]);
         } else {
-          setAccreditations((accreditationsData || []) as Accreditation[]);
+          const signed = await Promise.all(((accreditationsData || []) as Accreditation[]).map(async (item) => ({
+            ...item,
+            accreditation: item.accreditation
+              ? {
+                  ...item.accreditation,
+                  icon_url: (await resolveStorageUrl(item.accreditation.icon_url)) || item.accreditation.icon_url,
+                }
+              : item.accreditation,
+          })));
+          setAccreditations(signed);
         }
       } catch (accErr) {
         console.error('Exception fetching accreditations:', accErr);

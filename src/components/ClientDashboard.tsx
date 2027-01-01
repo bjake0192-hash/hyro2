@@ -10,6 +10,7 @@ import BookingCalendar from './BookingCalendar';
 import MyOrders from './MyOrders';
 import MyFiles from './MyFiles';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { hydrateBookingParties } from '../lib/profiles';
 
 type ClientDashboardStats = {
   totalSpending: number;
@@ -87,15 +88,14 @@ export default function ClientDashboard() {
           .from('bookings')
           .select(`
             *,
-            listing:listings(title, images, location),
-            owner:profiles!bookings_owner_id_fkey(full_name, company_name, business_name, logo_url, average_vendor_rating, total_vendor_ratings)
+            listing:listings(title, images, location)
           `)
           .eq('renter_id', user!.id)
           .order('created_at', { ascending: false }),
       ]);
 
-      const bookings = bookingsRes.data || [];
-      const bookingsDetails = bookingsWithDetailsRes.data || [];
+      const bookings = await hydrateBookingParties(bookingsRes.data || []);
+      const bookingsDetails = await hydrateBookingParties(bookingsWithDetailsRes.data || []);
 
       const now = new Date();
       const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);

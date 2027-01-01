@@ -174,10 +174,8 @@ export default function AdminDashboard({ onNavigate, onOpenChat }: AdminDashboar
 
   const handleCancelBooking = async (bookingId: string) => {
     try {
-      const { error } = await supabase
-        .from('bookings')
-        .update({ status: 'cancelled' })
-        .eq('id', bookingId);
+      const { transitionBookingStatus } = await import('../lib/profiles');
+      const { error } = await transitionBookingStatus(bookingId, 'cancelled').then(() => ({ error: null })).catch((err) => ({ error: err }));
 
       if (error) throw error;
 
@@ -193,10 +191,8 @@ export default function AdminDashboard({ onNavigate, onOpenChat }: AdminDashboar
 
   const handleCompleteBooking = async (bookingId: string) => {
     try {
-      const { error } = await supabase
-        .from('bookings')
-        .update({ status: 'completed' })
-        .eq('id', bookingId);
+      const { transitionBookingStatus } = await import('../lib/profiles');
+      const { error } = await transitionBookingStatus(bookingId, 'completed').then(() => ({ error: null })).catch((err) => ({ error: err }));
 
       if (error) throw error;
 

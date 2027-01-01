@@ -132,7 +132,7 @@ export default function StripePricingTable() {
     }
   };
 
-  const handleSubscriptionSuccess = async (sessionId: string, plan: string) => {
+  const handleSubscriptionSuccess = async (_sessionId: string, _plan: string) => {
     try {
       setLoading(true);
 
@@ -140,26 +140,12 @@ export default function StripePricingTable() {
         throw new Error('User not authenticated');
       }
 
-      // Update account_type in database based on plan parameter
-      const accountType = plan === 'corporate' ? 'corporate' : 'pro';
-      
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({ 
-          account_type: accountType,
-          is_corporate_account: true,
-        })
-        .eq('id', profile.id);
-
-      if (updateError) {
-        console.error('Error updating account type:', updateError);
-        alert('Subscription successful, but failed to update account. Please contact support.');
-        return;
-      }
-
-      // Refresh profile to get updated account_type
+      // Account type is updated by the Stripe webhook, not the browser.
       if (refreshProfile) {
-        await refreshProfile();
+        for (let attempt = 0; attempt < 5; attempt++) {
+          await refreshProfile();
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
       }
 
       // Redirect to corporate dashboard (both corporate and pro use this dashboard)

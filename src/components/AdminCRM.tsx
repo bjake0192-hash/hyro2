@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Users, DollarSign, ShoppingCart, UserPlus, Search, Edit, Trash2, Save, X, TrendingUp, Calendar, Tag, Activity, Shield, Flag, MessageSquare, BarChart3, Settings, Building2, Wrench, Briefcase, FileText, Mail, Phone, Award, CheckCircle, XCircle, Eye, Package, Share2, LayoutTemplate, Star, HelpCircle, ChevronRight, Sparkles, UserCog, Upload } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { resolveStorageUrl } from '../lib/storage';
 import { useAuth } from '../contexts/AuthContext';
 import DiscountCodeManager from './DiscountCodeManager';
 import SystemMonitoring from './admin/SystemMonitoring';
@@ -1395,11 +1396,7 @@ export default function AdminCRM({ onNavigate }: AdminCRMProps) {
 
         if (uploadError) throw uploadError;
 
-        const { data: { publicUrl } } = supabase.storage
-          .from('business-assets')
-          .getPublicUrl(fileName);
-
-        iconUrl = publicUrl;
+        iconUrl = `business-assets/${fileName}`;
       }
 
       // Debug: Verify user is master admin before insert
@@ -5917,6 +5914,11 @@ function ApplicationsViewer({ vacancy, applications, loading, onUpdateStatus, on
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-sm text-blue-600 hover:underline flex items-center gap-1"
+                          onClick={async (event) => {
+                            event.preventDefault();
+                            const signed = await resolveStorageUrl(application.resume_url);
+                            if (signed) window.open(signed, '_blank', 'noopener,noreferrer');
+                          }}
                         >
                           <FileText className="w-4 h-4" />
                           View Resume

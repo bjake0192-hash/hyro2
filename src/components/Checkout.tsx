@@ -12,6 +12,7 @@ import BrandedLoader from "./BrandedLoader";
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { stripePromise } from "../lib/stripe";
 import { getDashboardPath } from "../utils/dashboardUtils";
+import { attachListingOwners } from "../lib/profiles";
 
 const TAX_RATE = 0.2;
 
@@ -74,18 +75,13 @@ export default function Checkout() {
         const { data, error } = await supabase
           .from("listings")
           .select(`
-            *,
-            owner:profiles!listings_owner_id_fkey(
-              account_type,
-              is_vat_registered,
-              is_corporate_account,
-              business_address
-            )
+            *
           `)
           .eq("id", listingId)
           .single();
         if (error) throw error;
-        setListing(data);
+        const [listingWithOwner] = await attachListingOwners([data as any]);
+        setListing(listingWithOwner as Listing);
       } catch (err) {
         console.error("Error fetching listing:", err);
       } finally {
@@ -382,11 +378,9 @@ export default function Checkout() {
 
       if (total <= 0) {
         // Free booking: insert immediately without Stripe
-        const { data: bookingResult, error: bookingError } = await supabase
-          .from("bookings")
-          .insert({ ...bookingData, status: "confirmed", payment_status: "paid" })
-          .select()
-          .single();
+        const { data: bookingResult, error: bookingError } = await supabase.rpc("create_zero_amount_booking", {
+          p_booking: { ...bookingData, total_amount: 0 },
+        });
         if (bookingError) throw bookingError;
         if (bookingResult) {
           setConfirmedBookingId(bookingResult.id);
@@ -1346,7 +1340,7 @@ function PaymentForm({ bookingData, amount, onSuccess, currencySymbol }: any) {
 
     try {
       // Let Stripe handle the validation - it will return an error if element isn't ready
-      const { error } = await stripe.confirmPayment({
+      const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
         confirmParams: { return_url: window.location.href },
         redirect: "if_required",
@@ -1362,12 +1356,14 @@ function PaymentForm({ bookingData, amount, onSuccess, currencySymbol }: any) {
         setProcessing(false);
       } else {
         const finalBookingData = { ...bookingData, status: "confirmed", payment_status: "paid" };
-        const { data: bookingResult, error: bookingError } = await supabase
-          .from("bookings")
-          .insert(finalBookingData)
-          .select()
-          .single();
-        if (bookingError) {
+        const { data: finalizeData, error: bookingError } = await supabase.functions.invoke("finalize-paid-booking", {
+          body: {
+            paymentIntentId: paymentIntent?.id,
+            booking: bookingData,
+          },
+        });
+        const bookingResult = finalizeData?.booking;
+        if (bookingError || !bookingResult) {
           setErrorMessage("Payment succeeded but booking creation failed.");
           setProcessing(false);
           return;

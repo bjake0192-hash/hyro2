@@ -142,6 +142,40 @@ async function processKnowledgeBase() {
 
 Deno.serve(async (req) => {
   try {
+    const authHeader = req.headers.get("Authorization") || "";
+    const token = authHeader.replace("Bearer ", "");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    let authorized = Boolean(serviceKey) && token === serviceKey;
+
+    if (!authorized && token) {
+      const userClient = createClient(
+        Deno.env.get("SUPABASE_URL")!,
+        Deno.env.get("SUPABASE_ANON_KEY")!,
+        { global: { headers: { Authorization: authHeader } } }
+      );
+      const { data } = await userClient.auth.getUser();
+      if (data.user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("is_admin, is_master_admin, account_type")
+          .eq("id", data.user.id)
+          .single();
+        authorized = Boolean(
+          profile?.is_admin ||
+          profile?.is_master_admin ||
+          profile?.account_type === "master" ||
+          profile?.account_type === "admin"
+        );
+      }
+    }
+
+    if (!authorized) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
     const kbCount = await processKnowledgeBase();
     const listingsCount = await processListings();
 

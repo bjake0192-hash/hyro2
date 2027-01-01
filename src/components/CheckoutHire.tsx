@@ -388,7 +388,7 @@ function HirePaymentForm({ bookingData, total, discountCode, setDiscountCode, ap
         return;
       }
 
-      const { error } = await stripe.confirmPayment({
+      const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
         redirect: "if_required",
       });
@@ -399,12 +399,16 @@ function HirePaymentForm({ bookingData, total, discountCode, setDiscountCode, ap
         return;
       }
 
-      await supabase.from("bookings").insert({
-        ...bookingData,
-        total_amount: total,
-        discount_code: discountCode || null,
-        payment_status: "paid",
+      const { error: bookingError } = await supabase.functions.invoke("finalize-paid-booking", {
+        body: {
+          paymentIntentId: paymentIntent?.id,
+          booking: {
+            ...bookingData,
+            total_amount: total,
+          },
+        },
       });
+      if (bookingError) throw bookingError;
 
       window.location.href = "/booking-success";
     } catch (err: any) {

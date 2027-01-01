@@ -75,10 +75,8 @@ export default function InvestorsPage() {
 
   const fetchManualVendorStats = async () => {
      // Vendors
-      const { count: vendorsCount } = await supabase
-        .from('profiles')
-        .select('*', { count: 'exact', head: true })
-        .eq('account_type', 'vendor');
+      const { data: publicStats } = await supabase.rpc('get_public_stats');
+      const vendorsCount = publicStats?.total_vendors ?? 0;
         
       // Satisfaction Rate (Average Item Rating)
       const { data: ratings } = await supabase
@@ -110,9 +108,8 @@ export default function InvestorsPage() {
         .eq('is_deleted', false);
 
       // Users
-      const { count: usersCount } = await supabase
-        .from('profiles')
-        .select('*', { count: 'exact', head: true });
+      const { data: publicStats } = await supabase.rpc('get_public_stats');
+      const usersCount = publicStats?.total_users ?? 0;
 
       await fetchManualVendorStats();
         

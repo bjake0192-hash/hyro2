@@ -20,10 +20,48 @@ Deno.serve(async (req: Request) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: callerData } = await userClient.auth.getUser();
+    if (!callerData.user) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const { data: callerProfile } = await supabase
+      .from("profiles")
+      .select("is_admin, is_master_admin, account_type")
+      .eq("id", callerData.user.id)
+      .single();
+    const callerIsStaff = Boolean(
+      callerProfile?.is_admin ||
+      callerProfile?.is_master_admin ||
+      callerProfile?.account_type === "master" ||
+      callerProfile?.account_type === "admin"
+    );
+
     const { userId } = await req.json();
 
     if (!userId) {
       throw new Error("User ID is required");
+    }
+
+    if (!callerIsStaff && callerData.user.id !== userId) {
+      return new Response(
+        JSON.stringify({ error: "Not authorized to delete this account" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     // Check if user is master admin (prevent deletion)
