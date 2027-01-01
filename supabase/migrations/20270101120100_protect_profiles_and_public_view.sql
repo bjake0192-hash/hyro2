@@ -155,7 +155,7 @@ SELECT
   is_test_account
 FROM public.profiles;
 
-REVOKE ALL ON public.public_profiles FROM PUBLIC;
+REVOKE ALL ON public.public_profiles FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.public_profiles TO anon, authenticated, service_role;
 
 -- Booking participants can fetch contact details for the other party.
