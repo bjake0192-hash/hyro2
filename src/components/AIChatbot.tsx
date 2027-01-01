@@ -252,6 +252,8 @@ export default function AIChatbot({ isOpen: externalIsOpen, onOpen: externalOnOp
         // Provide more specific error messages
         if (response.status === 404) {
           throw new Error('Chatbot service not found. Please ensure the Edge Function is deployed.');
+        } else if (response.status === 429) {
+          throw new Error(errorData.error || 'Chatbot rate limit reached. Please wait and try again later.');
         } else if (response.status === 401 || response.status === 403) {
           throw new Error('Authentication failed. Please refresh the page and try again.');
         } else if (response.status >= 500) {

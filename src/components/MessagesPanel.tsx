@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { X, MessageCircle, User, ArrowLeft } from 'lucide-react';
+import { hydrateBookingParties } from '../lib/profiles';
 
 type Message = {
   id: string;
@@ -51,9 +52,9 @@ export default function MessagesPanel({ onClose, onOpenChat }: MessagesPanelProp
           booking:bookings(
             id,
             status,
-            listing:listings(title),
-            owner:profiles!bookings_owner_id_fkey(id, full_name),
-            renter:profiles!bookings_renter_id_fkey(id, full_name)
+            owner_id,
+            renter_id,
+            listing:listings(title)
           )
         `)
         .or(`sender_id.eq.${user!.id},receiver_id.eq.${user!.id}`)
@@ -61,11 +62,17 @@ export default function MessagesPanel({ onClose, onOpenChat }: MessagesPanelProp
 
       if (error) throw error;
 
+      const hydratedBookings = await hydrateBookingParties(
+        [...new Map((messages || []).map((msg: any) => [msg.booking.id, msg.booking])).values()]
+      );
+      const bookingById = new Map(hydratedBookings.map((booking: any) => [booking.id, booking]));
+
       const conversationMap = new Map<string, Conversation>();
 
       messages?.forEach((msg: any) => {
-        const isOwner = msg.booking.owner.id === user!.id;
-        const otherUser = isOwner ? msg.booking.renter : msg.booking.owner;
+        const booking = bookingById.get(msg.booking.id) || msg.booking;
+        const isOwner = booking.owner_id === user!.id;
+        const otherUser = isOwner ? booking.renter : booking.owner;
         const bookingId = msg.booking.id;
 
         if (!conversationMap.has(bookingId)) {

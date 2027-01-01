@@ -3,6 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { createSlug, slugify } from '../lib/utils';
+import { storagePathFromUpload } from '../lib/storage';
 import {
   Loader,
   Save,
@@ -381,11 +382,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
 
       if (uploadError) throw uploadError;
 
-      const { data: urlData } = supabase.storage
-        .from('business-assets')
-        .getPublicUrl(filePath);
-
-      return urlData.publicUrl;
+      return storagePathFromUpload('business-assets', filePath);
     } catch (err: any) {
       console.error('Error uploading logo:', err);
       setError(err.message || 'Failed to upload logo');
@@ -602,9 +599,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
 
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
-        .from('business-assets')
-        .getPublicUrl(fileName);
+      const publicUrl = storagePathFromUpload('business-assets', fileName);
 
       // Create or update accreditation request
       const { error: requestError } = await supabase
@@ -687,9 +682,7 @@ export default function AccountSettings({ onNavigate }: AccountSettingsProps) {
 
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
-        .from('business-assets')
-        .getPublicUrl(fileName);
+      const publicUrl = storagePathFromUpload('business-assets', fileName);
 
       // Verify we have a valid user ID
       if (!user?.id) {

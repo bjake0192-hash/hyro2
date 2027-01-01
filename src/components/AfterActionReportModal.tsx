@@ -73,11 +73,7 @@ export default function AfterActionReportModal({
       throw error;
     }
 
-    const { data: { publicUrl } } = supabase.storage
-      .from('after-action-reports')
-      .getPublicUrl(data.path);
-
-    return publicUrl;
+    return `after-action-reports/${data.path}`;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -136,10 +132,8 @@ export default function AfterActionReportModal({
 
       if (insertError) throw insertError;
 
-      const { error: updateError } = await supabase
-        .from('bookings')
-        .update({ status: 'completed' })
-        .eq('id', bookingId);
+      const { transitionBookingStatus } = await import('../lib/profiles');
+      const { error: updateError } = await transitionBookingStatus(bookingId, 'completed').then(() => ({ error: null })).catch((err) => ({ error: err }));
 
       if (updateError) throw updateError;
 

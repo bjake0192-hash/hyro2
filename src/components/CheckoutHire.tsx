@@ -7,7 +7,7 @@ import {
   useElements,
 } from "@stripe/react-stripe-js";
 import { stripePromise } from "../lib/stripe";
-import { supabase, Listing } from "../lib/supabase";
+import { supabase } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
 import BrandedLoader from "./BrandedLoader";
 
@@ -16,20 +16,52 @@ export default function CheckoutHire({ bookingData: propBookingData }: { booking
   const listingId = searchParams.get("listingId") || "";
   const startDate = searchParams.get("start") || "";
   const endDate = searchParams.get("end") || "";
-  const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(!propBookingData);
   const [bookingData, setBookingData] = useState<any>(propBookingData);
-  const { profile, user } = useAuth();
+  const { user } = useAuth();
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [discountCode, setDiscountCode] = useState("");
+  const [appliedDiscountCode, setAppliedDiscountCode] = useState("");
   const [discountAmount, setDiscountAmount] = useState(0);
-  const [totalWithDiscount, setTotalWithDiscount] = useState(bookingData?.total || 0);
+  const [totalWithDiscount, setTotalWithDiscount] = useState(0);
+  const [quoteError, setQuoteError] = useState("");
 
-  // Fetch listing and calculate booking data if not provided as prop
+  const fetchServerQuote = async (code: string) => {
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "https://vcxcrconlsrlfmwhrrqf.supabase.co";
+    const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || "";
+    const { data: sessionData } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (!accessToken) {
+      throw new Error("Please sign in to see the booking price.");
+    }
+
+    const res = await fetch(`${supabaseUrl}/functions/v1/create-payment-intent-connect`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+        apikey: anonKey,
+      },
+      body: JSON.stringify({
+        quoteOnly: true,
+        listingId: listingId || propBookingData?.listing_id || bookingData?.listing_id,
+        startDate: startDate || propBookingData?.start_date || bookingData?.start_date,
+        endDate: endDate || propBookingData?.end_date || bookingData?.end_date,
+        discountCode: code || null,
+      }),
+    });
+
+    const json = await res.json();
+    if (!res.ok || !json.quote) {
+      throw new Error(json.error || "Unable to price this booking");
+    }
+    return json.quote;
+  };
+
+  // Fetch listing details. The payable total always comes from the server quote.
   useEffect(() => {
     if (propBookingData) {
       setBookingData(propBookingData);
-      setTotalWithDiscount(propBookingData.total);
       setLoading(false);
       return;
     }
@@ -38,7 +70,7 @@ export default function CheckoutHire({ bookingData: propBookingData }: { booking
       return;
     }
 
-    const fetchListingAndCalculate = async () => {
+    const fetchListing = async () => {
       try {
         setLoading(true);
         const { data, error } = await supabase
@@ -48,25 +80,13 @@ export default function CheckoutHire({ bookingData: propBookingData }: { booking
           .single();
 
         if (error) throw error;
-        setListing(data);
-
-        const start = new Date(startDate);
-        const end = new Date(endDate);
-        const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-        const total = days * data.daily_rate; // Price already includes VAT
-
-        const calculatedBookingData = {
+        setBookingData({
           listing_id: listingId,
           renter_id: user?.id,
           owner_id: data.owner_id,
           start_date: startDate,
           end_date: endDate,
-          total_amount: total,
-          total: total,
-        };
-
-        setBookingData(calculatedBookingData);
-        setTotalWithDiscount(total);
+        });
       } catch (err) {
         console.error("Error fetching listing:", err);
       } finally {
@@ -74,26 +94,52 @@ export default function CheckoutHire({ bookingData: propBookingData }: { booking
       }
     };
 
-    fetchListingAndCalculate();
+    fetchListing();
   }, [listingId, startDate, endDate, user?.id, propBookingData]);
 
   useEffect(() => {
+    if (!bookingData) return;
+
+    const loadQuote = async () => {
+      try {
+        setQuoteError("");
+        const quote = await fetchServerQuote(appliedDiscountCode);
+        setDiscountAmount(Number(quote.discountAmount) || 0);
+        setTotalWithDiscount(Number(quote.total) || 0);
+        setBookingData((current: any) => ({
+          ...current,
+          subtotal: quote.subtotal,
+          tax_amount: quote.taxAmount,
+          discount_amount: quote.discountAmount,
+          discount_code_id: quote.discountCodeId,
+          total_amount: quote.total,
+          total: quote.total,
+        }));
+      } catch (err: any) {
+        setQuoteError(err.message || "Unable to price this booking");
+        setTotalWithDiscount(0);
+      }
+    };
+
+    loadQuote();
+  }, [bookingData?.listing_id, bookingData?.start_date, bookingData?.end_date, appliedDiscountCode]);
+
+  useEffect(() => {
     // Only load payment intent if we have booking data and total
-    if (!bookingData || !totalWithDiscount || totalWithDiscount <= 0) {
+    if (!bookingData || totalWithDiscount <= 0) {
       return;
     }
 
     const loadIntent = async () => {
       try {
 
-        const amountInPence = Math.round(totalWithDiscount * 100);
-        console.log('Creating payment intent with:', {
-          amount: totalWithDiscount,
-          amountInPence: amountInPence,
-        });
-
         const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://vcxcrconlsrlfmwhrrqf.supabase.co';
         const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+        const { data: sessionData } = await supabase.auth.getSession();
+        const accessToken = sessionData.session?.access_token;
+        if (!accessToken) {
+          throw new Error("Please sign in to pay for this booking.");
+        }
         
         const res = await fetch(
           `${supabaseUrl}/functions/v1/create-payment-intent-connect`,
@@ -101,14 +147,15 @@ export default function CheckoutHire({ bookingData: propBookingData }: { booking
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              Authorization: `Bearer ${anonKey}`,
+              Authorization: `Bearer ${accessToken}`,
               "apikey": anonKey,
             },
             body: JSON.stringify({
-              bookingId: "pending", // Placeholder since booking is created after payment
-              amount: amountInPence,
-              listingId: listingId,
-              ownerId: listing?.owner_id || bookingData?.owner_id,
+              bookingId: "pending",
+              listingId: listingId || bookingData?.listing_id,
+              startDate: startDate || bookingData?.start_date,
+              endDate: endDate || bookingData?.end_date,
+              discountCode: appliedDiscountCode || null,
             }),
           }
         );
@@ -237,6 +284,9 @@ export default function CheckoutHire({ bookingData: propBookingData }: { booking
           }
         }
         
+        if (typeof json.amount === "number") {
+          setTotalWithDiscount(json.amount);
+        }
         setClientSecret(json.clientSecret);
       } catch (err: any) {
         console.error("Error loading payment intent:", err);
@@ -247,7 +297,7 @@ export default function CheckoutHire({ bookingData: propBookingData }: { booking
     };
 
     loadIntent();
-  }, [totalWithDiscount, bookingData]);
+  }, [totalWithDiscount, bookingData, appliedDiscountCode, listingId, startDate, endDate]);
 
   // Early return AFTER all hooks are called
   if (loading || !bookingData) {
@@ -256,49 +306,12 @@ export default function CheckoutHire({ bookingData: propBookingData }: { booking
 
   const applyDiscount = async () => {
     if (!discountCode) return;
-
-    try {
-      // Fetch discount code details
-      const { data: codeData, error } = await supabase
-        .from("discount_codes")
-        .select("*")
-        .eq("code", discountCode)
-        .single();
-
-      if (error || !codeData) {
-        alert("Discount code not found");
-        setDiscountAmount(0);
-        return;
-      }
-
-      const bookingVendorId = bookingData.owner_id;
-      const allowedVendorIds = codeData.allowed_vendor_ids || [];
-
-      // Treat corporate accounts as eligible vendors
-      const isEligibleVendor =
-        profile?.account_type === "corporate" || allowedVendorIds.includes(bookingVendorId);
-
-      if (!isEligibleVendor) {
-        alert("Discount code not valid for this account");
-        setDiscountAmount(0);
-        return;
-      }
-
-      // Apply discount
-      const discount =
-        codeData.type === "percentage"
-          ? (bookingData.total * codeData.value) / 100
-          : codeData.value;
-
-      setDiscountAmount(discount);
-      setTotalWithDiscount(Math.max(bookingData.total - discount, 0));
-      alert(`Discount applied: £${discount.toFixed(2)}`);
-    } catch (err) {
-      console.error(err);
-      alert("Failed to apply discount");
-    }
+    setClientSecret(null);
+    setAppliedDiscountCode(discountCode.trim().toUpperCase());
   };
 
+  if (quoteError) return <p className="p-6 text-red-600">{quoteError}</p>;
+  if (!clientSecret && totalWithDiscount <= 0) return <p>Loading price…</p>;
   if (!clientSecret) return <p>Loading payment…</p>;
 
   // Check if Stripe is configured
@@ -355,6 +368,7 @@ export default function CheckoutHire({ bookingData: propBookingData }: { booking
       <HirePaymentForm
         bookingData={bookingData}
         total={totalWithDiscount}
+        discountAmount={discountAmount}
         discountCode={discountCode}
         setDiscountCode={setDiscountCode}
         applyDiscount={applyDiscount}
@@ -363,7 +377,7 @@ export default function CheckoutHire({ bookingData: propBookingData }: { booking
   );
 }
 
-function HirePaymentForm({ bookingData, total, discountCode, setDiscountCode, applyDiscount }: any) {
+function HirePaymentForm({ bookingData, total, discountAmount, discountCode, setDiscountCode, applyDiscount }: any) {
   const stripe = useStripe();
   const elements = useElements();
   const [processing, setProcessing] = useState(false);
@@ -388,7 +402,7 @@ function HirePaymentForm({ bookingData, total, discountCode, setDiscountCode, ap
         return;
       }
 
-      const { error } = await stripe.confirmPayment({
+      const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
         redirect: "if_required",
       });
@@ -399,12 +413,16 @@ function HirePaymentForm({ bookingData, total, discountCode, setDiscountCode, ap
         return;
       }
 
-      await supabase.from("bookings").insert({
-        ...bookingData,
-        total_amount: total,
-        discount_code: discountCode || null,
-        payment_status: "paid",
+      const { error: bookingError } = await supabase.functions.invoke("finalize-paid-booking", {
+        body: {
+          paymentIntentId: paymentIntent?.id,
+          booking: {
+            ...bookingData,
+            total_amount: total,
+          },
+        },
       });
+      if (bookingError) throw bookingError;
 
       window.location.href = "/booking-success";
     } catch (err: any) {
@@ -432,7 +450,8 @@ function HirePaymentForm({ bookingData, total, discountCode, setDiscountCode, ap
         </button>
       </div>
 
-      <p>Total: £{total.toFixed(2)}</p>
+      {discountAmount > 0 && <p>Discount: -£{Number(discountAmount).toFixed(2)}</p>}
+      <p>Total: £{Number(total).toFixed(2)}</p>
 
       {stripe && elements ? (
         <PaymentElement />

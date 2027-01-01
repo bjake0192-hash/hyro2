@@ -12,6 +12,7 @@ import BrandedLoader from "./BrandedLoader";
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { stripePromise } from "../lib/stripe";
 import { getDashboardPath } from "../utils/dashboardUtils";
+import { attachListingOwners } from "../lib/profiles";
 
 const TAX_RATE = 0.2;
 
@@ -74,18 +75,13 @@ export default function Checkout() {
         const { data, error } = await supabase
           .from("listings")
           .select(`
-            *,
-            owner:profiles!listings_owner_id_fkey(
-              account_type,
-              is_vat_registered,
-              is_corporate_account,
-              business_address
-            )
+            *
           `)
           .eq("id", listingId)
           .single();
         if (error) throw error;
-        setListing(data);
+        const [listingWithOwner] = await attachListingOwners([data as any]);
+        setListing(listingWithOwner as Listing);
       } catch (err) {
         console.error("Error fetching listing:", err);
       } finally {
@@ -382,11 +378,9 @@ export default function Checkout() {
 
       if (total <= 0) {
         // Free booking: insert immediately without Stripe
-        const { data: bookingResult, error: bookingError } = await supabase
-          .from("bookings")
-          .insert({ ...bookingData, status: "confirmed", payment_status: "paid" })
-          .select()
-          .single();
+        const { data: bookingResult, error: bookingError } = await supabase.rpc("create_zero_amount_booking", {
+          p_booking: { ...bookingData, total_amount: 0 },
+        });
         if (bookingError) throw bookingError;
         if (bookingResult) {
           setConfirmedBookingId(bookingResult.id);
@@ -418,16 +412,16 @@ export default function Checkout() {
         return;
       }
 
-      // Stripe payment for total > 0
-      const amountInPence = Math.round(total * 100);
+      // Stripe payment for total > 0. The edge function prices the hire; the browser amount is ignored.
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://vcxcrconlsrlfmwhrrqf.supabase.co';
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_KEY || "";
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) {
+        throw new Error("Please sign in to pay for this booking.");
+      }
       
-      // Use Connect payment intent if vendor has Connect account, otherwise fallback to regular
       const paymentUrl = `${supabaseUrl}/functions/v1/create-payment-intent-connect`;
-      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZjeGNyY29ubHNybGZtd2hycnFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk2NjA4NjEsImV4cCI6MjA3NTIzNjg2MX0.u6kS-hXU8OYH_CU1aVO4jQGG7GQKkM023DYCpBtbrgI";
-      
-      console.log("Calling Connect payment intent endpoint:", paymentUrl);
-      console.log("Using anon key:", anonKey ? `${anonKey.substring(0, 20)}...` : 'MISSING');
       
       const paymentResponse = await fetch(
         paymentUrl,
@@ -435,14 +429,16 @@ export default function Checkout() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${anonKey}`,
+            "Authorization": `Bearer ${accessToken}`,
             "apikey": anonKey,
           },
           body: JSON.stringify({ 
             bookingId: "pending", 
-            amount: amountInPence,
             listingId: listingId,
-            ownerId: listing?.owner_id,
+            startDate,
+            endDate,
+            discountCode: discountCodeInput || null,
+            discountCodeId: discountCodeId,
           }),
         }
       );
@@ -1346,7 +1342,7 @@ function PaymentForm({ bookingData, amount, onSuccess, currencySymbol }: any) {
 
     try {
       // Let Stripe handle the validation - it will return an error if element isn't ready
-      const { error } = await stripe.confirmPayment({
+      const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
         confirmParams: { return_url: window.location.href },
         redirect: "if_required",
@@ -1362,12 +1358,14 @@ function PaymentForm({ bookingData, amount, onSuccess, currencySymbol }: any) {
         setProcessing(false);
       } else {
         const finalBookingData = { ...bookingData, status: "confirmed", payment_status: "paid" };
-        const { data: bookingResult, error: bookingError } = await supabase
-          .from("bookings")
-          .insert(finalBookingData)
-          .select()
-          .single();
-        if (bookingError) {
+        const { data: finalizeData, error: bookingError } = await supabase.functions.invoke("finalize-paid-booking", {
+          body: {
+            paymentIntentId: paymentIntent?.id,
+            booking: bookingData,
+          },
+        });
+        const bookingResult = finalizeData?.booking;
+        if (bookingError || !bookingResult) {
           setErrorMessage("Payment succeeded but booking creation failed.");
           setProcessing(false);
           return;

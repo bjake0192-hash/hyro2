@@ -37,12 +37,55 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    if (message.length > 4000) {
+      return new Response(
+        JSON.stringify({ error: 'Message is too long' }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
     // Get the authenticated user if available
     const authHeader = req.headers.get('Authorization');
     let userId = null;
     if (authHeader) {
       const { data: { user } } = await supabase.auth.getUser(authHeader.replace('Bearer ', ''));
       userId = user?.id || null;
+    }
+
+    const forwardedFor = req.headers.get('cf-connecting-ip')
+      || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+      || 'unknown';
+    const sessionKey = typeof conversationId === 'string' && conversationId.length > 0
+      ? conversationId.slice(0, 80)
+      : 'anonymous';
+
+    const admin = createClient(
+      supabaseUrl,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    );
+
+    const ipQuota = await admin.rpc('consume_ai_chatbot_quota', {
+      p_bucket_key: `ip:${forwardedFor}`,
+      p_minute_limit: 8,
+      p_day_limit: 60,
+    });
+    const actorQuota = await admin.rpc('consume_ai_chatbot_quota', {
+      p_bucket_key: userId ? `user:${userId}` : `session:${sessionKey}:${forwardedFor}`,
+      p_minute_limit: userId ? 12 : 8,
+      p_day_limit: userId ? 120 : 40,
+    });
+
+    if (ipQuota.error || actorQuota.error || ipQuota.data?.allowed === false || actorQuota.data?.allowed === false) {
+      return new Response(
+        JSON.stringify({ error: 'Chatbot rate limit reached. Please wait and try again later.' }),
+        {
+          status: 429,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
     }
 
     // Fetch knowledge base relevant to the query

@@ -12,6 +12,8 @@ import StarRating from './StarRating';
 import { usePageTitle } from '../hooks/usePageTitle';
 
 import { getIdFromSlug } from '../lib/utils';
+import { attachListingOwners } from '../lib/profiles';
+import { resolveStorageUrl } from '../lib/storage';
 
 type Booking = {
   start_date: string;
@@ -89,20 +91,7 @@ export default function ListingDetail() {
           created_at,
           updated_at,
           average_item_rating,
-          total_item_ratings,
-          owner:profiles!listings_owner_id_fkey(
-            id,
-            full_name,
-            company_name,
-            business_name,
-            logo_url,
-            average_vendor_rating,
-            total_vendor_ratings,
-            account_type,
-            is_vat_registered,
-            is_corporate_account,
-            is_test_account
-          )
+          total_item_ratings
         `)
         .eq('id', listingId);
 
@@ -134,9 +123,11 @@ export default function ListingDetail() {
           return;
         }
         console.log('Successfully fetched listing:', data.id, data.title);
-        console.log('Owner data:', data.owner);
-        // Cast data to Listing type since we know it matches the shape but TS is picky about optional fields vs missing fields in select
-        setListing(data as unknown as Listing);
+        const [listingWithOwner] = await attachListingOwners([data as any]);
+        if (listingWithOwner?.owner?.logo_url) {
+          listingWithOwner.owner.logo_url = (await resolveStorageUrl(listingWithOwner.owner.logo_url)) || listingWithOwner.owner.logo_url;
+        }
+        setListing(listingWithOwner as unknown as Listing);
         setCurrentImageIndex(0); // Reset image index when listing changes
       }
     } catch (err) {
@@ -174,7 +165,7 @@ export default function ListingDetail() {
     try {
       // Fetch vendor profile with business hours
       const { data: profileData } = await supabase
-        .from('profiles')
+        .from('public_profiles')
         .select('business_hours')
         .eq('id', listing.owner_id)
         .single();

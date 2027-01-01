@@ -3,6 +3,7 @@ import { Send, X, ArrowLeft, Check, CheckCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import BrandedLoader from './BrandedLoader';
 import { useAuth } from '../contexts/AuthContext';
+import { resolveStorageUrl } from '../lib/storage';
 
 type Message = {
   id: string;
@@ -242,14 +243,14 @@ export default function ChatBox({ bookingId, otherUserId, otherUserName, booking
       if (!otherUserId) return;
       try {
         const { data, error } = await supabase
-          .from('profiles')
+          .from('public_profiles')
           .select('logo_url')
           .eq('id', otherUserId)
           .single();
 
         if (error) throw error;
         if (data?.logo_url) {
-          setOtherUserPhoto(data.logo_url);
+          setOtherUserPhoto((await resolveStorageUrl(data.logo_url)) || data.logo_url);
         }
       } catch (error) {
         console.error('Error fetching other user photo:', error);

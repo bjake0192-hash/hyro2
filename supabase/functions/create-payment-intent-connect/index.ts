@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import Stripe from 'npm:stripe@14.21.0'
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { quoteHire } from "../_shared/hireQuote.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -80,36 +81,119 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const { bookingId, amount, listingId, ownerId } = requestBody;
-    
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const userClient = createClient(supabaseUrl, Deno.env.get('SUPABASE_ANON_KEY')!, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser();
+    if (userError || !userData.user) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const { bookingId, listingId, startDate, endDate, discountCode, discountCodeId } = requestBody;
+
+    let quoteListingId = listingId;
+    let quoteStart = startDate;
+    let quoteEnd = endDate;
+    let quoteDiscountCode = discountCode;
+    let quoteDiscountCodeId = discountCodeId;
+
+    if ((!quoteListingId || !quoteStart || !quoteEnd) && bookingId && bookingId !== 'pending') {
+      const { data: existingBooking, error: bookingError } = await supabase
+        .from('bookings')
+        .select('listing_id, start_date, end_date, discount_code_id, renter_id')
+        .eq('id', bookingId)
+        .single();
+      if (bookingError || !existingBooking) {
+        return new Response(
+          JSON.stringify({ error: 'Booking not found' }),
+          { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      if (existingBooking.renter_id !== userData.user.id) {
+        return new Response(
+          JSON.stringify({ error: 'Not authorized to pay for this booking' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      quoteListingId = existingBooking.listing_id;
+      quoteStart = existingBooking.start_date;
+      quoteEnd = existingBooking.end_date;
+      quoteDiscountCodeId = existingBooking.discount_code_id;
+    }
+
+    if (!quoteListingId || !quoteStart || !quoteEnd) {
+      return new Response(
+        JSON.stringify({ error: 'listingId, startDate and endDate are required' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    let quote;
+    try {
+      quote = await quoteHire(supabase, {
+        listingId: quoteListingId,
+        startDate: quoteStart,
+        endDate: quoteEnd,
+        discountCode: quoteDiscountCode,
+        discountCodeId: quoteDiscountCodeId,
+      });
+    } catch (quoteError: any) {
+      return new Response(
+        JSON.stringify({ error: quoteError.message || 'Unable to price this booking' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (requestBody.quoteOnly) {
+      return new Response(
+        JSON.stringify({
+          quote: {
+            listingId: quote.listingId,
+            ownerId: quote.ownerId,
+            days: quote.days,
+            dailyRate: quote.dailyRate,
+            subtotal: quote.subtotal,
+            discountAmount: quote.discountAmount,
+            discountCodeId: quote.discountCodeId,
+            taxAmount: quote.taxAmount,
+            total: quote.total,
+            amountPence: quote.amountPence,
+            vatRegistered: quote.vatRegistered,
+          },
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (quote.amountPence <= 0) {
+      return new Response(
+        JSON.stringify({ error: 'This booking does not require a card payment' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const listingIdResolved = quote.listingId;
+    const ownerId = quote.ownerId;
+    const amountNumber = quote.amountPence;
+
     console.log('Received Connect payment intent request:', {
       hasBookingId: !!bookingId,
-      hasListingId: !!listingId,
-      hasOwnerId: !!ownerId,
-      amount: amount,
+      listingId: listingIdResolved,
+      ownerId,
+      amountPence: amountNumber,
+      ignoredClientAmount: requestBody.amount ?? null,
     });
-
-    if (amount === undefined || amount === null) {
-      return new Response(
-        JSON.stringify({ error: 'Missing required field: amount' }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
-      );
-    }
-    
-    const amountNumber = typeof amount === 'string' ? parseFloat(amount) : Number(amount);
-    
-    if (isNaN(amountNumber) || amountNumber <= 0) {
-      return new Response(
-        JSON.stringify({ error: `Invalid amount: ${amount}. Must be a positive number.` }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
-      );
-    }
 
     // Get listing owner's profile to find their Stripe Connect account
     let ownerProfile;
@@ -188,8 +272,13 @@ Deno.serve(async (req: Request) => {
         currency: 'gbp',
         metadata: {
           bookingId: bookingId || 'pending',
-          listingId: listingId || '',
+          listingId: listingIdResolved,
           ownerId: ownerId || '',
+          renterId: userData.user.id,
+          amountPence: String(amountNumber),
+          startDate: quoteStart,
+          endDate: quoteEnd,
+          discountCodeId: quote.discountCodeId || '',
         },
         automatic_payment_methods: {
           enabled: true,
@@ -199,6 +288,9 @@ Deno.serve(async (req: Request) => {
       return new Response(
         JSON.stringify({ 
           clientSecret: paymentIntent.client_secret,
+          paymentIntentId: paymentIntent.id,
+          amount: quote.total,
+          amountPence: quote.amountPence,
           mode: paymentIntent.livemode ? 'live' : 'test',
           accountId: stripeKey.split('_')[2]?.substring(0, 8) || 'unknown',
           isConnect: false,
@@ -224,18 +316,7 @@ Deno.serve(async (req: Request) => {
     }
 
     // Get listing to calculate commission
-    let commissionRate = 0.15; // Default 15% commission
-    if (listingId) {
-      const { data: listing, error: listingError } = await supabase
-        .from('listings')
-        .select('commission_rate')
-        .eq('id', listingId)
-        .single();
-
-      if (!listingError && listing?.commission_rate) {
-        commissionRate = listing.commission_rate;
-      }
-    }
+    const commissionRate = quote.commissionRate;
 
     // Calculate application fee (platform commission)
     const amountInPence = Math.round(amountNumber);
@@ -262,8 +343,13 @@ Deno.serve(async (req: Request) => {
       on_behalf_of: ownerProfile.stripe_connect_account_id,
       metadata: {
         bookingId: bookingId || 'pending',
-        listingId: listingId || '',
+        listingId: listingIdResolved,
         ownerId: ownerId || '',
+        renterId: userData.user.id,
+        amountPence: String(amountNumber),
+        startDate: quoteStart,
+        endDate: quoteEnd,
+        discountCodeId: quote.discountCodeId || '',
         commissionRate: commissionRate.toString(),
         connectedAccountId: ownerProfile.stripe_connect_account_id,
       },
@@ -290,6 +376,9 @@ Deno.serve(async (req: Request) => {
     return new Response(
       JSON.stringify({ 
         clientSecret: paymentIntent.client_secret,
+        paymentIntentId: paymentIntent.id,
+        amount: quote.total,
+        amountPence: quote.amountPence,
         mode: intentMode,
         accountId: secretKeyAccountId,
         isConnect: true,

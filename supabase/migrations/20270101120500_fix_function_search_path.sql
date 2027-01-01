@@ -1,0 +1,32 @@
+-- Pin search_path on functions flagged by the Supabase advisor.
+
+ALTER FUNCTION public.update_social_media_updated_at() SET search_path = public;
+ALTER FUNCTION public.update_after_action_reports_updated_at() SET search_path = public;
+ALTER FUNCTION public.update_listing_templates_updated_at() SET search_path = public;
+ALTER FUNCTION public.update_investor_news_updated_at() SET search_path = public;
+ALTER FUNCTION public.upsert_user_presence() SET search_path = public;
+ALTER FUNCTION public.update_subscriptions_updated_at() SET search_path = public;
+ALTER FUNCTION public.update_faq_updated_at() SET search_path = public;
+ALTER FUNCTION public.update_testimonials_updated_at() SET search_path = public;
+ALTER FUNCTION public.validate_country_consistency() SET search_path = public;
+ALTER FUNCTION public.calculate_platform_fee() SET search_path = public;
+ALTER FUNCTION public.has_valid_insurance_for_category(uuid, uuid) SET search_path = public;
+ALTER FUNCTION public.create_booking_notification() SET search_path = public;
+ALTER FUNCTION public.validate_discount_code(text, uuid, numeric) SET search_path = public;
+ALTER FUNCTION public.generate_profile_slug() SET search_path = public;
+ALTER FUNCTION public.increment_discount_usage(uuid) SET search_path = public;
+ALTER FUNCTION public.send_announcement_notifications(uuid, text, text, text, text) SET search_path = public;
+ALTER FUNCTION public.trigger_announcement_notifications() SET search_path = public;
+ALTER FUNCTION public.send_daily_booking_reminders() SET search_path = public;
+ALTER FUNCTION public.generate_slug(text) SET search_path = public;
+ALTER FUNCTION public.ensure_unique_slug(text, uuid) SET search_path = public;
+ALTER FUNCTION public.clear_old_typing_status() SET search_path = public;
+ALTER FUNCTION public.safe_delete_from_table(text, text, uuid) SET search_path = public;
+ALTER FUNCTION public.match_knowledge_base(vector, double precision, integer) SET search_path = public;
+ALTER FUNCTION public.match_listings(vector, double precision, integer, text, text) SET search_path = public;
+ALTER FUNCTION public.log_audit_event(text, text, uuid, jsonb, text, text) SET search_path = public;
+ALTER FUNCTION public.log_user_activity(uuid, text, jsonb, text, text) SET search_path = public;
+ALTER FUNCTION public.get_public_stats() SET search_path = public;
+ALTER FUNCTION public.create_booking_completion_notifications(uuid, uuid, uuid, text, boolean) SET search_path = public;
+ALTER FUNCTION public.update_user_files_updated_at() SET search_path = public;
+ALTER FUNCTION public.update_updated_at_column() SET search_path = public;

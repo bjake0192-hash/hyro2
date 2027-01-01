@@ -9,6 +9,7 @@ import { useLocale } from '../contexts/LocaleContext';
 import BrandedLoader from './BrandedLoader';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { createSlug } from '../lib/utils';
+import { attachListingOwners } from '../lib/profiles';
 
 // Calculate distance between two coordinates in miles (Haversine formula)
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -122,15 +123,7 @@ export default function SearchResults() {
           is_deleted,
           created_at,
           average_item_rating,
-          total_item_ratings,
-          owner:profiles!listings_owner_id_fkey(
-            average_vendor_rating,
-            total_vendor_ratings,
-            account_type,
-            is_vat_registered,
-            is_corporate_account,
-            is_test_account
-          )
+          total_item_ratings
         `)
         .eq('status', 'active')
         .eq('country_code', userCountry)
@@ -145,7 +138,7 @@ export default function SearchResults() {
       const { data, error } = await queryBuilder.order('created_at', { ascending: false });
       if (error) throw error;
 
-      let finalListings = data || [];
+      let finalListings = await attachListingOwners((data || []) as any[]);
 
       // Apply search query filtering with improved accuracy
       if (query && query.trim()) {

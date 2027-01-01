@@ -171,9 +171,7 @@ export default function MonthlyBookings({ bookings = [], onViewBooking, currentU
         .from('bookings')
         .select(`
           *,
-          listing:listings(title),
-          renter:profiles!bookings_renter_id_fkey(full_name, business_name, company_name),
-          assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+          listing:listings(title)
         `)
         .eq('id', selectedBooking.id)
         .single();

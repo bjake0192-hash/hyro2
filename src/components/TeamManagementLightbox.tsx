@@ -288,11 +288,7 @@ function ChildAccountForm({ member, onSave, onCancel, onViewJobs, onDelete }: Fo
 
       if (uploadError) throw uploadError;
 
-      const { data: urlData } = supabase.storage
-        .from('business-assets')
-        .getPublicUrl(filePath);
-
-      return urlData.publicUrl;
+      return `business-assets/${filePath}`;
     } catch (err: any) {
       console.error('Error uploading profile photo:', err);
       alert(err.message || 'Failed to upload profile photo');

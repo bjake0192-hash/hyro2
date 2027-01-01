@@ -5,6 +5,7 @@ import { useLocale } from '../contexts/LocaleContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { createSlug } from '../lib/utils';
+import { attachListingOwners } from '../lib/profiles';
 
 type Listing = {
   id: string;
@@ -75,7 +76,7 @@ export default function NearbyListingsCarousel() {
       // Fetch more candidates to ensure we find the nearest ones even without DB-side geospatial sort
       const { data, error } = await supabase
         .from('listings')
-        .select('id, title, daily_rate, city, country_code, images, average_item_rating, total_item_ratings, latitude, longitude, owner:profiles!listings_owner_id_fkey(is_test_account)')
+        .select('id, owner_id, title, daily_rate, city, country_code, images, average_item_rating, total_item_ratings, latitude, longitude')
         .eq('status', 'active')
         .eq('country_code', userCountry)
         .eq('is_deleted', false)
@@ -98,7 +99,7 @@ export default function NearbyListingsCarousel() {
            // If no listings nearby, fallback
            fetchDefaultListings();
         } else {
-           setListings(listingsWithDistance as Listing[]);
+           setListings(await attachListingOwners(listingsWithDistance) as Listing[]);
            setIsFallback(false);
         }
       } else {
@@ -119,7 +120,7 @@ export default function NearbyListingsCarousel() {
       const userCountry = profile?.country_code ?? country?.code ?? 'GB';
       const { data, error } = await supabase
         .from('listings')
-        .select('id, title, daily_rate, city, country_code, images, average_item_rating, total_item_ratings, owner:profiles!listings_owner_id_fkey(is_test_account)')
+        .select('id, owner_id, title, daily_rate, city, country_code, images, average_item_rating, total_item_ratings')
         .eq('status', 'active')
         .eq('country_code', userCountry)
         .eq('is_deleted', false)
@@ -127,7 +128,7 @@ export default function NearbyListingsCarousel() {
         .limit(20);
 
       if (error) throw error;
-      setListings(data ?? []);
+      setListings(await attachListingOwners(data ?? []) as Listing[]);
     } catch (error) {
       console.error('Error fetching default listings:', error);
       setListings([]);

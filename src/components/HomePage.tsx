@@ -77,7 +77,7 @@ export default function HomePage() {
       // fallback: simple queries (fast enough)
       const [listRes, usersRes, bookingsRes] = await Promise.all([
         supabase.from("listings").select("id").eq("status", "active"),
-        supabase.from("profiles").select("id"),
+        Promise.resolve({ data: [] }),
         supabase.from("bookings").select("id"),
       ]);
       setStats({

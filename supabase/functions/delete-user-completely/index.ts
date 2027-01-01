@@ -26,9 +26,22 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: callerData, error: callerError } = await userClient.auth.getUser();
+    if (callerError || !callerData.user) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // Create Supabase client with service role key
     const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
+      supabaseUrl,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
       {
         auth: {
@@ -36,6 +49,19 @@ Deno.serve(async (req: Request) => {
           persistSession: false,
         },
       }
+    );
+
+    const { data: callerProfile } = await supabaseAdmin
+      .from("profiles")
+      .select("is_admin, is_master_admin, account_type")
+      .eq("id", callerData.user.id)
+      .single();
+
+    const callerIsStaff = Boolean(
+      callerProfile?.is_admin ||
+      callerProfile?.is_master_admin ||
+      callerProfile?.account_type === "master" ||
+      callerProfile?.account_type === "admin"
     );
 
     const { userId, email } = await req.json();
@@ -61,6 +87,13 @@ Deno.serve(async (req: Request) => {
       }
       
       targetUserId = userData.user.id;
+    }
+
+    if (!callerIsStaff && callerData.user.id !== targetUserId) {
+      return new Response(
+        JSON.stringify({ error: "Not authorized to delete this account" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     console.log(`Deleting all traces of user account: ${targetUserId}`);

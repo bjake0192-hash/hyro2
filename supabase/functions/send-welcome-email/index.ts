@@ -63,6 +63,27 @@ Deno.serve(async (req: Request) => {
 
     const requestBody = await req.json();
     const { userId, email, fullName } = requestBody;
+
+    const bearer = (authHeader || "").replace("Bearer ", "");
+    const isServiceCall = Boolean(bearer) && bearer === supabaseServiceKey;
+    if (!isServiceCall) {
+      if (!authHeader) {
+        return new Response(
+          JSON.stringify({ error: "Unauthorized" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      const authClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
+        global: { headers: { Authorization: authHeader } },
+      });
+      const { data: caller } = await authClient.auth.getUser();
+      if (!caller.user || caller.user.id !== userId) {
+        return new Response(
+          JSON.stringify({ error: "Unauthorized" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    }
     
     console.log(`[Welcome Email] Request body:`, JSON.stringify(requestBody, null, 2));
     console.log(`[Welcome Email] Request received for userId: ${userId}, email: ${email}, fullName: ${fullName}`);

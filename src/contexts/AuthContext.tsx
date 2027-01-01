@@ -1,6 +1,7 @@
 // src/contexts/AuthContext.tsx
 import { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { resolveStorageUrl } from "../lib/storage";
 import { logUserActivity } from "../utils/activityLogger";
 
 type Profile = {
@@ -82,6 +83,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return null;
       }
 
+      if (data?.logo_url) {
+        data.logo_url = (await resolveStorageUrl(data.logo_url)) || data.logo_url;
+      }
       setProfile(data);
       return data;
     } catch (err) {

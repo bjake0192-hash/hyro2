@@ -53,11 +53,7 @@ export default function ApplicationForm({ vacancy, open, onClose }: ApplicationF
             throw new Error(`Failed to upload resume: ${uploadError.message}`);
           }
 
-          const { data: { publicUrl } } = supabase.storage
-            .from('business-assets')
-            .getPublicUrl(fileName);
-
-          resumeUrl = publicUrl;
+          resumeUrl = `business-assets/${fileName}`;
         } catch (uploadErr: any) {
           console.error('Resume upload error:', uploadErr);
           throw new Error(`Failed to upload resume: ${uploadErr.message || 'Unknown error'}`);

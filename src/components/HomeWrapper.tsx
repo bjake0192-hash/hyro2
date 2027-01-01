@@ -9,6 +9,7 @@ import { createSlug } from '../lib/utils';
 import { Search, Calendar, Star, CheckCircle, Truck, MapPin } from "lucide-react";
 
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
+import { attachListingOwners } from "../lib/profiles";
 
 import { useAuth } from "../contexts/AuthContext";
 import { useVat } from "../contexts/VatContext";
@@ -1280,15 +1281,7 @@ export default function HomeWrapper(): JSX.Element {
           .from("listings")
 
           .select(`
-            id,title,images,daily_rate,average_item_rating,total_item_ratings,
-            owner:profiles!listings_owner_id_fkey(
-              account_type,
-              is_vat_registered,
-              is_corporate_account,
-              average_vendor_rating,
-              total_vendor_ratings,
-              is_test_account
-            )
+            id,owner_id,title,images,daily_rate,average_item_rating,total_item_ratings
           `)
 
           .eq("status", "active")
@@ -1308,7 +1301,7 @@ export default function HomeWrapper(): JSX.Element {
         } else {
 
           console.log("✅ Fetched trending listings:", trendingData?.length || 0, "items");
-          setTrending(trendingData || []);
+          setTrending(await attachListingOwners(trendingData || []));
 
         }
 
@@ -1320,15 +1313,7 @@ export default function HomeWrapper(): JSX.Element {
           .from("listings")
 
           .select(`
-            id,title,images,daily_rate,location,created_at,category,average_item_rating,total_item_ratings,
-            owner:profiles!listings_owner_id_fkey(
-              account_type,
-              is_vat_registered,
-              is_corporate_account,
-              average_vendor_rating,
-              total_vendor_ratings,
-              is_test_account
-            )
+            id,owner_id,title,images,daily_rate,location,created_at,category,average_item_rating,total_item_ratings
           `)
 
           .eq("status", "active")
@@ -1348,7 +1333,7 @@ export default function HomeWrapper(): JSX.Element {
         } else {
 
           console.log("✅ Fetched recently added listings:", recent?.length || 0, "items");
-          setRecentlyAdded(recent || []);
+          setRecentlyAdded(await attachListingOwners(recent || []));
 
         }
 
@@ -1466,15 +1451,7 @@ export default function HomeWrapper(): JSX.Element {
           .from("listings")
 
           .select(`
-            id,title,images,daily_rate,latitude,longitude,location,average_item_rating,total_item_ratings,
-            owner:profiles!listings_owner_id_fkey(
-              account_type,
-              is_vat_registered,
-              is_corporate_account,
-              average_vendor_rating,
-              total_vendor_ratings,
-              is_test_account
-            )
+            id,owner_id,title,images,daily_rate,latitude,longitude,location,average_item_rating,total_item_ratings
           `)
 
           .eq("status", "active")
@@ -1503,7 +1480,7 @@ export default function HomeWrapper(): JSX.Element {
 
         withDist.sort((a: any, b: any) => a.dist - b.dist);
 
-        setNearby(withDist.slice(0, 12));
+        setNearby(await attachListingOwners(withDist.slice(0, 12)));
 
       } catch (err) {
 

@@ -6,6 +6,7 @@ import ChatBox from './ChatBox';
 import BrandedLoader from './BrandedLoader';
 import BookingDetails from './BookingDetails';
 import Lightbox from './Lightbox';
+import { hydrateBookingParties } from '../lib/profiles';
 
 type MyOrdersProps = {
   onNavigate: (page: string) => void;
@@ -50,17 +51,17 @@ export default function MyOrders({ onNavigate, bookings: propBookings }: MyOrder
         .from('bookings')
         .select(`
           *,
-          listing:listings(title, images, owner_id),
-          owner:profiles!bookings_owner_id_fkey(full_name, company_name),
-          assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+          listing:listings(title, images, owner_id)
         `)
         .eq('renter_id', user!.id)
         .order('start_date', { ascending: false });
 
       if (error) throw error;
 
-      const filteredBookings = (data as BookingWithDetails[]).filter(
-        (booking) => booking.owner_id !== user!.id
+      const filteredBookings = await hydrateBookingParties(
+        ((data as BookingWithDetails[]) || []).filter(
+          (booking) => booking.owner_id !== user!.id
+        )
       );
 
       setBookings(filteredBookings);
@@ -465,9 +466,7 @@ export default function MyOrders({ onNavigate, bookings: propBookings }: MyOrder
                   .from('bookings')
                   .select(`
                     *,
-                    listing:listings(title, images),
-                    owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
-                    assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+                    listing:listings(title, images)
                   `)
                   .eq('id', bookingForDetails.id)
                   .single();

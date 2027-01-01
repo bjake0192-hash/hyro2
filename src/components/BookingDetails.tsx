@@ -6,6 +6,7 @@ import MapView from './MapView';
 import RatingModal from './RatingModal';
 import StarRating from './StarRating';
 import AfterActionReportModal from './AfterActionReportModal';
+import { hydrateBookingParties } from '../lib/profiles';
 
 type BookingDetailsProps = {
   booking: {
@@ -131,10 +132,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
             subtotal,
             tax_amount,
             discount_amount,
-            listing:listings(title, daily_rate, pickup_available, pickup_address, category),
-            renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings, account_type, is_business, id),
-            owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
-            assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+            listing:listings(title, daily_rate, pickup_available, pickup_address, category)
           `)
           .eq('id', booking.id)
           .single();
@@ -155,7 +153,8 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
             customer_vat_number: fullBooking.customer_vat_number,
             allFields: fullBooking,
           });
-          setLocalBooking(fullBooking as any);
+          const [hydratedBooking] = await hydrateBookingParties([fullBooking as any]);
+          setLocalBooking(hydratedBooking);
           
           // Store category name for insurance check
           if ((fullBooking as any).listing?.category) {
@@ -511,10 +510,7 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
         .eq('id', localBooking.id)
         .select(`
           *,
-          listing:listings(title),
-          renter:profiles!bookings_renter_id_fkey(full_name, email, phone, average_client_rating, total_client_ratings),
-          owner:profiles!bookings_owner_id_fkey(full_name, business_name, company_name, average_vendor_rating, total_vendor_ratings),
-          assigned_user:profiles!bookings_assigned_to_fkey(id, full_name, email, logo_url)
+          listing:listings(title)
         `)
         .single();
 
@@ -665,15 +661,8 @@ export default function BookingDetails({ booking, onClose, onOpenChat, onOpenAss
 
       try {
         setCancelling(true);
-        const { error } = await supabase
-          .from('bookings')
-          .update({
-            status: 'cancelled',
-            vendor_cancellation_reason: cancelReason,
-            cancelled_at: new Date().toISOString(),
-            cancelled_by: user!.id
-          })
-          .eq('id', localBooking.id);
+        const { transitionBookingStatus } = await import('../lib/profiles');
+        const { error } = await transitionBookingStatus(localBooking.id, 'cancelled', cancelReason).then(() => ({ error: null })).catch((err) => ({ error: err }));
 
         if (error) throw error;
 
